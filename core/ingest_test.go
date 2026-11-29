@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/joansgarcia/trace/core"
 	"io"
 	"log/slog"
 	"net/http"
@@ -17,6 +16,9 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/trace/tools/subscriptions"
 )
 
 const (
@@ -40,7 +42,7 @@ type endpoint struct {
 	Client   *http.Client
 	Projects *core.Projects
 	Queue    *core.Queue
-	Hub      *core.Hub
+	Changes  *subscriptions.Broker[core.Change]
 	Database *core.Database
 	Data     *core.DB
 }
@@ -303,11 +305,11 @@ func newEndpoint(t *testing.T, options ...option) *endpoint {
 	}
 
 	s := openDatabase(t, t.TempDir())
-	h := core.NewHub()
-	t.Cleanup(h.Close)
+	changes := core.NewChangeBroker()
+	t.Cleanup(changes.Close)
 	config := core.QueueConfig{DB: s.Ingest, Logger: logger}
 	if o.process {
-		process := h.Wrap(core.NewProcess(logger), s.Data)
+		process := core.PublishChanges(changes, core.NewProcess(logger), s.Data)
 		config.Process = func(ctx context.Context, event []byte) error {
 			if o.release != nil {
 				<-o.release
@@ -335,7 +337,7 @@ func newEndpoint(t *testing.T, options ...option) *endpoint {
 		Client:   &http.Client{Timeout: timeout},
 		Projects: p,
 		Queue:    q,
-		Hub:      h,
+		Changes:  changes,
 		Database: s,
 		Data:     s.Data,
 	}

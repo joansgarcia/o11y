@@ -44,15 +44,15 @@ func TestRequestsDuringShutdownReturnShuttingDown(t *testing.T) {
 	}
 }
 
-func TestShutdownClosesHubStreams(t *testing.T) {
+func TestShutdownClosesSubscriptions(t *testing.T) {
 	a := NewApp(t)
-	changes, unsubscribe := a.Hub().Subscribe()
-	defer unsubscribe()
+	s := a.Changes().Subscribe()
+	defer s.Unsubscribe()
 
 	a.Stop(t)
 
 	select {
-	case _, open := <-changes:
+	case _, open := <-s.Messages():
 		if open {
 			t.Fatal("got a notification, want the stream closed")
 		}

@@ -2,12 +2,13 @@ package core_test
 
 import (
 	"encoding/json"
-	"github.com/joansgarcia/trace/core"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/joansgarcia/trace/core"
 )
 
 // redactionFixture is one Event of the Redaction contract with the Event it

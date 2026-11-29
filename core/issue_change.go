@@ -1,0 +1,55 @@
+package core
+
+import (
+	"context"
+
+	"github.com/joansgarcia/trace/tools/subscriptions"
+)
+
+// changeBuffer is the number of changes a subscriber may leave unread before
+// later ones are dropped for it.
+const changeBuffer = 64
+
+// The kinds of change of an Issue.
+const (
+	// IssueCreated is the first Event of an Issue.
+	IssueCreated ChangeKind = "created"
+	// IssueUpdated is a later Event of an Issue.
+	IssueUpdated ChangeKind = "updated"
+	// IssueRegressed is a Regression: an Event for a resolved Issue.
+	IssueRegressed ChangeKind = "regressed"
+)
+
+// ChangeKind is what a Change did.
+type ChangeKind string
+
+// Change is one committed change to data.db.
+type Change struct {
+	Kind      ChangeKind
+	ProjectID string
+	IssueID   string
+}
+
+// NewChangeBroker returns the broker of the changes committed to data.db. A
+// slow subscriber never blocks a writer: once it leaves changeBuffer changes
+// unread, it misses the later ones until it catches up, so it must re-read
+// what it shows after each change rather than apply changes one by one.
+func NewChangeBroker() *subscriptions.Broker[Change] {
+	return subscriptions.NewBroker[Change](changeBuffer)
+}
+
+// PublishChanges returns process as a processing function of the queue that
+// publishes the changes of each Event once process has committed them. An
+// Event that fails publishes nothing.
+func PublishChanges(publisher subscriptions.Publisher[Change], process func(ctx context.Context, data *DB, event []byte) ([]Change, error), data *DB) func(context.Context, []byte) error {
+	return func(ctx context.Context, event []byte) error {
+		changes, err := process(ctx, data, event)
+		if err != nil {
+			return err
+		}
+		for _, change := range changes {
+			publisher.Publish(change)
+		}
+		return nil
+	}
+}

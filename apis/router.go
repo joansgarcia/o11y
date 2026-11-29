@@ -3,7 +3,6 @@ package apis
 import (
 	"context"
 	"encoding/json"
-	"github.com/joansgarcia/trace/core"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -11,6 +10,8 @@ import (
 	"path"
 	"strings"
 	"sync/atomic"
+
+	"github.com/joansgarcia/trace/core"
 )
 
 // assetsPrefix starts the path of every asset of the UI build, the

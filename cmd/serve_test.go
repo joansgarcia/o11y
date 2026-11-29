@@ -1,9 +1,10 @@
 package cmd_test
 
 import (
-	"github.com/joansgarcia/trace/core"
 	"strings"
 	"testing"
+
+	"github.com/joansgarcia/trace/core"
 )
 
 func TestServeAnswersHealth(t *testing.T) {

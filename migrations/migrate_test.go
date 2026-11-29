@@ -2,12 +2,13 @@ package migrations_test
 
 import (
 	"database/sql"
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/migrations"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/trace/migrations"
 )
 
 // The test sequences are made up.

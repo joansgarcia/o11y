@@ -5,9 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/joansgarcia/trace/core"
 	"testing"
 	"time"
+
+	"github.com/joansgarcia/trace/core"
 )
 
 // recorder is a processing function that reports each Event it receives.

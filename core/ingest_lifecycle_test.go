@@ -1,11 +1,13 @@
 package core_test
 
 import (
-	"github.com/joansgarcia/trace/core"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/trace/tools/subscriptions"
 )
 
 func TestIssueKeepsItsAggregates(t *testing.T) {
@@ -80,7 +82,7 @@ func TestEventForAResolvedIssueIsARegression(t *testing.T) {
 	waitPending(t, e.Queue, 0)
 	resolved := listIssues(t, e.Data, project.ID)[0]
 	setStatus(t, e, resolved.ID, core.StatusResolved)
-	changes := subscribe(t, e.Hub)
+	changes := subscribe(t, e.Changes)
 
 	postEvents(t, e, key, eventWith(2, exc("TypeError", "x")))
 	waitPending(t, e.Queue, 0)
@@ -107,7 +109,7 @@ func TestIgnoredIssueKeepsCountingWithoutRegression(t *testing.T) {
 	ignored := listIssues(t, e.Data, project.ID)[0]
 	setStatus(t, e, ignored.ID, core.StatusIgnored)
 	ignored = listIssues(t, e.Data, project.ID)[0]
-	changes := subscribe(t, e.Hub)
+	changes := subscribe(t, e.Changes)
 
 	postEvents(t, e, key, eventWith(2, exc("TypeError", "x"), `"level": "fatal"`))
 	waitPending(t, e.Queue, 0)
@@ -125,7 +127,7 @@ func TestIgnoredIssueKeepsCountingWithoutRegression(t *testing.T) {
 func TestFirstEventOfAnIssueIsACreation(t *testing.T) {
 	e := newEndpoint(t, withProcess())
 	project, key := createProject(t, e)
-	changes := subscribe(t, e.Hub)
+	changes := subscribe(t, e.Changes)
 
 	postEvents(t, e, key, eventWith(1, exc("TypeError", "x")))
 	waitPending(t, e.Queue, 0)
@@ -211,12 +213,12 @@ func setStatus(t *testing.T, e *endpoint, issueID string, status core.Status) {
 	}
 }
 
-func subscribe(t *testing.T, h *core.Hub) <-chan core.Change {
+func subscribe(t *testing.T, subscriber subscriptions.Subscriber[core.Change]) <-chan core.Change {
 	t.Helper()
 
-	changes, unsubscribe := h.Subscribe()
-	t.Cleanup(unsubscribe)
-	return changes
+	s := subscriber.Subscribe()
+	t.Cleanup(s.Unsubscribe)
+	return s.Messages()
 }
 
 func waitChange(t *testing.T, changes <-chan core.Change, want core.Change) {

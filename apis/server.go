@@ -4,9 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/migrations"
-	"github.com/joansgarcia/trace/ui"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -14,6 +11,11 @@ import (
 	"net/netip"
 	"sync/atomic"
 	"time"
+
+	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/trace/migrations"
+	"github.com/joansgarcia/trace/tools/subscriptions"
+	"github.com/joansgarcia/trace/ui"
 )
 
 const readHeaderTimeout = 10 * time.Second
@@ -53,7 +55,7 @@ type Server struct {
 	logger   *slog.Logger
 	database *core.Database
 	queue    *core.Queue
-	hub      *core.Hub
+	changes  *subscriptions.Broker[core.Change]
 	projects *core.Projects
 	ingest   *core.IngestHandler
 	server   *http.Server
@@ -98,10 +100,10 @@ func (s *Server) Start() error {
 	if process == nil {
 		process = core.NewProcess(s.logger)
 	}
-	h := core.NewHub()
+	changes := core.NewChangeBroker()
 	q, err := core.NewQueue(core.QueueConfig{
 		DB:      st.Ingest,
-		Process: h.Wrap(process, st.Data),
+		Process: core.PublishChanges(changes, process, st.Data),
 		Logger:  s.logger,
 	})
 	if err != nil {
@@ -114,7 +116,7 @@ func (s *Server) Start() error {
 	}
 	s.database = st
 	s.queue = q
-	s.hub = h
+	s.changes = changes
 	s.projects = core.NewProjects(st.Data)
 	s.listener = listener
 	s.ingest = core.NewIngestHandler(core.IngestConfig{
@@ -160,8 +162,8 @@ func (s *Server) Projects() *core.Projects {
 	return s.projects
 }
 
-func (s *Server) Hub() *core.Hub {
-	return s.hub
+func (s *Server) Changes() subscriptions.Subscriber[core.Change] {
+	return s.changes
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {
@@ -169,7 +171,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	s.stopping.Store(true)
 
 	queueErr := s.queue.Close(ctx)
-	s.hub.Close()
+	s.changes.Close()
 	serverErr := s.server.Shutdown(ctx)
 	if serverErr != nil {
 		// Cut the requests still in flight before their files close.

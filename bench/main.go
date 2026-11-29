@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
 	"github.com/joansgarcia/trace/core"
 	"github.com/joansgarcia/trace/migrations"
 )

@@ -2,8 +2,9 @@ package core_test
 
 import (
 	"database/sql"
-	"github.com/joansgarcia/trace/core"
 	"testing"
+
+	"github.com/joansgarcia/trace/core"
 )
 
 func TestOpenAppliesPragmas(t *testing.T) {

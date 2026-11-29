@@ -1,9 +1,10 @@
 package core_test
 
 import (
-	"github.com/joansgarcia/trace/core"
 	"reflect"
 	"testing"
+
+	"github.com/joansgarcia/trace/core"
 )
 
 func TestFilenamesAreNormalized(t *testing.T) {

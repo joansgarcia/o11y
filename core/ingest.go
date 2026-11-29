@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/joansgarcia/trace/tools/ratelimit"
 )
 
 const (
@@ -81,7 +83,7 @@ type IngestConfig struct {
 type IngestHandler struct {
 	config     IngestConfig
 	logger     *slog.Logger
-	limiter    *limiter
+	limiter    *ratelimit.Limiter
 	rejections *rejections
 	stop       chan struct{}
 	reported   chan struct{}
@@ -126,7 +128,7 @@ func NewIngestHandler(config IngestConfig) *IngestHandler {
 	h := &IngestHandler{
 		config:     config,
 		logger:     logger,
-		limiter:    newLimiter(),
+		limiter:    ratelimit.New(computeBurst),
 		rejections: &rejections{},
 		stop:       make(chan struct{}),
 		reported:   make(chan struct{}),
@@ -214,7 +216,7 @@ func (h *IngestHandler) readEvents(a *attempt, r *http.Request, project Project,
 		a.fail(http.StatusUnsupportedMediaType, apiError{Code: codeUnsupportedMedia, Message: "the body must be application/json or text/plain, optionally gzip"})
 		return nil, false
 	}
-	if ok, wait := h.limiter.check(project.ID, rate, 1, time.Now()); !ok {
+	if ok, wait := h.limiter.Check(project.ID, rate, 1, time.Now()); !ok {
 		a.rejectRateLimited(wait)
 		return nil, false
 	}
@@ -256,19 +258,19 @@ func (h *IngestHandler) readEvents(a *attempt, r *http.Request, project Project,
 // batch the queue refuses gives its tokens back.
 func (h *IngestHandler) enqueue(ctx context.Context, a *attempt, rate float64, events []RawEvent) {
 	// Duplicates count too: the rate limit counts the Events sent.
-	if ok, wait := h.limiter.take(a.projectID, rate, len(events), time.Now()); !ok {
+	if ok, wait := h.limiter.Take(a.projectID, rate, len(events), time.Now()); !ok {
 		a.rejectRateLimited(wait)
 		return
 	}
 	if h.config.Queue.Pending()+len(events) > h.config.MaxPending {
-		h.limiter.give(a.projectID, len(events))
+		h.limiter.Give(a.projectID, len(events))
 		a.rejectOverloaded()
 		return
 	}
 
 	err := h.commit(ctx, a.projectID, events)
 	if err != nil {
-		h.limiter.give(a.projectID, len(events))
+		h.limiter.Give(a.projectID, len(events))
 	}
 	switch {
 	case err == nil:

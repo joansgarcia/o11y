@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/joansgarcia/trace/event"
 	"github.com/joansgarcia/trace/issues"
 	"github.com/joansgarcia/trace/projects"
 	"github.com/joansgarcia/trace/queue"
+	"github.com/joansgarcia/trace/raw"
 )
 
 const (
@@ -98,9 +98,9 @@ type code string
 
 // apiError is the body of every error response of the endpoint.
 type apiError struct {
-	Code    code           `json:"code"`
-	Message string         `json:"message"`
-	Details []event.Detail `json:"details"`
+	Code    code         `json:"code"`
+	Message string       `json:"message"`
+	Details []raw.Detail `json:"details"`
 }
 
 // attempt is one authenticated request for a batch, which counts its
@@ -214,7 +214,7 @@ func (h *Handler) authenticate(w http.ResponseWriter, r *http.Request) (projects
 // the body, it checks the media type, that the Project has a token left,
 // and that the backlog has room: only the body tells how many Events the
 // batch holds, so the rate limit of the whole batch comes in enqueue.
-func (h *Handler) readEvents(a *attempt, r *http.Request, project projects.Project, rate float64) ([]event.Event, bool) {
+func (h *Handler) readEvents(a *attempt, r *http.Request, project projects.Project, rate float64) ([]raw.Event, bool) {
 	if !isSupported(r) {
 		a.fail(http.StatusUnsupportedMediaType, apiError{Code: codeUnsupportedMedia, Message: "the body must be application/json or text/plain, optionally gzip"})
 		return nil, false
@@ -239,9 +239,9 @@ func (h *Handler) readEvents(a *attempt, r *http.Request, project projects.Proje
 	}
 	a.bodyRead = true
 
-	events, err := event.DecodeBatch(body)
+	events, err := raw.DecodeBatch(body)
 	if err != nil {
-		var batchErr *event.BatchError
+		var batchErr *raw.BatchError
 		errors.As(err, &batchErr)
 		status, c := http.StatusBadRequest, codeInvalidEvent
 		if batchErr.TooLarge {
@@ -259,7 +259,7 @@ func (h *Handler) readEvents(a *attempt, r *http.Request, project projects.Proje
 // enqueue takes the tokens of events, at rate, and commits them to the
 // queue if the backlog has room for them, answering 202 once committed. A
 // batch the queue refuses gives its tokens back.
-func (h *Handler) enqueue(ctx context.Context, a *attempt, rate float64, events []event.Event) {
+func (h *Handler) enqueue(ctx context.Context, a *attempt, rate float64, events []raw.Event) {
 	// Duplicates count too: the rate limit counts the Events sent.
 	if ok, wait := h.limiter.take(a.projectID, rate, len(events), time.Now()); !ok {
 		a.rejectRateLimited(wait)
@@ -294,7 +294,7 @@ func (h *Handler) enqueue(ctx context.Context, a *attempt, rate float64, events 
 
 // commit encodes events for the Project projectID, received now, and
 // commits them to the queue.
-func (h *Handler) commit(ctx context.Context, projectID string, events []event.Event) error {
+func (h *Handler) commit(ctx context.Context, projectID string, events []raw.Event) error {
 	receivedAt := time.Now().UTC()
 	payloads := make([][]byte, len(events))
 	for i, e := range events {
@@ -435,7 +435,7 @@ func reject(w http.ResponseWriter, status int, e apiError) {
 
 func writeError(w http.ResponseWriter, status int, e apiError) {
 	if e.Details == nil {
-		e.Details = []event.Detail{}
+		e.Details = []raw.Detail{}
 	}
 	writeJSON(w, status, map[string]apiError{"error": e})
 }

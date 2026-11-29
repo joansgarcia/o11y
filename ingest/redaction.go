@@ -1,5 +1,5 @@
 // Redaction replaces the sensitive values of an Event with a fixed marker
-// before it is stored, by the rules of docs/protocol/v1/redaction.md.
+// before it is stored, by the rules of docs/raw/v1/redaction.md.
 
 package ingest
 
@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/joansgarcia/trace/event"
+	"github.com/joansgarcia/trace/raw"
 )
 
 // RedactionMarker replaces every redacted value or fragment.
@@ -53,7 +53,7 @@ type redactionRules struct {
 // of messages, raw stacks, Breadcrumb messages, extra and URLs. type,
 // frames, event_id, timestamp, platform, sdk, level, environment, release
 // and the Custom Group Key are never redacted.
-func Redact(e event.Event, terms []string) event.Event {
+func Redact(e raw.Event, terms []string) raw.Event {
 	r := newRedactionRules(terms)
 
 	e.Exceptions = slices.Clone(e.Exceptions)

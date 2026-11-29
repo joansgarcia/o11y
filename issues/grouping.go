@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/joansgarcia/trace/event"
+	"github.com/joansgarcia/trace/raw"
 )
 
 // GroupingVersion is the version of the algorithm ComputeGroupKey applies.
@@ -61,7 +61,7 @@ type GroupKey struct {
 // and normalized filename, without line, column or message. Without In-app
 // frames, every frame counts; without frames, the type and the message with
 // its variable parts replaced.
-func ComputeGroupKey(e event.Event) GroupKey {
+func ComputeGroupKey(e raw.Event) GroupKey {
 	var components []string
 	switch {
 	case len(e.GroupKey) > 0:
@@ -113,7 +113,7 @@ func NormalizeFilename(filename string) string {
 
 // hasFrames reports whether an exception of e has a frame with a filename
 // that is an In-app frame, or any such frame unless inApp.
-func hasFrames(e event.Event, inApp bool) bool {
+func hasFrames(e raw.Event, inApp bool) bool {
 	for _, exception := range e.Exceptions {
 		for _, frame := range exception.Frames {
 			if frame.Filename != "" && (!inApp || frame.IsInApp()) {
@@ -127,7 +127,7 @@ func hasFrames(e event.Event, inApp bool) bool {
 // frameComponents returns the type and the frames of each exception of e,
 // only In-app frames if inApp. It drops frames without a filename and
 // collapses consecutive equal frames, as recursion repeats them.
-func frameComponents(e event.Event, inApp bool) []string {
+func frameComponents(e raw.Event, inApp bool) []string {
 	var components []string
 	for _, exception := range e.Exceptions {
 		components = append(components, "type: "+exception.Type)

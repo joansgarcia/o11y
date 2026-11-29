@@ -8,18 +8,18 @@ import (
 	"time"
 
 	"github.com/joansgarcia/trace/db"
-	"github.com/joansgarcia/trace/event"
 	"github.com/joansgarcia/trace/hub"
 	"github.com/joansgarcia/trace/projects"
+	"github.com/joansgarcia/trace/raw"
 )
 
 // Entry is one accepted Event as it waits in the queue. Its JSON is the
 // payload of a row of the queue, so a change to it must still decode the
 // Entries an earlier version left there.
 type Entry struct {
-	ProjectID  string      `json:"project_id"`
-	ReceivedAt time.Time   `json:"received_at"`
-	Event      event.Event `json:"event"`
+	ProjectID  string    `json:"project_id"`
+	ReceivedAt time.Time `json:"received_at"`
+	Event      raw.Event `json:"event"`
 }
 
 // NewProcess returns the function that records a queued Entry into its

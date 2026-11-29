@@ -1,7 +1,7 @@
 name: web
 
 # The web UI and the binary that embeds it. Changes to the protocol contract
-# in docs/protocol/ trigger every workflow.
+# in docs/raw/ trigger every workflow.
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ on:
       - "**.go"
       - go.mod
       - go.sum
-      - docs/protocol/**
+      - docs/raw/**
       - .github/workflows/web.yml
   pull_request:
     paths: *paths

@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/joansgarcia/trace/db"
-	"github.com/joansgarcia/trace/event"
 	"github.com/joansgarcia/trace/hub"
 	"github.com/joansgarcia/trace/projects"
+	"github.com/joansgarcia/trace/raw"
 )
 
 // timeLayout stores times in UTC with a fixed width, so they sort as text.
@@ -35,7 +35,7 @@ var (
 )
 
 // severity orders the Levels from the least to the most severe.
-var severity = []event.Level{event.LevelWarning, event.LevelError, event.LevelFatal}
+var severity = []raw.Level{raw.LevelWarning, raw.LevelError, raw.LevelFatal}
 
 // Status is the lifecycle state of an Issue. It is global to its Project
 // and Group Key, across Environments and Releases.
@@ -53,7 +53,7 @@ type Issue struct {
 	// first Event, or empty if it has none.
 	Culprit string
 	// Level is the most severe Level of its Events.
-	Level      event.Level
+	Level      raw.Level
 	EventCount int
 	// UserCount is the number of distinct Users of its Events. Events
 	// without a User do not count.
@@ -82,7 +82,7 @@ type Event struct {
 	// Group Key: why it belongs to its Issue.
 	GroupingVersion int
 	GroupComponents []string
-	Event           event.Event
+	Event           raw.Event
 }
 
 // Record stores event, received at receivedAt for the Project projectID, and
@@ -94,7 +94,7 @@ type Event struct {
 // Record does nothing for an event_id the Project already stored, so
 // recording an Event again is safe; it then returns a zero Change. It fails
 // with projects.ErrNotFound if the Project no longer exists.
-func Record(ctx context.Context, data *db.DB, projectID string, receivedAt time.Time, event event.Event) (hub.Change, error) {
+func Record(ctx context.Context, data *db.DB, projectID string, receivedAt time.Time, event raw.Event) (hub.Change, error) {
 	payload, err := json.Marshal(event)
 	if err != nil {
 		return hub.Change{}, fmt.Errorf("encode Event: %w", err)
@@ -255,10 +255,10 @@ func ListEvents(ctx context.Context, data *db.DB, projectID string) ([]Event, er
 
 // applyEvent creates or updates the Issue of groupKey for e, received at
 // now, and returns what it did.
-func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string, e event.Event) (hub.Change, error) {
+func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string, e raw.Event) (hub.Change, error) {
 	var issueID, firstSeen, lastSeen string
 	var status Status
-	var level event.Level
+	var level raw.Level
 	err := tx.QueryRowContext(ctx, "SELECT id, status, level, first_seen, last_seen FROM issues WHERE project_id = ? AND group_key = ?", projectID, groupKey).
 		Scan(&issueID, &status, &level, &firstSeen, &lastSeen)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -318,7 +318,7 @@ func countUser(ctx context.Context, tx *sql.Tx, issueID, userID string) error {
 }
 
 // raiseLevel returns level raised to incoming, if incoming is more severe.
-func raiseLevel(level, incoming event.Level) event.Level {
+func raiseLevel(level, incoming raw.Level) raw.Level {
 	if slices.Index(severity, incoming) > slices.Index(severity, level) {
 		return incoming
 	}
@@ -333,7 +333,7 @@ func parseTime(text string) (time.Time, error) {
 	return time.Parse(time.RFC3339Nano, text)
 }
 
-func title(event event.Event) string {
+func title(event raw.Event) string {
 	exception := event.Exceptions[0]
 	if exception.Message == "" {
 		return exception.Type
@@ -341,7 +341,7 @@ func title(event event.Event) string {
 	return exception.Type + ": " + exception.Message
 }
 
-func culprit(event event.Event) string {
+func culprit(event raw.Event) string {
 	for _, exception := range event.Exceptions {
 		for _, frame := range exception.Frames {
 			if !frame.IsInApp() {

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/joansgarcia/trace/event"
+	"github.com/joansgarcia/trace/raw"
 )
 
 // burstSeconds is the burst of a bucket, in seconds of its rate. It is
@@ -92,7 +92,7 @@ func (b *bucket) waitFor(n int) time.Duration {
 
 // computeBurst returns the capacity of a bucket that refills at rate.
 func computeBurst(rate float64) float64 {
-	return max(rate*burstSeconds, event.MaxEvents)
+	return max(rate*burstSeconds, raw.MaxEvents)
 }
 
 // roundUpSeconds returns wait as a Retry-After: whole seconds, at least 1.

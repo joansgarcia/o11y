@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/joansgarcia/trace/event"
 	"github.com/joansgarcia/trace/hub"
 	"github.com/joansgarcia/trace/issues"
+	"github.com/joansgarcia/trace/raw"
 )
 
 func TestIssueKeepsItsAggregates(t *testing.T) {
@@ -31,7 +31,7 @@ func TestIssueKeepsItsAggregates(t *testing.T) {
 		t.Fatalf("Issues = %d, want 1 across Environments and Releases", len(got))
 	}
 	issue := got[0]
-	if issue.EventCount != 4 || issue.Level != event.LevelFatal || issue.UserCount != 2 {
+	if issue.EventCount != 4 || issue.Level != raw.LevelFatal || issue.UserCount != 2 {
 		t.Errorf("issue = %d Events, level %s, %d Users; want 4, fatal, 2", issue.EventCount, issue.Level, issue.UserCount)
 	}
 	stored := listEvents(t, e, project.ID)
@@ -116,7 +116,7 @@ func TestIgnoredIssueKeepsCountingWithoutRegression(t *testing.T) {
 	waitPending(t, e.Queue, 0)
 
 	issue := listIssues(t, e, project.ID)[0]
-	if issue.Status != issues.StatusIgnored || issue.EventCount != 2 || issue.Level != event.LevelFatal {
+	if issue.Status != issues.StatusIgnored || issue.EventCount != 2 || issue.Level != raw.LevelFatal {
 		t.Errorf("issue = %s with %d Events, level %s; want ignored with 2, fatal", issue.Status, issue.EventCount, issue.Level)
 	}
 	if !issue.RegressedAt.IsZero() || !issue.StatusChangedAt.Equal(ignored.StatusChangedAt) {

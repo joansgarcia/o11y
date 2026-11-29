@@ -1,4 +1,6 @@
-package event
+// Package raw holds the Raw Event, the Event as an SDK sends it, and decodes
+// the batches of the ingest protocol v1 described in docs/raw/v1.
+package raw
 
 import (
 	"bytes"
@@ -15,8 +17,9 @@ import (
 	"unicode/utf8"
 )
 
-// The limits of the protocol. Lengths count characters (Unicode code
-// points).
+// The limits of the protocol. A name ending in Size counts bytes, one ending
+// in Length counts characters (Unicode code points), and any other counts
+// items.
 const (
 	// MaxEvents is the largest number of Events in a batch.
 	MaxEvents = 100
@@ -26,30 +29,31 @@ const (
 	maxExceptions = 5
 	// maxFrames is the largest number of frames of an exception.
 	maxFrames = 100
-	// maxMessage is the longest message of an exception.
-	maxMessage = 8192
+	// maxExceptionMessageLength is the longest message of an exception.
+	maxExceptionMessageLength = 8192
 	// maxTags is the largest number of tags of an Event.
 	maxTags = 50
-	// maxTagValue is the longest value of a tag.
-	maxTagValue = 200
-	// maxUserID is the longest id of a User.
-	maxUserID = 200
-	// maxExtra is the largest extra, in bytes of compact JSON.
-	maxExtra = 16 << 10
+	// maxTagValueLength is the longest value of a tag.
+	maxTagValueLength = 200
+	// maxUserIDLength is the longest id of a User.
+	maxUserIDLength = 200
+	// maxExtraSize is the largest extra, in bytes of compact JSON.
+	maxExtraSize = 16 << 10
 	// maxBreadcrumbs is the largest number of Breadcrumbs of an Event.
 	maxBreadcrumbs = 100
-	// maxBreadcrumbMessage is the longest message of a Breadcrumb.
-	maxBreadcrumbMessage = 1024
-	// maxGroupKey is the largest number of strings of a Custom Group Key.
-	maxGroupKey = 10
-	// maxGroupKeyPart is the longest string of a Custom Group Key.
-	maxGroupKeyPart = 200
+	// maxBreadcrumbMessageLength is the longest message of a Breadcrumb.
+	maxBreadcrumbMessageLength = 1024
+	// maxGroupKeyParts is the largest number of strings of a Custom Group Key.
+	maxGroupKeyParts = 10
+	// maxGroupKeyPartLength is the longest string of a Custom Group Key.
+	maxGroupKeyPartLength = 200
 )
 
 // DefaultEnvironment is the Environment of an Event that names none.
 const DefaultEnvironment = "production"
 
-// The messages of the errors of DecodeBatch. Those with verbs are formats.
+// The messages of the errors of DecodeBatch, as the endpoint returns them
+// in its body. Those with verbs are formats for fmt.Errorf.
 const (
 	msgInvalidBody        = "body must be a JSON object with an events array"
 	msgBatchSize          = "events must hold between 1 and %d Events"
@@ -99,9 +103,10 @@ const (
 	MechanismManual             Mechanism = "manual"
 )
 
+// knownLevels and knownMechanisms are the values an Event may hold.
 var (
-	levels     = []Level{LevelFatal, LevelError, LevelWarning}
-	mechanisms = []Mechanism{MechanismOnError, MechanismUnhandledRejection, MechanismUncaughtException, MechanismManual}
+	knownLevels     = []Level{LevelFatal, LevelError, LevelWarning}
+	knownMechanisms = []Mechanism{MechanismOnError, MechanismUnhandledRejection, MechanismUncaughtException, MechanismManual}
 )
 
 var (
@@ -111,10 +116,11 @@ var (
 	timestampPattern = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3,9}(Z|\+00:00)$`)
 )
 
-// fieldNames caches, by struct type, the exact JSON names of its fields.
-var fieldNames sync.Map
+// jsonNames caches listJSONNames by struct type, since every Event decodes
+// the same few types.
+var jsonNames sync.Map
 
-// Event is one Event as an SDK sends it.
+// Event is a Raw Event: one Event as an SDK sends it, before it is stored.
 type Event struct {
 	EventID   string    `json:"event_id"`
 	Timestamp Timestamp `json:"timestamp"`
@@ -143,10 +149,14 @@ type Event struct {
 }
 
 // UnmarshalJSON decodes an Event, ignoring the keys that only match a field
-// when case is ignored.
+// when case is ignored. Every type of an Event has such a method, since
+// encoding/json alone would read "Level" as "level".
+//
+// The local type plain has the fields of Event but not its methods, so
+// decoding into it does not call UnmarshalJSON again.
 func (e *Event) UnmarshalJSON(data []byte) error {
 	type plain Event
-	return decodeExact(data, (*plain)(e))
+	return decodeCaseSensitive(data, (*plain)(e))
 }
 
 // Timestamp is an RFC 3339 date in UTC, with a fraction of at least
@@ -178,7 +188,7 @@ type SDK struct {
 // UnmarshalJSON decodes an SDK with exact field names.
 func (s *SDK) UnmarshalJSON(data []byte) error {
 	type plain SDK
-	return decodeExact(data, (*plain)(s))
+	return decodeCaseSensitive(data, (*plain)(s))
 }
 
 // Contexts describes where an Event happened. Each context maps names,
@@ -192,7 +202,7 @@ type Contexts struct {
 // UnmarshalJSON decodes Contexts with exact field names.
 func (c *Contexts) UnmarshalJSON(data []byte) error {
 	type plain Contexts
-	return decodeExact(data, (*plain)(c))
+	return decodeCaseSensitive(data, (*plain)(c))
 }
 
 // Request is the HTTP request the host application was serving.
@@ -204,7 +214,7 @@ type Request struct {
 // UnmarshalJSON decodes a Request with exact field names.
 func (r *Request) UnmarshalJSON(data []byte) error {
 	type plain Request
-	return decodeExact(data, (*plain)(r))
+	return decodeCaseSensitive(data, (*plain)(r))
 }
 
 // User is the User the host application was serving.
@@ -215,7 +225,7 @@ type User struct {
 // UnmarshalJSON decodes a User with exact field names.
 func (u *User) UnmarshalJSON(data []byte) error {
 	type plain User
-	return decodeExact(data, (*plain)(u))
+	return decodeCaseSensitive(data, (*plain)(u))
 }
 
 // Exception is one error of an Event, from the outermost to its cause.
@@ -230,7 +240,7 @@ type Exception struct {
 // UnmarshalJSON decodes an Exception with exact field names.
 func (e *Exception) UnmarshalJSON(data []byte) error {
 	type plain Exception
-	return decodeExact(data, (*plain)(e))
+	return decodeCaseSensitive(data, (*plain)(e))
 }
 
 // Frame is one stack frame of an Exception, as the SDK parsed it.
@@ -247,7 +257,7 @@ type Frame struct {
 // UnmarshalJSON decodes a Frame with exact field names.
 func (f *Frame) UnmarshalJSON(data []byte) error {
 	type plain Frame
-	return decodeExact(data, (*plain)(f))
+	return decodeCaseSensitive(data, (*plain)(f))
 }
 
 // IsInApp reports whether the SDK marked f as an In-app frame.
@@ -269,7 +279,7 @@ type Breadcrumb struct {
 // UnmarshalJSON decodes a Breadcrumb with exact field names.
 func (b *Breadcrumb) UnmarshalJSON(data []byte) error {
 	type plain Breadcrumb
-	return decodeExact(data, (*plain)(b))
+	return decodeCaseSensitive(data, (*plain)(b))
 }
 
 // BatchError is a batch that breaks the protocol. Details lists the invalid
@@ -281,6 +291,7 @@ type BatchError struct {
 	TooLarge bool
 }
 
+// Error returns the Message of e.
 func (e *BatchError) Error() string {
 	return e.Message
 }
@@ -304,7 +315,7 @@ type batch struct {
 // included, are ignored.
 func DecodeBatch(body []byte) ([]Event, error) {
 	var b batch
-	if err := decodeExact(body, &b); err != nil {
+	if err := decodeCaseSensitive(body, &b); err != nil {
 		return nil, &BatchError{Message: msgInvalidBody}
 	}
 	if len(b.Events) == 0 || len(b.Events) > MaxEvents {
@@ -337,6 +348,8 @@ func DecodeBatch(body []byte) ([]Event, error) {
 	return events, nil
 }
 
+// decodeEvent decodes one Event of a batch, fills its defaults and checks it
+// against the rules of the protocol.
 func decodeEvent(raw json.RawMessage) (Event, error) {
 	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) {
 		return Event{}, errors.New(msgNotObject)
@@ -372,9 +385,9 @@ func decodeEvent(raw json.RawMessage) (Event, error) {
 		return Event{}, errors.New(msgMissingSDK)
 	case len(event.Exceptions) == 0 || len(event.Exceptions) > maxExceptions:
 		return Event{}, fmt.Errorf(msgExceptionCount, maxExceptions)
-	case !slices.Contains(levels, event.Level):
+	case !slices.Contains(knownLevels, event.Level):
 		return Event{}, errors.New(msgInvalidLevel)
-	case event.Mechanism != "" && !slices.Contains(mechanisms, event.Mechanism):
+	case event.Mechanism != "" && !slices.Contains(knownMechanisms, event.Mechanism):
 		return Event{}, errors.New(msgInvalidMechanism)
 	}
 	for i, exception := range event.Exceptions {
@@ -407,8 +420,8 @@ func checkException(i int, exception Exception) error {
 	switch {
 	case exception.Type == "":
 		return fmt.Errorf(msgMissingType, i)
-	case utf8.RuneCountInString(exception.Message) > maxMessage:
-		return fmt.Errorf(msgLongMessage, i, maxMessage)
+	case utf8.RuneCountInString(exception.Message) > maxExceptionMessageLength:
+		return fmt.Errorf(msgLongMessage, i, maxExceptionMessageLength)
 	case len(exception.Frames) > maxFrames:
 		return fmt.Errorf(msgFrameCount, i, maxFrames)
 	}
@@ -426,8 +439,8 @@ func checkTags(tags map[string]string) error {
 		return fmt.Errorf(msgTagCount, maxTags)
 	}
 	for name, value := range tags {
-		if utf8.RuneCountInString(value) > maxTagValue {
-			return fmt.Errorf(msgLongTag, name, maxTagValue)
+		if utf8.RuneCountInString(value) > maxTagValueLength {
+			return fmt.Errorf(msgLongTag, name, maxTagValueLength)
 		}
 	}
 	return nil
@@ -438,8 +451,8 @@ func checkUser(user *User) error {
 	if user == nil {
 		return nil
 	}
-	if n := utf8.RuneCountInString(user.ID); n == 0 || n > maxUserID {
-		return fmt.Errorf(msgUserID, maxUserID)
+	if n := utf8.RuneCountInString(user.ID); n == 0 || n > maxUserIDLength {
+		return fmt.Errorf(msgUserID, maxUserIDLength)
 	}
 	return nil
 }
@@ -450,8 +463,8 @@ func checkExtra(extra json.RawMessage) (json.RawMessage, error) {
 	switch {
 	case err != nil:
 		return nil, errors.New(msgExtraNotObject)
-	case len(compact) > maxExtra:
-		return nil, fmt.Errorf(msgLargeExtra, maxExtra)
+	case len(compact) > maxExtraSize:
+		return nil, fmt.Errorf(msgLargeExtra, maxExtraSize)
 	}
 	return compact, nil
 }
@@ -468,8 +481,8 @@ func checkBreadcrumbs(breadcrumbs []Breadcrumb) error {
 			return fmt.Errorf(msgBreadcrumbTime, i)
 		case breadcrumb.Type == "":
 			return fmt.Errorf(msgBreadcrumbType, i)
-		case utf8.RuneCountInString(breadcrumb.Message) > maxBreadcrumbMessage:
-			return fmt.Errorf(msgBreadcrumbMessage, i, maxBreadcrumbMessage)
+		case utf8.RuneCountInString(breadcrumb.Message) > maxBreadcrumbMessageLength:
+			return fmt.Errorf(msgBreadcrumbMessage, i, maxBreadcrumbMessageLength)
 		}
 		data, err := compactObject(breadcrumb.Data)
 		if err != nil {
@@ -485,12 +498,12 @@ func checkGroupKey(key []string) error {
 	if key == nil {
 		return nil
 	}
-	if len(key) == 0 || len(key) > maxGroupKey {
-		return fmt.Errorf(msgGroupKeyCount, maxGroupKey)
+	if len(key) == 0 || len(key) > maxGroupKeyParts {
+		return fmt.Errorf(msgGroupKeyCount, maxGroupKeyParts)
 	}
 	for i, part := range key {
-		if n := utf8.RuneCountInString(part); n == 0 || n > maxGroupKeyPart {
-			return fmt.Errorf(msgGroupKeyPartLength, i, maxGroupKeyPart)
+		if n := utf8.RuneCountInString(part); n == 0 || n > maxGroupKeyPartLength {
+			return fmt.Errorf(msgGroupKeyPartLength, i, maxGroupKeyPartLength)
 		}
 	}
 	return nil
@@ -522,15 +535,16 @@ func compactObject(raw json.RawMessage) (json.RawMessage, error) {
 	return compact.Bytes(), nil
 }
 
-// decodeExact decodes the JSON object data into v, a pointer to a struct
-// without an UnmarshalJSON method. It first drops the keys that are not the
-// exact JSON name of a field, which encoding/json would match ignoring case.
-func decodeExact(data []byte, v any) error {
+// decodeCaseSensitive decodes the JSON object data into v, a pointer to a
+// struct without an UnmarshalJSON method. It first drops the keys that are
+// not the exact JSON name of a field, which encoding/json would match
+// ignoring case.
+func decodeCaseSensitive(data []byte, v any) error {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(data, &object); err != nil {
 		return err
 	}
-	names := exactNames(reflect.TypeOf(v).Elem())
+	names := listJSONNames(reflect.TypeOf(v).Elem())
 	maps.DeleteFunc(object, func(key string, _ json.RawMessage) bool { return !names[key] })
 	exact, err := json.Marshal(object)
 	if err != nil {
@@ -539,9 +553,9 @@ func decodeExact(data []byte, v any) error {
 	return json.Unmarshal(exact, v)
 }
 
-// exactNames returns the set of JSON names of the fields of the struct t.
-func exactNames(t reflect.Type) map[string]bool {
-	if names, ok := fieldNames.Load(t); ok {
+// listJSONNames returns the set of JSON names of the fields of the struct t.
+func listJSONNames(t reflect.Type) map[string]bool {
+	if names, ok := jsonNames.Load(t); ok {
 		return names.(map[string]bool)
 	}
 	names := make(map[string]bool, t.NumField())
@@ -551,7 +565,7 @@ func exactNames(t reflect.Type) map[string]bool {
 			names[name] = true
 		}
 	}
-	fieldNames.Store(t, names)
+	jsonNames.Store(t, names)
 	return names
 }
 

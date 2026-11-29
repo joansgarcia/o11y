@@ -9,10 +9,10 @@ import (
 
 	"github.com/joansgarcia/trace/db"
 	"github.com/joansgarcia/trace/db/migrations"
-	"github.com/joansgarcia/trace/event"
 	"github.com/joansgarcia/trace/hub"
 	"github.com/joansgarcia/trace/issues"
 	"github.com/joansgarcia/trace/projects"
+	"github.com/joansgarcia/trace/raw"
 )
 
 func TestFirstEventCreatesAnOpenIssue(t *testing.T) {
@@ -31,7 +31,7 @@ func TestFirstEventCreatesAnOpenIssue(t *testing.T) {
 		Status:          issues.StatusOpen,
 		Title:           "TypeError: x is undefined",
 		Culprit:         "render @ src/app.js",
-		Level:           event.LevelError,
+		Level:           raw.LevelError,
 		EventCount:      1,
 		FirstSeen:       receivedAt,
 		LastSeen:        receivedAt,
@@ -95,7 +95,7 @@ func createProject(t *testing.T, data *db.DB) string {
 }
 
 // record stores e and fails unless it is stored.
-func record(t *testing.T, data *db.DB, projectID string, e event.Event) {
+func record(t *testing.T, data *db.DB, projectID string, e raw.Event) {
 	t.Helper()
 
 	change, err := issues.Record(t.Context(), data, projectID, receivedAt, e)
@@ -119,18 +119,18 @@ func listIssues(t *testing.T, data *db.DB, projectID string) []issues.Issue {
 
 // newEvent returns an Event with one exception of type errType and an In-app
 // frame after a dependency frame.
-func newEvent(id, errType, message string) event.Event {
+func newEvent(id, errType, message string) raw.Event {
 	inApp, dependency := true, false
-	return event.Event{
+	return raw.Event{
 		EventID:   id,
 		Timestamp: "2026-11-27T10:00:00.000Z",
 		Platform:  "javascript",
-		Level:     event.LevelError,
-		SDK:       event.SDK{Name: "trace-js", Version: "0.1.0"},
-		Exceptions: []event.Exception{{
+		Level:     raw.LevelError,
+		SDK:       raw.SDK{Name: "trace-js", Version: "0.1.0"},
+		Exceptions: []raw.Exception{{
 			Type:    errType,
 			Message: message,
-			Frames: []event.Frame{
+			Frames: []raw.Frame{
 				{Function: "dispatch", Filename: "node_modules/react/index.js", Lineno: 10, InApp: &dependency},
 				{Function: "render", Filename: "src/app.js", Lineno: 42, InApp: &inApp},
 			},

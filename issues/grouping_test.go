@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/joansgarcia/trace/event"
 	"github.com/joansgarcia/trace/issues"
+	"github.com/joansgarcia/trace/raw"
 )
 
 func TestFilenamesAreNormalized(t *testing.T) {
@@ -53,7 +53,7 @@ func TestMessagesWithoutFramesAreNormalized(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.message, func(t *testing.T) {
-			e := event.Event{Exceptions: []event.Exception{{Type: "Error", Message: c.message}}}
+			e := raw.Event{Exceptions: []raw.Exception{{Type: "Error", Message: c.message}}}
 
 			got := issues.ComputeGroupKey(e).Components
 
@@ -66,9 +66,9 @@ func TestMessagesWithoutFramesAreNormalized(t *testing.T) {
 
 func TestEveryFrameCountsWithoutInAppFrames(t *testing.T) {
 	inApp := false
-	e := event.Event{Exceptions: []event.Exception{{
+	e := raw.Event{Exceptions: []raw.Exception{{
 		Type: "TypeError",
-		Frames: []event.Frame{
+		Frames: []raw.Frame{
 			{Function: "fetch", Filename: "vendor/http.js", InApp: &inApp},
 			{Function: "native"},
 			{Function: "send", Filename: "vendor/api.js"},
@@ -85,9 +85,9 @@ func TestEveryFrameCountsWithoutInAppFrames(t *testing.T) {
 
 func TestGroupKeyDependsOnlyOnTheComponents(t *testing.T) {
 	inApp := true
-	first := event.Event{Exceptions: []event.Exception{{Type: "TypeError", Message: "x", Frames: []event.Frame{{Function: "a", Filename: "src/a.js", Lineno: 1, InApp: &inApp}}}}}
-	second := event.Event{Exceptions: []event.Exception{{Type: "TypeError", Message: "y", Frames: []event.Frame{{Function: "a", Filename: "src/a.js", Lineno: 9, InApp: &inApp}}}}}
-	custom := event.Event{GroupKey: []string{"type: TypeError", "frame: a @ src/a.js"}, Exceptions: first.Exceptions}
+	first := raw.Event{Exceptions: []raw.Exception{{Type: "TypeError", Message: "x", Frames: []raw.Frame{{Function: "a", Filename: "src/a.js", Lineno: 1, InApp: &inApp}}}}}
+	second := raw.Event{Exceptions: []raw.Exception{{Type: "TypeError", Message: "y", Frames: []raw.Frame{{Function: "a", Filename: "src/a.js", Lineno: 9, InApp: &inApp}}}}}
+	custom := raw.Event{GroupKey: []string{"type: TypeError", "frame: a @ src/a.js"}, Exceptions: first.Exceptions}
 
 	if issues.ComputeGroupKey(first).Hash != issues.ComputeGroupKey(second).Hash {
 		t.Error("Events with the same components have other Group Keys")

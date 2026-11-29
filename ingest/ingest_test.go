@@ -29,7 +29,7 @@ import (
 const (
 	timeout = 5 * time.Second
 	// fixturesDir holds the fixtures of the protocol contract.
-	fixturesDir = "../docs/protocol/v1/fixtures"
+	fixturesDir = "../docs/raw/v1/fixtures"
 )
 
 // fixture is one request body of the protocol contract. An invalid one

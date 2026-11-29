@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/event"
 	"github.com/joansgarcia/trace/ingest"
 	"github.com/joansgarcia/trace/issues"
+	"github.com/joansgarcia/trace/raw"
 )
 
 // redactionFixture is one Event of the Redaction contract with the Event it
@@ -130,7 +130,7 @@ func TestKeyNamesAreMatchedIgnoringCaseDashesAndUnderscores(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.key, func(t *testing.T) {
-			got := ingest.Redact(event.Event{Tags: map[string]string{c.key: "value"}}, nil)
+			got := ingest.Redact(raw.Event{Tags: map[string]string{c.key: "value"}}, nil)
 
 			if redacted := got.Tags[c.key] == ingest.RedactionMarker; redacted != c.sensitive {
 				t.Errorf("tag %s = %q, want redacted %t", c.key, got.Tags[c.key], c.sensitive)
@@ -157,7 +157,7 @@ func TestFragmentsAreRedactedInMessages(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			e := event.Event{Exceptions: []event.Exception{{Type: "Error", Message: c.message}}}
+			e := raw.Event{Exceptions: []raw.Exception{{Type: "Error", Message: c.message}}}
 
 			got := ingest.Redact(e, nil)
 
@@ -169,7 +169,7 @@ func TestFragmentsAreRedactedInMessages(t *testing.T) {
 }
 
 func TestSensitiveQueryParametersAreRedacted(t *testing.T) {
-	e := event.Event{Request: &event.Request{URL: "https://shop.example.com/a?Access_Token=x&page=2&pwd=&q=%20#token=y"}}
+	e := raw.Event{Request: &raw.Request{URL: "https://shop.example.com/a?Access_Token=x&page=2&pwd=&q=%20#token=y"}}
 
 	got := ingest.Redact(e, []string{"q"})
 
@@ -181,17 +181,17 @@ func TestSensitiveQueryParametersAreRedacted(t *testing.T) {
 
 func TestProtectedFieldsAreNeverRedacted(t *testing.T) {
 	inApp := true
-	e := event.Event{
+	e := raw.Event{
 		EventID:     "0190b7a4-7c1e-7000-8000-000000000001",
 		Platform:    "token",
-		SDK:         event.SDK{Name: "secret", Version: "4111111111111111"},
-		Level:       event.LevelError,
+		SDK:         raw.SDK{Name: "secret", Version: "4111111111111111"},
+		Level:       raw.LevelError,
 		Environment: "password",
 		Release:     "Bearer abc",
 		GroupKey:    []string{"4111111111111111", "Bearer abc"},
-		Exceptions: []event.Exception{{
+		Exceptions: []raw.Exception{{
 			Type:   "Bearer abc",
-			Frames: []event.Frame{{Function: "Bearer abc", Filename: "https://ann:pw@x.com/a.js?token=1", InApp: &inApp}},
+			Frames: []raw.Frame{{Function: "Bearer abc", Filename: "https://ann:pw@x.com/a.js?token=1", InApp: &inApp}},
 		}},
 	}
 
@@ -209,11 +209,11 @@ func TestProtectedFieldsAreNeverRedacted(t *testing.T) {
 }
 
 func TestRedactLeavesItsInputAsItIs(t *testing.T) {
-	e := event.Event{
+	e := raw.Event{
 		Tags:        map[string]string{"token": "t"},
-		Exceptions:  []event.Exception{{Type: "Error", Message: "Bearer abc"}},
-		Breadcrumbs: []event.Breadcrumb{{Message: "Bearer abc"}},
-		Request:     &event.Request{URL: "https://a.com/?token=t"},
+		Exceptions:  []raw.Exception{{Type: "Error", Message: "Bearer abc"}},
+		Breadcrumbs: []raw.Breadcrumb{{Message: "Bearer abc"}},
+		Request:     &raw.Request{URL: "https://a.com/?token=t"},
 	}
 
 	ingest.Redact(e, nil)
@@ -234,10 +234,10 @@ func listEvents(t *testing.T, e *endpoint, projectID string) []issues.Event {
 }
 
 // decodeEvent decodes raw as the server does, with its defaults.
-func decodeEvent(t *testing.T, raw json.RawMessage) event.Event {
+func decodeEvent(t *testing.T, body json.RawMessage) raw.Event {
 	t.Helper()
 
-	events, err := event.DecodeBatch([]byte(`{"events":[` + string(raw) + `]}`))
+	events, err := raw.DecodeBatch([]byte(`{"events":[` + string(body) + `]}`))
 	if err != nil {
 		t.Fatalf("decode Event: %v", err)
 	}
@@ -245,7 +245,7 @@ func decodeEvent(t *testing.T, raw json.RawMessage) event.Event {
 }
 
 // generic returns e as decoded JSON, so key order does not count.
-func generic(t *testing.T, e event.Event) any {
+func generic(t *testing.T, e raw.Event) any {
 	t.Helper()
 
 	encoded, err := json.Marshal(e)

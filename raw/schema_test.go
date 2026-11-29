@@ -1,4 +1,4 @@
-package event_test
+package raw_test
 
 import (
 	"bytes"
@@ -12,7 +12,7 @@ import (
 )
 
 // protocolDir holds the protocol contract.
-const protocolDir = "../docs/protocol/v1"
+const protocolDir = "../docs/raw/v1"
 
 // schemaFixture is a fixture of the protocol contract with its body decoded
 // for the schema.

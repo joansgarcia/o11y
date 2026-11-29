@@ -1,7 +1,7 @@
 name: ci
 
 # The server part, built and tested without Node. Changes to the protocol
-# contract in docs/protocol/ trigger every workflow.
+# contract in docs/raw/ trigger every workflow.
 on:
   push:
     branches: [main]
@@ -12,7 +12,7 @@ on:
       - Makefile
       - .golangci.yml
       - web/headless/**
-      - docs/protocol/**
+      - docs/raw/**
       - .github/workflows/ci.yml
   pull_request:
     paths: *paths

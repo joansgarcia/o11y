@@ -10,6 +10,10 @@ Self-hosted engine for capturing, grouping and diagnosing application errors in 
 A single occurrence of a failure, reported by an SDK, carrying its stack trace, context and breadcrumbs.
 _Avoid_: Error report, occurrence, hit
 
+**Raw Event**:
+An Event as an SDK sends it, before Trace stores it and assigns it to an Issue.
+_Avoid_: Wire event, incoming event
+
 **Breadcrumb**:
 A timestamped record of something that happened in the host application before an Event, sent along with it.
 _Avoid_: Trail, log line

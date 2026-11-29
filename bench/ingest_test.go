@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/joansgarcia/trace/apis"
-	"github.com/joansgarcia/trace/pkg/raw"
+	"github.com/joansgarcia/trace/core"
 )
 
 const timeout = 5 * time.Second
@@ -21,14 +21,14 @@ func TestBuiltEventsAreValidAndUnique(t *testing.T) {
 
 	first, second := newBody(), newBody()
 
-	events, err := raw.DecodeBatch(first)
+	events, err := core.DecodeBatch(first)
 	if err != nil {
 		t.Fatalf("decode batch: %v", err)
 	}
 	if n := len(first); n < 2000 || n > 2200 {
 		t.Errorf("body size = %d, want about 2048", n)
 	}
-	others, _ := raw.DecodeBatch(second)
+	others, _ := core.DecodeBatch(second)
 	if events[0].EventID == others[0].EventID {
 		t.Errorf("event_id %s repeats, want one per body", events[0].EventID)
 	}

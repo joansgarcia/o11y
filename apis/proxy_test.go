@@ -107,8 +107,6 @@ func TestTrustedProxies(t *testing.T) {
 	}
 }
 
-// sendHealth sends GET /api/health with headers and fails unless it answers
-// 200.
 func sendHealth(t *testing.T, a *App, headers http.Header) {
 	t.Helper()
 

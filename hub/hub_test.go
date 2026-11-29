@@ -68,7 +68,6 @@ func TestWrapDoesNotPublishForAFailedEvent(t *testing.T) {
 	}
 }
 
-// notified reports whether changes holds a notification, without waiting.
 func notified(changes <-chan hub.Change) bool {
 	select {
 	case <-changes:

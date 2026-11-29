@@ -72,7 +72,6 @@ func (b *syncBuffer) String() string {
 	return b.out.String()
 }
 
-// find returns the first record with message msg, or nil.
 func (b *syncBuffer) find(t *testing.T, msg string) map[string]any {
 	t.Helper()
 
@@ -286,7 +285,6 @@ func withRateLimit(rate float64) option {
 	return func(s *setup) { s.config.RateLimit = rate }
 }
 
-// withMaxPending sets the largest backlog of the queue.
 func withMaxPending(n int) option {
 	return func(s *setup) { s.config.MaxPending = n }
 }
@@ -300,7 +298,6 @@ func withLogs(w io.Writer, interval time.Duration) option {
 	}
 }
 
-// newEndpoint serves the ingest endpoint until the test ends.
 func newEndpoint(t *testing.T, options ...option) *endpoint {
 	t.Helper()
 
@@ -352,7 +349,6 @@ func newEndpoint(t *testing.T, options ...option) *endpoint {
 	}
 }
 
-// createProject creates a Project and returns it with its Ingest Key.
 func createProject(t *testing.T, e *endpoint) (projects.Project, string) {
 	t.Helper()
 
@@ -384,7 +380,6 @@ func postBody(t *testing.T, e *endpoint, key, body string) (int, string) {
 	return res.StatusCode, got
 }
 
-// send sends r to the endpoint and returns the response with its body read.
 func send(t *testing.T, e *endpoint, r request) (*http.Response, string) {
 	t.Helper()
 
@@ -489,12 +484,10 @@ func openDatabase(t *testing.T) *db.Database {
 	return s
 }
 
-// eventID returns the n-th event_id of a test.
 func eventID(n int) string {
 	return fmt.Sprintf("0190b7a4-7c1e-7000-8000-%012d", n)
 }
 
-// assertError fails unless res is an error response with status and code.
 func assertError(t *testing.T, res *http.Response, body string, status int, code string) {
 	t.Helper()
 

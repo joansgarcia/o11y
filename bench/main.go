@@ -1,14 +1,5 @@
 //go:build unix
 
-// Command bench verifies the throughput assumption of ADR 0001. It creates a
-// Project in a new data directory, starts a real server over it, sends
-// Events of the protocol v1 to its ingest endpoint at a fixed rate, and
-// reports the accepted Events/s and the ingest latency. Each Event goes
-// through the whole path: validation, Redaction, rate limit, backpressure,
-// and the workers that group it into its Issue. It exits with status 1 when
-// the run misses the target.
-//
-// It runs on Unix only: it stops the server through its process group.
 package main
 
 import (
@@ -131,7 +122,6 @@ func (s *server) stop() error {
 	}
 }
 
-// kill stops the server at once and waits for it to exit.
 func (s *server) kill() {
 	_ = syscall.Kill(-s.cmd.Process.Pid, syscall.SIGKILL)
 	<-s.exited
@@ -363,7 +353,6 @@ func load(client *http.Client, base, key string, newBody func() []byte, rate flo
 	return r
 }
 
-// newRequest returns a request that sends body to url with key.
 func newRequest(ctx context.Context, url, key string, body []byte) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {

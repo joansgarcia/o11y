@@ -167,7 +167,6 @@ func assertVersion(t *testing.T, name string, db *sql.DB, want int) {
 	}
 }
 
-// assertBackups fails the test unless the backups of dir are exactly want.
 func assertBackups(t *testing.T, dir string, want ...string) {
 	t.Helper()
 

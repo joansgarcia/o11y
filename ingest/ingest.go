@@ -292,8 +292,6 @@ func (h *Handler) enqueue(ctx context.Context, a *attempt, rate float64, events 
 	}
 }
 
-// commit encodes events for the Project projectID, received now, and
-// commits them to the queue.
 func (h *Handler) commit(ctx context.Context, projectID string, events []raw.Event) error {
 	receivedAt := time.Now().UTC()
 	payloads := make([][]byte, len(events))
@@ -307,8 +305,6 @@ func (h *Handler) commit(ctx context.Context, projectID string, events []raw.Eve
 	return h.config.Queue.Enqueue(ctx, payloads)
 }
 
-// chooseRate returns the rate limit of project: its override, or else the
-// default.
 func (h *Handler) chooseRate(project projects.Project) float64 {
 	if project.RateLimit > 0 {
 		return project.RateLimit
@@ -333,7 +329,6 @@ func (h *Handler) report(interval time.Duration) {
 	}
 }
 
-// logRejections logs the rejections counted since the last call, if any.
 func (h *Handler) logRejections() {
 	if counts := h.rejections.take(); len(counts) > 0 {
 		h.logger.Warn("ingest rejections", "rejections", counts)
@@ -350,16 +345,12 @@ func (a *attempt) fail(status int, e apiError) {
 	writeError(a.w, status, e)
 }
 
-// rejectRateLimited answers 429 with the wait, in whole seconds, until the
-// batch fits, and counts it for the rejection log.
 func (a *attempt) rejectRateLimited(wait time.Duration) {
 	a.rejections.add(a.projectID, codeRateLimited)
 	a.w.Header().Set("Retry-After", strconv.Itoa(roundUpSeconds(wait)))
 	a.fail(http.StatusTooManyRequests, apiError{Code: codeRateLimited, Message: "the Project sent more Events than its rate limit allows"})
 }
 
-// rejectOverloaded answers 503 ingest_overloaded, and counts it for the
-// rejection log.
 func (a *attempt) rejectOverloaded() {
 	a.rejections.add(a.projectID, codeOverloaded)
 	a.w.Header().Set("Retry-After", strconv.Itoa(overloadedRetry))
@@ -380,8 +371,6 @@ func readKey(r *http.Request) (string, bool) {
 	return query, false
 }
 
-// isSupported reports whether the endpoint accepts the Content-Type and
-// Content-Encoding of r.
 func isSupported(r *http.Request) bool {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || (mediaType != "application/json" && mediaType != "text/plain") {
@@ -416,8 +405,6 @@ func readBody(w http.ResponseWriter, r *http.Request) ([]byte, error) {
 	return content, nil
 }
 
-// classify returns errTooLarge for an error of a body over maxSent, and
-// errUnreadable for any other.
 func classify(err error) error {
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {

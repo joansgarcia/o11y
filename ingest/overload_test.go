@@ -135,7 +135,6 @@ func assertOverloaded(t *testing.T, res *http.Response, body string) {
 	}
 }
 
-// waitRecord returns the first log record with message msg, waiting for it.
 func waitRecord(t *testing.T, logs *syncBuffer, msg string) map[string]any {
 	t.Helper()
 

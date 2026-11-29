@@ -54,8 +54,6 @@ func (l *Logs) Write(p []byte) (int, error) {
 	return l.out.Write(p)
 }
 
-// Wait returns the first record with message msg, waiting for it to be
-// logged.
 func (l *Logs) Wait(t testing.TB, msg string) map[string]any {
 	t.Helper()
 
@@ -148,7 +146,6 @@ func (a *App) Stop(t testing.TB) {
 	}
 }
 
-// WithProcess makes the app process queued Events with process.
 func WithProcess(process func(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error)) Option {
 	return func(c *apis.Config) { c.Process = process }
 }
@@ -166,7 +163,6 @@ func WithMigrations(schema *migrations.Schema) Option {
 	return func(c *apis.Config) { c.Migrations = schema }
 }
 
-// WithLogs makes the app write its logs to logs.
 func WithLogs(logs *Logs) Option {
 	return func(c *apis.Config) {
 		c.Logger = slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))

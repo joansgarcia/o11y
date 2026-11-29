@@ -81,7 +81,6 @@ func (l *limiter) refill(projectID string, rate float64, now time.Time) *bucket 
 	return b
 }
 
-// waitFor returns how long b takes to hold n tokens; zero if it holds them.
 func (b *bucket) waitFor(n int) time.Duration {
 	need := float64(n) - b.tokens
 	if need <= 0 {
@@ -90,12 +89,10 @@ func (b *bucket) waitFor(n int) time.Duration {
 	return time.Duration(need / b.rate * float64(time.Second))
 }
 
-// computeBurst returns the capacity of a bucket that refills at rate.
 func computeBurst(rate float64) float64 {
 	return max(rate*burstSeconds, raw.MaxEvents)
 }
 
-// roundUpSeconds returns wait as a Retry-After: whole seconds, at least 1.
 func roundUpSeconds(wait time.Duration) int {
 	return max(int(math.Ceil(wait.Seconds())), 1)
 }

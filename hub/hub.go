@@ -1,6 +1,3 @@
-// Package hub notifies in-process subscribers of the changes to data.db.
-// Writers publish after their commit; the database takes no part in
-// notifications.
 package hub
 
 import (
@@ -72,7 +69,6 @@ func (h *Hub) Subscribe() (<-chan Change, func()) {
 	}
 }
 
-// Publish sends change to every subscriber. It never blocks.
 func (h *Hub) Publish(change Change) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -101,8 +97,6 @@ func (h *Hub) Wrap(process func(ctx context.Context, data *db.DB, event []byte) 
 	}
 }
 
-// Close ends every subscription by closing its channel. Later subscriptions
-// receive a closed channel and later publishes do nothing.
 func (h *Hub) Close() {
 	h.mu.Lock()
 	defer h.mu.Unlock()

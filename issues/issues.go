@@ -1,5 +1,3 @@
-// Package issues applies processed Events to the Issues that group them and
-// carries the lifecycle of each Issue.
 package issues
 
 import (
@@ -317,7 +315,6 @@ func countUser(ctx context.Context, tx *sql.Tx, issueID, userID string) error {
 	return nil
 }
 
-// raiseLevel returns level raised to incoming, if incoming is more severe.
 func raiseLevel(level, incoming raw.Level) raw.Level {
 	if slices.Index(severity, incoming) > slices.Index(severity, level) {
 		return incoming
@@ -325,7 +322,6 @@ func raiseLevel(level, incoming raw.Level) raw.Level {
 	return level
 }
 
-// parseTime parses a stored time; empty is the zero time.
 func parseTime(text string) (time.Time, error) {
 	if text == "" {
 		return time.Time{}, nil

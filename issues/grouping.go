@@ -1,5 +1,3 @@
-// The Group Key decides which Issue an Event belongs to.
-
 package issues
 
 import (
@@ -149,8 +147,6 @@ func frameComponents(e raw.Event, inApp bool) []string {
 	return components
 }
 
-// normalizeMessage replaces the variable parts of message, such as ids and
-// numbers, with placeholders.
 func normalizeMessage(message string) string {
 	for _, p := range placeholders {
 		message = p.pattern.ReplaceAllString(message, p.placeholder)

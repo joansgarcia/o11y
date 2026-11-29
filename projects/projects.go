@@ -1,5 +1,3 @@
-// Package projects resolves the Ingest Keys an SDK presents to their Project,
-// with the settings of the Project that ingestion needs.
 package projects
 
 import (
@@ -85,7 +83,6 @@ func (p *Projects) Create(ctx context.Context, name string) (Project, string, er
 	return project, key, nil
 }
 
-// Revoke makes key stop authenticating.
 func (p *Projects) Revoke(ctx context.Context, key string) error {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	result, err := p.data.Write.ExecContext(ctx, "UPDATE ingest_keys SET revoked_at = ? WHERE key = ? AND revoked_at IS NULL", now, hashKey(key))
@@ -179,7 +176,6 @@ func (p *Projects) Resolve(ctx context.Context, key string) (Project, bool, erro
 	return project, ok, nil
 }
 
-// Invalidate makes the next Resolve reload the keys from data.db.
 func (p *Projects) Invalidate() {
 	p.mu.Lock()
 	p.keys = nil
@@ -251,7 +247,6 @@ func newKey() (string, error) {
 	return hex.EncodeToString(key), nil
 }
 
-// hashKey returns the hex SHA-256 of key, the form stored in data.db.
 func hashKey(key string) string {
 	sum := sha256.Sum256([]byte(key))
 	return hex.EncodeToString(sum[:])

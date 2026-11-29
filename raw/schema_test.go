@@ -49,7 +49,6 @@ func TestInvalidFixturesBreakTheSchema(t *testing.T) {
 	}
 }
 
-// compileBatch compiles the schema of a batch from event.schema.json.
 func compileBatch(t *testing.T) *jsonschema.Schema {
 	t.Helper()
 

@@ -94,7 +94,6 @@ func createProject(t *testing.T, data *db.DB) string {
 	return project.ID
 }
 
-// record stores e and fails unless it is stored.
 func record(t *testing.T, data *db.DB, projectID string, e raw.Event) {
 	t.Helper()
 

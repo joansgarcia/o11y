@@ -150,29 +150,22 @@ func (s *Server) Start() error {
 	return nil
 }
 
-// Addr returns the address the listener is bound to.
 func (s *Server) Addr() string {
 	return s.listener.Addr().String()
 }
 
-// Database returns the open data directory. It is nil before Start.
 func (s *Server) Database() *db.Database {
 	return s.database
 }
 
-// Queue returns the queue of accepted Events. It is nil before Start.
 func (s *Server) Queue() *queue.Queue {
 	return s.queue
 }
 
-// Projects returns the Projects of data.db, which resolve Ingest Keys. It is
-// nil before Start.
 func (s *Server) Projects() *projects.Projects {
 	return s.projects
 }
 
-// Hub returns the hub notified after commits to data.db. It is nil before
-// Start.
 func (s *Server) Hub() *hub.Hub {
 	return s.hub
 }
@@ -223,7 +216,6 @@ func (s *Server) Run(ctx context.Context) error {
 	return errors.Join(serveErr, s.Shutdown(shutdownCtx))
 }
 
-// ping reports an error unless both files answer and the queue writer runs.
 func (s *Server) ping(ctx context.Context) error {
 	return errors.Join(s.database.Ping(ctx), s.queue.Ping())
 }

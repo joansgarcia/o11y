@@ -20,9 +20,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/joansgarcia/trace/db"
-	"github.com/joansgarcia/trace/db/migrations"
-	"github.com/joansgarcia/trace/projects"
+	"github.com/joansgarcia/trace/pkg/db"
+	"github.com/joansgarcia/trace/pkg/db/migrations"
+	"github.com/joansgarcia/trace/pkg/projects"
 )
 
 const (

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/db"
+	"github.com/joansgarcia/trace/pkg/db"
 )
 
 func TestServeAnswersHealth(t *testing.T) {

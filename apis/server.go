@@ -12,13 +12,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/joansgarcia/trace/db"
-	"github.com/joansgarcia/trace/db/migrations"
-	"github.com/joansgarcia/trace/hub"
-	"github.com/joansgarcia/trace/ingest"
-	"github.com/joansgarcia/trace/issues"
-	"github.com/joansgarcia/trace/projects"
-	"github.com/joansgarcia/trace/queue"
+	"github.com/joansgarcia/trace/pkg/db"
+	"github.com/joansgarcia/trace/pkg/db/migrations"
+	"github.com/joansgarcia/trace/pkg/hub"
+	"github.com/joansgarcia/trace/pkg/ingest"
+	"github.com/joansgarcia/trace/pkg/issues"
+	"github.com/joansgarcia/trace/pkg/projects"
+	"github.com/joansgarcia/trace/pkg/queue"
 	"github.com/joansgarcia/trace/web"
 )
 

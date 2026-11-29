@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/joansgarcia/trace/apis"
-	"github.com/joansgarcia/trace/raw"
+	"github.com/joansgarcia/trace/pkg/raw"
 )
 
 const timeout = 5 * time.Second

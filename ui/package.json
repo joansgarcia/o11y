@@ -1,5 +1,5 @@
 {
-  "name": "@trace/web",
+  "name": "@trace/ui",
   "type": "module",
   "private": true,
   "engines": {

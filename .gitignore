@@ -43,7 +43,7 @@ go.work.sum
 node_modules/
 
 # Vite output, embedded by builds with the ui tag
-/web/build/
+/ui/build/
 
 # GoReleaser output
 /dist/

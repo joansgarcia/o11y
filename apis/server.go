@@ -19,7 +19,7 @@ import (
 	"github.com/joansgarcia/trace/pkg/issues"
 	"github.com/joansgarcia/trace/pkg/projects"
 	"github.com/joansgarcia/trace/pkg/queue"
-	"github.com/joansgarcia/trace/web"
+	"github.com/joansgarcia/trace/ui"
 )
 
 const readHeaderTimeout = 10 * time.Second
@@ -130,12 +130,12 @@ func (s *Server) Start() error {
 		RateLimit:  s.config.IngestRateLimit,
 		MaxPending: s.config.IngestMaxPending,
 	})
-	ui := s.config.UI
-	if ui == nil {
-		ui = web.FS
+	uiFS := s.config.UI
+	if uiFS == nil {
+		uiFS = ui.FS
 	}
 	s.server = &http.Server{
-		Handler:           NewRouter(s.logger, s.config.TrustedProxies, s.ping, &s.stopping, s.ingest, ui),
+		Handler:           NewRouter(s.logger, s.config.TrustedProxies, s.ping, &s.stopping, s.ingest, uiFS),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	s.logger.Info("http server listening", "addr", s.Addr())

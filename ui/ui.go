@@ -1,6 +1,6 @@
 //go:build ui
 
-package web
+package ui
 
 import "embed"
 

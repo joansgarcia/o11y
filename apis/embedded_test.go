@@ -4,14 +4,14 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/joansgarcia/trace/web"
+	"github.com/joansgarcia/trace/ui"
 )
 
 // TestEmbeddedUI checks the web UI built into the binary it runs in: with
 // the ui tag, GET / serves the index.html of the Vite build, and without it,
 // a placeholder page.
 func TestEmbeddedUI(t *testing.T) {
-	if !web.Embedded {
+	if !ui.Embedded {
 		Case{
 			Name:            "build without the UI serves the placeholder",
 			Method:          http.MethodGet,

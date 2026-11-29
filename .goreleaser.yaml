@@ -8,8 +8,8 @@ project_name: trace
 
 before:
   hooks:
-    # The Vite build in web/build/, which the ui tag embeds.
-    - make web-build
+    # The Vite build in ui/build/, which the ui tag embeds.
+    - make ui-build
 
 builds:
   - id: trace

@@ -10,5 +10,5 @@ The embedded web UI of Trace (served from the Go binary via `go:embed`) is built
 
 - The UI ships the heaviest bundle of the candidates (~40–47 KB gzip baseline); if a size budget is ever set, this ADR is the one to revisit.
 - i18n uses `vue-i18n` and its message format; precompiling messages at build time (to drop the runtime message compiler) is left to the i18n strategy.
-- `@antfu/eslint-config` runs with its Vue option; `web/` tooling is Vite + `@vitejs/plugin-vue`.
+- `@antfu/eslint-config` runs with its Vue option; `ui/` tooling is Vite + `@vitejs/plugin-vue`.
 - Prototype: branch `prototype/ui-framework` (`web/prototype-framework/`), never merged.

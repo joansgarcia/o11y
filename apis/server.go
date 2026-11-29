@@ -14,6 +14,7 @@ import (
 
 	"github.com/joansgarcia/trace/hub"
 	"github.com/joansgarcia/trace/ingest"
+	"github.com/joansgarcia/trace/issues"
 	"github.com/joansgarcia/trace/migrations"
 	"github.com/joansgarcia/trace/projects"
 	"github.com/joansgarcia/trace/queue"
@@ -101,7 +102,7 @@ func (s *Server) Start() error {
 
 	process := s.config.Process
 	if process == nil {
-		process = ingest.NewProcess(s.logger)
+		process = issues.NewProcess(s.logger)
 	}
 	h := hub.New()
 	q, err := queue.New(queue.Config{

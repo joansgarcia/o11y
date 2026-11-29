@@ -1,5 +1,3 @@
-// Package ingest serves the ingest endpoint of the protocol v1 and processes
-// the Events it accepts.
 package ingest
 
 import (
@@ -16,11 +14,9 @@ import (
 	"time"
 
 	"github.com/joansgarcia/trace/event"
-	"github.com/joansgarcia/trace/hub"
 	"github.com/joansgarcia/trace/issues"
 	"github.com/joansgarcia/trace/projects"
 	"github.com/joansgarcia/trace/queue"
-	"github.com/joansgarcia/trace/store"
 )
 
 const (
@@ -100,13 +96,6 @@ type Handler struct {
 // code is the stable, snake_case code of an error response.
 type code string
 
-// message is one accepted Event as it waits in the queue.
-type message struct {
-	ProjectID  string      `json:"project_id"`
-	ReceivedAt time.Time   `json:"received_at"`
-	Event      event.Event `json:"event"`
-}
-
 // apiError is the body of every error response of the endpoint.
 type apiError struct {
 	Code    code           `json:"code"`
@@ -176,31 +165,6 @@ func (h *Handler) Close() {
 		close(h.stop)
 		<-h.reported
 	})
-}
-
-// NewProcess returns the function that processes a queued Event into its
-// Issue and returns the change it made, if any. A queued Event it cannot
-// decode, or whose Project was deleted, is logged and dropped, since
-// retrying it would never succeed.
-func NewProcess(logger *slog.Logger) func(ctx context.Context, data *store.DB, payload []byte) ([]hub.Change, error) {
-	return func(ctx context.Context, data *store.DB, payload []byte) ([]hub.Change, error) {
-		var m message
-		if err := json.Unmarshal(payload, &m); err != nil {
-			logger.Error("drop undecodable queued Event", "err", err)
-			return nil, nil
-		}
-		change, err := issues.Record(ctx, data, m.ProjectID, m.ReceivedAt, m.Event)
-		switch {
-		case errors.Is(err, projects.ErrNotFound):
-			logger.Warn("drop queued Event of a deleted Project", "project_id", m.ProjectID, "event_id", m.Event.EventID)
-			return nil, nil
-		case err != nil:
-			return nil, err
-		case change == hub.Change{}:
-			return nil, nil
-		}
-		return []hub.Change{change}, nil
-	}
 }
 
 // accept runs a batch through the steps of the endpoint: authenticate its
@@ -334,7 +298,7 @@ func (h *Handler) commit(ctx context.Context, projectID string, events []event.E
 	receivedAt := time.Now().UTC()
 	payloads := make([][]byte, len(events))
 	for i, e := range events {
-		payload, err := json.Marshal(message{ProjectID: projectID, ReceivedAt: receivedAt, Event: e})
+		payload, err := json.Marshal(issues.Entry{ProjectID: projectID, ReceivedAt: receivedAt, Event: e})
 		if err != nil {
 			return err
 		}

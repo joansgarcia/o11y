@@ -318,7 +318,7 @@ func newEndpoint(t *testing.T, options ...option) *endpoint {
 	t.Cleanup(h.Close)
 	config := queue.Config{DB: s.Ingest, Logger: logger}
 	if o.process {
-		process := h.Wrap(ingest.NewProcess(logger), s.Data)
+		process := h.Wrap(issues.NewProcess(logger), s.Data)
 		config.Process = func(ctx context.Context, event []byte) error {
 			if o.release != nil {
 				<-o.release

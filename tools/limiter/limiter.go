@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// Limiter holds a token bucket per key, in memory.
 type Limiter struct {
 	burst   func(rate float64) float64
 	mu      sync.Mutex
@@ -24,9 +23,9 @@ func New(burst func(rate float64) float64) *Limiter {
 	return &Limiter{burst: burst, buckets: map[string]*bucket{}}
 }
 
-// Take takes n tokens of the bucket of key, which refills at rate tokens/s,
-// and reports whether they fit. A request that does not fit takes none, and
-// gets the wait until it would.
+// Take reports whether n tokens of the bucket of key, which refills at rate
+// tokens/s, fit, and takes them only if they do. When they do not, it returns
+// the wait until they would.
 func (l *Limiter) Take(key string, rate float64, n int, now time.Time) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -39,8 +38,7 @@ func (l *Limiter) Take(key string, rate float64, n int, now time.Time) (bool, ti
 	return true, 0
 }
 
-// Check reports, without taking any, whether n tokens of the bucket of key
-// are there, and the wait until they would be.
+// Check is Take without taking the tokens.
 func (l *Limiter) Check(key string, rate float64, n int, now time.Time) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -49,8 +47,7 @@ func (l *Limiter) Check(key string, rate float64, n int, now time.Time) (bool, t
 	return wait == 0, wait
 }
 
-// Give returns n tokens taken from the bucket of key, for a request that
-// failed after Take.
+// Give undoes a Take, for a request that failed after it.
 func (l *Limiter) Give(key string, n int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -60,8 +57,6 @@ func (l *Limiter) Give(key string, n int) {
 	}
 }
 
-// refill returns the bucket of key, created full, with the tokens earned
-// since its last use at rate.
 func (l *Limiter) refill(key string, rate float64, now time.Time) *bucket {
 	b, ok := l.buckets[key]
 	if !ok {

@@ -2,17 +2,14 @@ package subscriptions
 
 import "sync"
 
-// Publisher is the sending side of a Broker. It never learns who receives.
 type Publisher[T any] interface {
 	Publish(message T)
 }
 
-// Subscriber is the receiving side of a Broker. It never learns who sends.
 type Subscriber[T any] interface {
 	Subscribe() *Subscription[T]
 }
 
-// Broker fans out each published message to every open Subscription.
 type Broker[T any] struct {
 	buffer        int
 	mu            sync.Mutex
@@ -26,8 +23,7 @@ func NewBroker[T any](buffer int) *Broker[T] {
 	return &Broker[T]{buffer: buffer, subscriptions: map[*Subscription[T]]struct{}{}}
 }
 
-// Subscribe opens a Subscription to every message published after it. On a
-// closed Broker, the Subscription comes already closed.
+// Subscribe on a closed Broker returns a Subscription already closed.
 func (b *Broker[T]) Subscribe() *Subscription[T] {
 	s := &Subscription[T]{broker: b, messages: make(chan T, b.buffer)}
 
@@ -42,8 +38,6 @@ func (b *Broker[T]) Subscribe() *Subscription[T] {
 	return s
 }
 
-// Publish never blocks: a Subscription that already holds buffer unread
-// messages misses this one.
 func (b *Broker[T]) Publish(message T) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -56,7 +50,6 @@ func (b *Broker[T]) Publish(message T) {
 	}
 }
 
-// Close closes the channel of every open Subscription. It is idempotent.
 func (b *Broker[T]) Close() {
 	b.mu.Lock()
 	defer b.mu.Unlock()

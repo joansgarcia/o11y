@@ -20,7 +20,6 @@ const (
 	IssueRegressed ChangeKind = "regressed"
 )
 
-// ChangeKind is what a Change did.
 type ChangeKind string
 
 // Change is one committed change to data.db.
@@ -38,9 +37,9 @@ func NewChangeBroker() *subscriptions.Broker[Change] {
 	return subscriptions.NewBroker[Change](changeBuffer)
 }
 
-// PublishChanges returns process as a processing function of the queue that
-// publishes the changes of each Event once process has committed them. An
-// Event that fails publishes nothing.
+// PublishChanges wraps process as a processing function of the queue. It
+// publishes only after process returns, so a subscriber never sees a change
+// before it is committed.
 func PublishChanges(publisher subscriptions.Publisher[Change], process func(ctx context.Context, data *DB, event []byte) ([]Change, error), data *DB) func(context.Context, []byte) error {
 	return func(ctx context.Context, event []byte) error {
 		changes, err := process(ctx, data, event)

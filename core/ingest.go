@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/joansgarcia/trace/tools/ratelimit"
+	"github.com/joansgarcia/trace/tools/limiter"
 )
 
 const (
@@ -83,7 +83,7 @@ type IngestConfig struct {
 type IngestHandler struct {
 	config     IngestConfig
 	logger     *slog.Logger
-	limiter    *ratelimit.Limiter
+	limiter    *limiter.Limiter
 	rejections *rejections
 	stop       chan struct{}
 	reported   chan struct{}
@@ -128,7 +128,7 @@ func NewIngestHandler(config IngestConfig) *IngestHandler {
 	h := &IngestHandler{
 		config:     config,
 		logger:     logger,
-		limiter:    ratelimit.New(computeBurst),
+		limiter:    limiter.New(computeBurst),
 		rejections: &rejections{},
 		stop:       make(chan struct{}),
 		reported:   make(chan struct{}),

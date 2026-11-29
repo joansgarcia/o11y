@@ -1,10 +1,10 @@
-package ratelimit_test
+package limiter_test
 
 import (
 	"testing"
 	"time"
 
-	"github.com/joansgarcia/trace/tools/ratelimit"
+	"github.com/joansgarcia/trace/tools/limiter"
 )
 
 var start = time.Date(2026, 11, 28, 10, 0, 0, 0, time.UTC)
@@ -14,7 +14,7 @@ func fixed(burst float64) func(float64) float64 {
 }
 
 func TestBucketStartsFull(t *testing.T) {
-	l := ratelimit.New(fixed(10))
+	l := limiter.New(fixed(10))
 
 	if ok, _ := l.Take("a", 1, 10, start); !ok {
 		t.Error("full bucket refused its burst")
@@ -25,7 +25,7 @@ func TestBucketStartsFull(t *testing.T) {
 }
 
 func TestRefusedTakeTakesNothing(t *testing.T) {
-	l := ratelimit.New(fixed(10))
+	l := limiter.New(fixed(10))
 
 	if ok, _ := l.Take("a", 1, 11, start); ok {
 		t.Fatal("took more than the burst")
@@ -36,7 +36,7 @@ func TestRefusedTakeTakesNothing(t *testing.T) {
 }
 
 func TestBucketRefillsAtItsRate(t *testing.T) {
-	l := ratelimit.New(fixed(10))
+	l := limiter.New(fixed(10))
 	l.Take("a", 2, 10, start)
 
 	if ok, _ := l.Check("a", 2, 4, start.Add(2*time.Second)); !ok {
@@ -48,7 +48,7 @@ func TestBucketRefillsAtItsRate(t *testing.T) {
 }
 
 func TestGiveReturnsTokensUpToTheBurst(t *testing.T) {
-	l := ratelimit.New(fixed(10))
+	l := limiter.New(fixed(10))
 	l.Take("a", 1, 10, start)
 
 	l.Give("a", 100)
@@ -62,7 +62,7 @@ func TestGiveReturnsTokensUpToTheBurst(t *testing.T) {
 }
 
 func TestKeysHaveTheirOwnBucket(t *testing.T) {
-	l := ratelimit.New(fixed(10))
+	l := limiter.New(fixed(10))
 	l.Take("a", 1, 10, start)
 
 	if ok, _ := l.Take("b", 1, 10, start); !ok {

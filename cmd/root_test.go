@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/web"
+	"github.com/joansgarcia/trace/ui"
 )
 
 func TestVersion(t *testing.T) {
@@ -17,7 +17,7 @@ func TestVersion(t *testing.T) {
 		t.Errorf("output = %q, want it to contain the version 1.2.3", out)
 	}
 	want := "without the web UI"
-	if web.Embedded {
+	if ui.Embedded {
 		want = "with the web UI embedded"
 	}
 	if !strings.Contains(out, want) {

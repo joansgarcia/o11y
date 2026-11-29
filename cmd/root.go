@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/joansgarcia/trace/web"
+	"github.com/joansgarcia/trace/ui"
 )
 
 // binary is the product name, used for the binary and the env prefix. It is
@@ -53,7 +53,7 @@ func NewRoot(version string) *cobra.Command {
 }
 
 func formatVersion(version string) string {
-	if web.Embedded {
+	if ui.Embedded {
 		return version + " (with the web UI embedded)"
 	}
 	return version + " (without the web UI)"

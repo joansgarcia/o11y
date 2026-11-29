@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  web:
+  ui:
     dependencies:
       '@solidjs/web':
         specifier: ^2.0.4

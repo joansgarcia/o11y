@@ -1,6 +1,6 @@
 # Domain packages live under pkg/
 
-The Go packages of the domain and its storage live under one directory, `pkg/`: `pkg/db`, `pkg/hub`, `pkg/ingest`, `pkg/issues`, `pkg/queue`, `pkg/projects` and `pkg/raw`. This reverses the "flat packages at the root, no `internal/`, no `pkg/`" layout chosen in #18: the root already holds `web/`, `sdks/`, `docs/`, `bench/` and the JS tooling, so with one package per subdomain beside them a reader could no longer tell the domain from the rest of the repo at a glance. Grouping them under `pkg/` keeps the root for entry points and non-Go parts, and leaves everything else in #18 as it was: one module, packages importable, and the only public contract the raw format and the binary, not the Go API.
+The Go packages of the domain and its storage live under one directory, `pkg/`: `pkg/db`, `pkg/hub`, `pkg/ingest`, `pkg/issues`, `pkg/queue`, `pkg/projects` and `pkg/raw`. This reverses the "flat packages at the root, no `internal/`, no `pkg/`" layout chosen in #18: the root already holds `ui/`, `sdks/`, `docs/`, `bench/` and the JS tooling, so with one package per subdomain beside them a reader could no longer tell the domain from the rest of the repo at a glance. Grouping them under `pkg/` keeps the root for entry points and non-Go parts, and leaves everything else in #18 as it was: one module, packages importable, and the only public contract the raw format and the binary, not the Go API.
 
 ## Considered Options
 

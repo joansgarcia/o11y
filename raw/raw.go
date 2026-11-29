@@ -1,5 +1,3 @@
-// Package raw holds the Raw Event, the Event as an SDK sends it, and decodes
-// the batches of the ingest protocol v1 described in docs/raw/v1.
 package raw
 
 import (
@@ -166,7 +164,6 @@ type Timestamp string
 // Level is the severity of an Event.
 type Level string
 
-// UnmarshalJSON decodes a Level, rejecting an empty one.
 func (l *Level) UnmarshalJSON(data []byte) error {
 	return decodeNonEmpty(data, (*string)(l), msgInvalidLevel)
 }
@@ -174,7 +171,6 @@ func (l *Level) UnmarshalJSON(data []byte) error {
 // Mechanism is how the SDK captured an Event.
 type Mechanism string
 
-// UnmarshalJSON decodes a Mechanism, rejecting an empty one.
 func (m *Mechanism) UnmarshalJSON(data []byte) error {
 	return decodeNonEmpty(data, (*string)(m), msgInvalidMechanism)
 }
@@ -185,7 +181,6 @@ type SDK struct {
 	Version string `json:"version"`
 }
 
-// UnmarshalJSON decodes an SDK with exact field names.
 func (s *SDK) UnmarshalJSON(data []byte) error {
 	type plain SDK
 	return decodeCaseSensitive(data, (*plain)(s))
@@ -199,7 +194,6 @@ type Contexts struct {
 	Browser map[string]string `json:"browser,omitempty"`
 }
 
-// UnmarshalJSON decodes Contexts with exact field names.
 func (c *Contexts) UnmarshalJSON(data []byte) error {
 	type plain Contexts
 	return decodeCaseSensitive(data, (*plain)(c))
@@ -211,7 +205,6 @@ type Request struct {
 	Method string `json:"method,omitempty"`
 }
 
-// UnmarshalJSON decodes a Request with exact field names.
 func (r *Request) UnmarshalJSON(data []byte) error {
 	type plain Request
 	return decodeCaseSensitive(data, (*plain)(r))
@@ -222,7 +215,6 @@ type User struct {
 	ID string `json:"id"`
 }
 
-// UnmarshalJSON decodes a User with exact field names.
 func (u *User) UnmarshalJSON(data []byte) error {
 	type plain User
 	return decodeCaseSensitive(data, (*plain)(u))
@@ -237,7 +229,6 @@ type Exception struct {
 	RawStack string `json:"raw_stack,omitempty"`
 }
 
-// UnmarshalJSON decodes an Exception with exact field names.
 func (e *Exception) UnmarshalJSON(data []byte) error {
 	type plain Exception
 	return decodeCaseSensitive(data, (*plain)(e))
@@ -254,13 +245,11 @@ type Frame struct {
 	InApp *bool `json:"in_app,omitempty"`
 }
 
-// UnmarshalJSON decodes a Frame with exact field names.
 func (f *Frame) UnmarshalJSON(data []byte) error {
 	type plain Frame
 	return decodeCaseSensitive(data, (*plain)(f))
 }
 
-// IsInApp reports whether the SDK marked f as an In-app frame.
 func (f Frame) IsInApp() bool {
 	return f.InApp != nil && *f.InApp
 }
@@ -276,7 +265,6 @@ type Breadcrumb struct {
 	Data json.RawMessage `json:"data,omitempty"`
 }
 
-// UnmarshalJSON decodes a Breadcrumb with exact field names.
 func (b *Breadcrumb) UnmarshalJSON(data []byte) error {
 	type plain Breadcrumb
 	return decodeCaseSensitive(data, (*plain)(b))
@@ -291,7 +279,6 @@ type BatchError struct {
 	TooLarge bool
 }
 
-// Error returns the Message of e.
 func (e *BatchError) Error() string {
 	return e.Message
 }
@@ -433,7 +420,6 @@ func checkException(i int, exception Exception) error {
 	return nil
 }
 
-// checkTags checks the number of tags and the length of their values.
 func checkTags(tags map[string]string) error {
 	if len(tags) > maxTags {
 		return fmt.Errorf(msgTagCount, maxTags)
@@ -446,7 +432,6 @@ func checkTags(tags map[string]string) error {
 	return nil
 }
 
-// checkUser checks the id of user, if the Event has one.
 func checkUser(user *User) error {
 	if user == nil {
 		return nil
@@ -457,7 +442,6 @@ func checkUser(user *User) error {
 	return nil
 }
 
-// checkExtra checks extra and returns it compacted.
 func checkExtra(extra json.RawMessage) (json.RawMessage, error) {
 	compact, err := compactObject(extra)
 	switch {
@@ -509,8 +493,6 @@ func checkGroupKey(key []string) error {
 	return nil
 }
 
-// isTimestamp reports whether t is an RFC 3339 date in UTC with at least
-// milliseconds.
 func isTimestamp(t Timestamp) bool {
 	if !timestampPattern.MatchString(string(t)) {
 		return false
@@ -519,8 +501,6 @@ func isTimestamp(t Timestamp) bool {
 	return err == nil
 }
 
-// compactObject compacts raw, a JSON object or null. It returns nil for
-// null or an absent value.
 func compactObject(raw json.RawMessage) (json.RawMessage, error) {
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil, nil

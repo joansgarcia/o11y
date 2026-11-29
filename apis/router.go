@@ -73,9 +73,6 @@ func NewRouter(logger *slog.Logger, proxies []netip.Prefix, ping func(context.Co
 	return logRequests(logger, proxies, rejectWhileStopping(stopping, routes))
 }
 
-// serveAPI serves r with api, answering a JSON not_found error when no route
-// matches the path. Other responses of api itself, such as 405, stay as they
-// are.
 func serveAPI(api *http.ServeMux, w http.ResponseWriter, r *http.Request) {
 	if _, pattern := api.Handler(r); pattern == "" {
 		w = &notFoundWriter{ResponseWriter: w}
@@ -185,8 +182,6 @@ func resolveClient(r *http.Request, proxies []netip.Prefix) (ip, scheme string) 
 	return client.String(), scheme
 }
 
-// splitValues returns the comma-separated values of every line of a header,
-// in order. It returns at least one value.
 func splitValues(lines []string) []string {
 	values := strings.Split(strings.Join(lines, ","), ",")
 	for i, value := range values {
@@ -195,7 +190,6 @@ func splitValues(lines []string) []string {
 	return values
 }
 
-// parseAddr returns the IP of a host:port address, or the zero Addr.
 func parseAddr(hostport string) netip.Addr {
 	addrPort, err := netip.ParseAddrPort(hostport)
 	if err != nil {
@@ -204,7 +198,6 @@ func parseAddr(hostport string) netip.Addr {
 	return addrPort.Addr().Unmap()
 }
 
-// isFile reports whether name is a regular file in fsys.
 func isFile(fsys fs.FS, name string) bool {
 	info, err := fs.Stat(fsys, name)
 	return err == nil && info.Mode().IsRegular()

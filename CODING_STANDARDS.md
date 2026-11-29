@@ -12,7 +12,7 @@ A file should tell a readable story from top to bottom. When helpers, constants,
 
 Every file must follow this general order, omitting any steps that don't apply to the language:
 
-1. **Module setup:** File-level docstrings, package declarations, or compiler pragmas.
+1. **Module setup:** Package declarations or compiler pragmas. No file-level or package comments, except a copyright or license banner when the language or project requires one (see [Comments](#comments)).
 2. **Imports:** Grouped and sorted. Standard library first, third-party packages second, and internal/local paths last.
 3. **Module-level Constants:** Magic numbers, environment variable keys, and static configurations. Keep them together before any execution logic.
 4. **Types and Data Structures:** The interfaces, structs, or models that define the domain shapes used or returned by the module.
@@ -36,6 +36,15 @@ Names follow the conventions of the language being used. They should be written 
 - **Domain concepts:** Use the term specified in [`GLOSSARY.md`](./GLOSSARY.md); never use a synonym listed in the "Avoid" section of that document.
 - **No phrases:** Avoid long compound names, filler words (`Manager`, `Helper`, `Util`, `Data`), and names that describe the implementation rather than the purpose.
 - **No product names in identifiers:** Product names may change. Do not use them—except in cases where including one is necessary.
+
+## Comments
+
+A comment must tell the reader something the code does not. A comment that repeats the name, the signature or a short body is noise: it costs reading time and drifts out of date.
+
+- **No package or file comments:** Never write a comment above the `package` clause (`// Package x ...`) or a free comment at the top of a file. The only exception is a copyright or license banner, when the language or project requires one. Build constraints (`//go:build`) and directives (`//go:embed`) are not comments and stay.
+- **No comments that restate:** Do not comment a function, method or field when its name, signature and body already say what it does. Short private helpers (`parseTime`, `raiseLevel`, `isFile`), getters (`Addr`, `Pending`), and functions whose body shows the whole behavior (`Close` closing every channel, `Publish` never blocking through a `select` with `default`) get no comment. This applies to exported names and test helpers too.
+- **Comment the why, not the what:** Keep a comment only when it records what the code cannot show: a reason (why a plain ping is not enough), a constraint or hazard (must be idempotent, call only after the server stops), a non-obvious contract (unit, what zero or nil means, what an unnamed `bool` result means), or a link to a decision (an ADR, a spec, an external config).
+- **When in doubt, delete:** If removing the comment would not leave a reader confused or likely to break something, remove it.
 
 ## Agents
 

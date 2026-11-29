@@ -226,7 +226,6 @@ func TestServeHelpNamesEnv(t *testing.T) {
 	}
 }
 
-// assertLocked fails the test unless serve took dir as its data directory.
 func assertLocked(t *testing.T, dir string) {
 	t.Helper()
 

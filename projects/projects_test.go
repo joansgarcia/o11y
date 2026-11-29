@@ -86,7 +86,6 @@ func create(t *testing.T, p *projects.Projects) (projects.Project, string) {
 	return project, key
 }
 
-// resolve fails unless key resolves to a Project.
 func resolve(t *testing.T, p *projects.Projects, key string) {
 	t.Helper()
 

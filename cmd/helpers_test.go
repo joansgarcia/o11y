@@ -79,7 +79,6 @@ func serve(t *testing.T, args ...string) (stop func() string) {
 	return stop
 }
 
-// waitHealthy polls GET /api/health on addr until it answers 200.
 func waitHealthy(t *testing.T, addr string) {
 	t.Helper()
 
@@ -98,7 +97,6 @@ func waitHealthy(t *testing.T, addr string) {
 	t.Fatalf("no healthy server on %s", addr)
 }
 
-// findFreeAddr returns a local TCP address with a port that is free right now.
 func findFreeAddr(t *testing.T) string {
 	t.Helper()
 

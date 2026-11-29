@@ -258,7 +258,6 @@ func newBlockingProcess() (started <-chan struct{}, release chan struct{}, proce
 	return s, release, process
 }
 
-// stopInBackground stops a and returns a channel closed once it has stopped.
 func stopInBackground(t *testing.T, a *App) <-chan struct{} {
 	t.Helper()
 

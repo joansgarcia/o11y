@@ -56,7 +56,6 @@ func TestSummarize(t *testing.T) {
 	}
 }
 
-// repeat returns n latencies of d.
 func repeat(n int, d time.Duration) []time.Duration {
 	latencies := make([]time.Duration, n)
 	for i := range latencies {

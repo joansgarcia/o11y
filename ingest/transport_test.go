@@ -223,7 +223,6 @@ func TestEventOverTheSerializedLimitIsRejected(t *testing.T) {
 	}
 }
 
-// batchOf returns a body with n minimal Events.
 func batchOf(n int) io.Reader {
 	events := make([]string, n)
 	for i := range events {

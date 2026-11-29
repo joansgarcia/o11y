@@ -9,8 +9,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// tryLock takes an exclusive lock on f without waiting. It returns errLocked
-// if another open file holds it.
 func tryLock(f *os.File) error {
 	err := windows.LockFileEx(
 		windows.Handle(f.Fd()),

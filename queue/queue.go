@@ -190,12 +190,10 @@ func (q *Queue) Enqueue(ctx context.Context, events [][]byte) error {
 	}
 }
 
-// Pending returns the number of committed Events not yet processed.
 func (q *Queue) Pending() int {
 	return int(q.pending.Load())
 }
 
-// Ping reports an error unless the writer is running.
 func (q *Queue) Ping() error {
 	if !q.alive.Load() {
 		return errWriterStopped

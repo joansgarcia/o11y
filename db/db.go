@@ -1,6 +1,3 @@
-// Package db opens the data directory: its two SQLite files, ingest.db
-// and data.db, each with one write connection and a pool of read
-// connections. Their schema lives in the migrations subpackage.
 package db
 
 import (
@@ -97,8 +94,6 @@ func (s *Database) Dir() string {
 	return s.dir
 }
 
-// IsFull reports whether err comes from a file that cannot grow, as on a
-// full disk.
 func IsFull(err error) bool {
 	var sqliteErr *sqlite.Error
 	return errors.As(err, &sqliteErr) && sqliteErr.Code()&0xff == sqlite3.SQLITE_FULL

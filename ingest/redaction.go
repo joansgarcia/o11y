@@ -1,6 +1,3 @@
-// Redaction replaces the sensitive values of an Event with a fixed marker
-// before it is stored, by the rules of docs/raw/v1/redaction.md.
-
 package ingest
 
 import (
@@ -95,7 +92,6 @@ func newRedactionRules(terms []string) redactionRules {
 	return redactionRules{terms: all}
 }
 
-// isSensitive reports whether key holds one of the terms of r.
 func (r redactionRules) isSensitive(key string) bool {
 	key = normalizeKey(key)
 	for _, term := range r.terms {
@@ -106,7 +102,6 @@ func (r redactionRules) isSensitive(key string) bool {
 	return false
 }
 
-// redactMap returns m with the values of its sensitive keys redacted.
 func (r redactionRules) redactMap(m map[string]string) map[string]string {
 	if m == nil {
 		return nil
@@ -164,8 +159,6 @@ func (r redactionRules) redactValue(value any, text func(string) string) any {
 	return value
 }
 
-// redactString redacts a free string of extra: a URL as a URL, any other
-// by its patterns.
 func (r redactionRules) redactString(s string) string {
 	if urlPattern.MatchString(s) {
 		return r.redactURL(s)
@@ -246,7 +239,6 @@ func isCard(s string) bool {
 	return sum%10 == 0
 }
 
-// normalizeKey lowercases s and drops its - and _.
 func normalizeKey(s string) string {
 	return strings.NewReplacer("-", "", "_", "").Replace(strings.ToLower(s))
 }

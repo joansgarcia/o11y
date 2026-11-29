@@ -1,4 +1,3 @@
-// Package cmd defines the command-line interface, one file per command.
 package cmd
 
 import (

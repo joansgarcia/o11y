@@ -222,7 +222,6 @@ func subscribe(t *testing.T, h *hub.Hub) <-chan hub.Change {
 	return changes
 }
 
-// waitChange fails unless changes receives want.
 func waitChange(t *testing.T, changes <-chan hub.Change, want hub.Change) {
 	t.Helper()
 

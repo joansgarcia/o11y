@@ -13,12 +13,10 @@ func f(function, filename string, lineno int, inApp bool) string {
 	return fmt.Sprintf(`{"function": %q, "filename": %q, "lineno": %d, "colno": 7, "in_app": %t}`, function, filename, lineno, inApp)
 }
 
-// noInApp builds a frame the SDK did not mark.
 func noInApp(function, filename string, lineno int) string {
 	return fmt.Sprintf(`{"function": %q, "filename": %q, "lineno": %d}`, function, filename, lineno)
 }
 
-// exc builds an exception of type errType with message and frames.
 func exc(errType, message string, frames ...string) string {
 	return fmt.Sprintf(`{"type": %q, "message": %q, "frames": [%s]}`, errType, message, strings.Join(frames, ","))
 }

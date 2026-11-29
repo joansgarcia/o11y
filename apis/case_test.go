@@ -28,7 +28,6 @@ type Case struct {
 	ExpectedContent []string
 }
 
-// Run runs the case as a subtest of t.
 func (c Case) Run(t *testing.T) {
 	t.Helper()
 

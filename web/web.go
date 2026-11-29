@@ -1,6 +1,3 @@
-// Package web holds the embedded web UI. Builds with the ui tag embed the
-// Vite output in build/; other builds embed a placeholder page instead, so
-// the server builds and tests without Node.
 package web
 
 import "io/fs"

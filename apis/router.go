@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/joansgarcia/trace/ingest"
+	"github.com/joansgarcia/trace/pkg/ingest"
 )
 
 // assetsPrefix starts the path of every asset of the UI build, the

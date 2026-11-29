@@ -1,4 +1,7 @@
-package store
+// Package db opens the data directory: its two SQLite files, ingest.db
+// and data.db, each with one write connection and a pool of read
+// connections. Their schema lives in the migrations subpackage.
+package db
 
 import (
 	"context"
@@ -13,13 +16,18 @@ import (
 	sqlite3 "modernc.org/sqlite/lib"
 )
 
+// The files of the data directory.
 const (
-	ingestFile = "ingest.db"
-	dataFile   = "data.db"
-	lockFile   = ".lock"
-	backupDir  = "backups"
-	dirMode    = 0o750
-	lockMode   = 0o600
+	// IngestFile holds the queue of accepted Events.
+	IngestFile = "ingest.db"
+	// DataFile holds Projects, Issues, processed Events and Ingest Keys.
+	DataFile = "data.db"
+)
+
+const (
+	lockFile = ".lock"
+	dirMode  = 0o750
+	lockMode = 0o600
 	// pingQuery reads the schema, so it fails if the file is unreadable.
 	pingQuery = "SELECT count(*) FROM sqlite_master"
 	// checkpointQuery copies the whole WAL into the file and empties it.
@@ -43,7 +51,7 @@ var (
 	errCheckpointBusy = errors.New("WAL checkpoint blocked by another connection")
 )
 
-type Store struct {
+type Database struct {
 	// Ingest is the queue of accepted Events.
 	Ingest *DB
 	// Data holds Projects, Issues, processed Events and Ingest Keys.
@@ -62,7 +70,7 @@ type connector struct {
 	driver *sqlite.Driver
 }
 
-func Open(dir string) (*Store, error) {
+func Open(dir string) (*Database, error) {
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return nil, fmt.Errorf("create data directory: %w", err)
 	}
@@ -72,17 +80,21 @@ func Open(dir string) (*Store, error) {
 		return nil, err
 	}
 
-	ingest, err := openDB(filepath.Join(dir, ingestFile))
+	ingest, err := openDB(filepath.Join(dir, IngestFile))
 	if err != nil {
 		return nil, errors.Join(err, lock.Close())
 	}
 
-	data, err := openDB(filepath.Join(dir, dataFile))
+	data, err := openDB(filepath.Join(dir, DataFile))
 	if err != nil {
 		return nil, errors.Join(err, ingest.Close(), lock.Close())
 	}
 
-	return &Store{Ingest: ingest, Data: data, dir: dir, lock: lock}, nil
+	return &Database{Ingest: ingest, Data: data, dir: dir, lock: lock}, nil
+}
+
+func (s *Database) Dir() string {
+	return s.dir
 }
 
 // IsFull reports whether err comes from a file that cannot grow, as on a
@@ -92,18 +104,18 @@ func IsFull(err error) bool {
 	return errors.As(err, &sqliteErr) && sqliteErr.Code()&0xff == sqlite3.SQLITE_FULL
 }
 
-func (s *Store) Ping(ctx context.Context) error {
+func (s *Database) Ping(ctx context.Context) error {
 	return errors.Join(s.Ingest.Ping(ctx), s.Data.Ping(ctx))
 }
 
 // Checkpoint copies the WAL of both files into them and empties it, so that
 // the next start has no WAL to replay. It gives up when ctx ends, such as
 // while a writer still holds a file.
-func (s *Store) Checkpoint(ctx context.Context) error {
+func (s *Database) Checkpoint(ctx context.Context) error {
 	return errors.Join(checkpoint(ctx, s.Ingest.Write), checkpoint(ctx, s.Data.Write))
 }
 
-func (s *Store) Close() error {
+func (s *Database) Close() error {
 	return errors.Join(s.Ingest.Close(), s.Data.Close(), s.lock.Close())
 }
 

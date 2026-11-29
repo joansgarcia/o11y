@@ -3,32 +3,32 @@ package migrations_test
 import (
 	"testing"
 
-	"github.com/joansgarcia/trace/migrations"
-	"github.com/joansgarcia/trace/store"
+	"github.com/joansgarcia/trace/db"
+	"github.com/joansgarcia/trace/db/migrations"
 )
 
 func TestBuiltInMigrationsApplyToANewDataDir(t *testing.T) {
-	schema, err := store.LoadMigrations(migrations.Files)
+	schema, err := migrations.Load(migrations.Files)
 	if err != nil {
 		t.Fatalf("load migrations: %v", err)
 	}
-	s, err := store.Open(t.TempDir())
+	s, err := db.Open(t.TempDir())
 	if err != nil {
-		t.Fatalf("open store: %v", err)
+		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = s.Close() })
 
-	if err := s.Migrate(t.Context(), schema); err != nil {
+	if err := migrations.Apply(t.Context(), s, schema); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 
 	for name, want := range map[string]int{"ingest.db": len(schema.Ingest), "data.db": len(schema.Data)} {
-		db := s.Ingest.Read
+		pool := s.Ingest.Read
 		if name == "data.db" {
-			db = s.Data.Read
+			pool = s.Data.Read
 		}
 		var got int
-		if err := db.QueryRow("PRAGMA user_version").Scan(&got); err != nil {
+		if err := pool.QueryRow("PRAGMA user_version").Scan(&got); err != nil {
 			t.Fatalf("read %s version: %v", name, err)
 		}
 		if got != want {

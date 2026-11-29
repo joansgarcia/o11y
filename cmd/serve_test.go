@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/store"
+	"github.com/joansgarcia/trace/db"
 )
 
 func TestServeAnswersHealth(t *testing.T) {
@@ -35,15 +35,15 @@ func TestServeDirDefault(t *testing.T) {
 
 func TestServeRejectsNewerSchema(t *testing.T) {
 	dir := t.TempDir()
-	s, err := store.Open(dir)
+	s, err := db.Open(dir)
 	if err != nil {
-		t.Fatalf("open store: %v", err)
+		t.Fatalf("open database: %v", err)
 	}
 	if _, err := s.Data.Write.Exec("PRAGMA user_version = 999"); err != nil {
 		t.Fatalf("set version: %v", err)
 	}
 	if err := s.Close(); err != nil {
-		t.Fatalf("close store: %v", err)
+		t.Fatalf("close database: %v", err)
 	}
 
 	_, err = execute("serve", "--http="+findFreeAddr(t), "--dir="+dir)

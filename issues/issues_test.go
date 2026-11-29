@@ -7,16 +7,16 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/joansgarcia/trace/db"
+	"github.com/joansgarcia/trace/db/migrations"
 	"github.com/joansgarcia/trace/event"
 	"github.com/joansgarcia/trace/hub"
 	"github.com/joansgarcia/trace/issues"
-	"github.com/joansgarcia/trace/migrations"
 	"github.com/joansgarcia/trace/projects"
-	"github.com/joansgarcia/trace/store"
 )
 
 func TestFirstEventCreatesAnOpenIssue(t *testing.T) {
-	data := openStore(t).Data
+	data := openDatabase(t).Data
 	projectID := createProject(t, data)
 
 	record(t, data, projectID, newEvent("0190b7a4-7c1e-7000-8000-000000000001", "TypeError", "x is undefined"))
@@ -46,7 +46,7 @@ func TestFirstEventCreatesAnOpenIssue(t *testing.T) {
 }
 
 func TestEventsWithTheSameGroupKeyShareAnIssue(t *testing.T) {
-	data := openStore(t).Data
+	data := openDatabase(t).Data
 	projectID := createProject(t, data)
 
 	record(t, data, projectID, newEvent("0190b7a4-7c1e-7000-8000-000000000001", "TypeError", "x is undefined"))
@@ -63,7 +63,7 @@ func TestEventsWithTheSameGroupKeyShareAnIssue(t *testing.T) {
 }
 
 func TestResentEventIsNotCountedAgain(t *testing.T) {
-	data := openStore(t).Data
+	data := openDatabase(t).Data
 	projectID := createProject(t, data)
 	e := newEvent("0190b7a4-7c1e-7000-8000-000000000001", "TypeError", "x is undefined")
 	record(t, data, projectID, e)
@@ -84,7 +84,7 @@ func TestResentEventIsNotCountedAgain(t *testing.T) {
 // receivedAt is when the tests receive their Events.
 var receivedAt = time.Date(2026, 11, 27, 10, 0, 0, 0, time.UTC)
 
-func createProject(t *testing.T, data *store.DB) string {
+func createProject(t *testing.T, data *db.DB) string {
 	t.Helper()
 
 	project, _, err := projects.New(data).Create(t.Context(), "checkout")
@@ -95,7 +95,7 @@ func createProject(t *testing.T, data *store.DB) string {
 }
 
 // record stores e and fails unless it is stored.
-func record(t *testing.T, data *store.DB, projectID string, e event.Event) {
+func record(t *testing.T, data *db.DB, projectID string, e event.Event) {
 	t.Helper()
 
 	change, err := issues.Record(t.Context(), data, projectID, receivedAt, e)
@@ -107,7 +107,7 @@ func record(t *testing.T, data *store.DB, projectID string, e event.Event) {
 	}
 }
 
-func listIssues(t *testing.T, data *store.DB, projectID string) []issues.Issue {
+func listIssues(t *testing.T, data *db.DB, projectID string) []issues.Issue {
 	t.Helper()
 
 	got, err := issues.List(t.Context(), data, projectID)
@@ -138,22 +138,22 @@ func newEvent(id, errType, message string) event.Event {
 	}
 }
 
-// openStore opens a temporary data directory with the migrations built into
+// openDatabase opens a temporary data directory with the migrations built into
 // the binary applied. It closes when the test ends.
-func openStore(t *testing.T) *store.Store {
+func openDatabase(t *testing.T) *db.Database {
 	t.Helper()
 
-	s, err := store.Open(t.TempDir())
+	s, err := db.Open(t.TempDir())
 	if err != nil {
-		t.Fatalf("open store: %v", err)
+		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = s.Close() })
 
-	schema, err := store.LoadMigrations(migrations.Files)
+	schema, err := migrations.Load(migrations.Files)
 	if err != nil {
 		t.Fatalf("load migrations: %v", err)
 	}
-	if err := s.Migrate(t.Context(), schema); err != nil {
+	if err := migrations.Apply(t.Context(), s, schema); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return s

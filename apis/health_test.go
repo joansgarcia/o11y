@@ -21,8 +21,8 @@ func TestHealth(t *testing.T) {
 			Path:   "/api/health",
 			NewApp: func(t testing.TB) *App {
 				app := NewApp(t)
-				app.BrokenStore = true
-				_ = app.Store().Data.Write.Close()
+				app.BrokenDatabase = true
+				_ = app.Database().Data.Write.Close()
 				return app
 			},
 			ExpectedStatus: http.StatusServiceUnavailable,
@@ -34,7 +34,7 @@ func TestHealth(t *testing.T) {
 			Path:   "/api/health",
 			NewApp: func(t testing.TB) *App {
 				app := NewApp(t)
-				_ = app.Store().Ingest.Read.Close()
+				_ = app.Database().Ingest.Read.Close()
 				return app
 			},
 			ExpectedStatus: http.StatusServiceUnavailable,

@@ -16,9 +16,9 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/joansgarcia/trace/apis"
+	"github.com/joansgarcia/trace/db"
+	"github.com/joansgarcia/trace/db/migrations"
 	"github.com/joansgarcia/trace/hub"
-	"github.com/joansgarcia/trace/migrations"
-	"github.com/joansgarcia/trace/store"
 )
 
 func TestRequestsDuringShutdownReturnShuttingDown(t *testing.T) {
@@ -164,7 +164,7 @@ func TestShutdownCheckpointsTheWALAndReleasesTheDataDirectory(t *testing.T) {
 			t.Errorf("stat %s: %v", file, err)
 		}
 	}
-	st, err := store.Open(a.DataDir)
+	st, err := db.Open(a.DataDir)
 	if err != nil {
 		t.Fatalf("open data directory after shutdown: %v", err)
 	}
@@ -205,7 +205,7 @@ func TestShutdownGivesUpAfterTimeoutWhenProcessIgnoresItsContext(t *testing.T) {
 	started := make(chan struct{}, 1)
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
-	stuck := func(ctx context.Context, data *store.DB, event []byte) ([]hub.Change, error) {
+	stuck := func(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error) {
 		tx, err := data.Write.Begin()
 		if err != nil {
 			return nil, err
@@ -240,10 +240,10 @@ func TestShutdownGivesUpAfterTimeoutWhenProcessIgnoresItsContext(t *testing.T) {
 // newBlockingProcess returns a processing function that signals started when it
 // receives an Event, then waits for release or for its context to end before
 // saving it like saveEvent.
-func newBlockingProcess() (started <-chan struct{}, release chan struct{}, process func(context.Context, *store.DB, []byte) ([]hub.Change, error)) {
+func newBlockingProcess() (started <-chan struct{}, release chan struct{}, process func(context.Context, *db.DB, []byte) ([]hub.Change, error)) {
 	s := make(chan struct{}, 1)
 	release = make(chan struct{})
-	process = func(ctx context.Context, data *store.DB, event []byte) ([]hub.Change, error) {
+	process = func(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error) {
 		select {
 		case s <- struct{}{}:
 		default:
@@ -298,7 +298,7 @@ func waitUnhealthy(t *testing.T, a *App) (int, string) {
 // saveEvent is a processing function for Events of the form
 // "<project>/<event_id>". It stores each one once in the table of
 // withEventsTable, and returns a change if it was new.
-func saveEvent(ctx context.Context, data *store.DB, event []byte) ([]hub.Change, error) {
+func saveEvent(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error) {
 	project, id, _ := strings.Cut(string(event), "/")
 	result, err := data.Write.ExecContext(ctx, "INSERT OR IGNORE INTO test_events (project, event_id) VALUES (?, ?)", project, id)
 	if err != nil {
@@ -315,11 +315,11 @@ func saveEvent(ctx context.Context, data *store.DB, event []byte) ([]hub.Change,
 func withEventsTable(t testing.TB) Option {
 	t.Helper()
 
-	schema, err := store.LoadMigrations(migrations.Files)
+	schema, err := migrations.Load(migrations.Files)
 	if err != nil {
 		t.Fatalf("load migrations: %v", err)
 	}
-	schema.Data = append(schema.Data, store.Migration{
+	schema.Data = append(schema.Data, migrations.Migration{
 		Version: len(schema.Data) + 1,
 		Name:    "test_events",
 		SQL:     "CREATE TABLE test_events (project TEXT NOT NULL, event_id TEXT NOT NULL, PRIMARY KEY (project, event_id))",
@@ -345,7 +345,7 @@ func assertEventCount(t *testing.T, a *App, project, id string, want int) {
 
 	var got int
 	query := "SELECT count(*) FROM test_events WHERE project = ? AND event_id = ?"
-	if err := a.Store().Data.Read.QueryRow(query, project, id).Scan(&got); err != nil {
+	if err := a.Database().Data.Read.QueryRow(query, project, id).Scan(&got); err != nil {
 		t.Fatalf("count Events: %v", err)
 	}
 	if got != want {

@@ -7,7 +7,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/joansgarcia/trace/store"
+	"github.com/joansgarcia/trace/db"
 )
 
 // subscriberBuffer is the number of changes a subscriber may leave unread
@@ -88,7 +88,7 @@ func (h *Hub) Publish(change Change) {
 // Wrap returns process as a processing function of the queue that publishes
 // the changes of each Event once process has committed them. An Event that
 // fails publishes nothing.
-func (h *Hub) Wrap(process func(ctx context.Context, data *store.DB, event []byte) ([]Change, error), data *store.DB) func(context.Context, []byte) error {
+func (h *Hub) Wrap(process func(ctx context.Context, data *db.DB, event []byte) ([]Change, error), data *db.DB) func(context.Context, []byte) error {
 	return func(ctx context.Context, event []byte) error {
 		changes, err := process(ctx, data, event)
 		if err != nil {

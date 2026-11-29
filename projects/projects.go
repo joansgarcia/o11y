@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/joansgarcia/trace/store"
+	"github.com/joansgarcia/trace/db"
 )
 
 // keySize is the number of random bytes of an Ingest Key.
@@ -44,7 +44,7 @@ type Project struct {
 // data.db. Every change to the keys must call Invalidate, so the next Resolve
 // reloads the cache; between changes, Resolve never reads data.db.
 type Projects struct {
-	db *store.DB
+	data *db.DB
 
 	mu sync.RWMutex
 	// keys maps the hash of each active key to its Project. It is nil while
@@ -52,8 +52,8 @@ type Projects struct {
 	keys map[string]Project
 }
 
-func New(db *store.DB) *Projects {
-	return &Projects{db: db}
+func New(data *db.DB) *Projects {
+	return &Projects{data: data}
 }
 
 // Create adds a Project named name with a new Ingest Key, and returns both.
@@ -64,17 +64,17 @@ func (p *Projects) Create(ctx context.Context, name string) (Project, string, er
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 
-	tx, err := p.db.Write.BeginTx(ctx, nil)
+	tx, err := p.data.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return Project{}, "", fmt.Errorf("begin create project: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	project := Project{ID: store.NewID(), Name: name}
+	project := Project{ID: db.NewID(), Name: name}
 	if _, err := tx.ExecContext(ctx, "INSERT INTO projects (id, name, created_at) VALUES (?, ?, ?)", project.ID, name, now); err != nil {
 		return Project{}, "", fmt.Errorf("insert project: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO ingest_keys (id, project_id, key, created_at) VALUES (?, ?, ?, ?)", store.NewID(), project.ID, hashKey(key), now); err != nil {
+	if _, err := tx.ExecContext(ctx, "INSERT INTO ingest_keys (id, project_id, key, created_at) VALUES (?, ?, ?, ?)", db.NewID(), project.ID, hashKey(key), now); err != nil {
 		return Project{}, "", fmt.Errorf("insert ingest key: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
@@ -88,7 +88,7 @@ func (p *Projects) Create(ctx context.Context, name string) (Project, string, er
 // Revoke makes key stop authenticating.
 func (p *Projects) Revoke(ctx context.Context, key string) error {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
-	result, err := p.db.Write.ExecContext(ctx, "UPDATE ingest_keys SET revoked_at = ? WHERE key = ? AND revoked_at IS NULL", now, hashKey(key))
+	result, err := p.data.Write.ExecContext(ctx, "UPDATE ingest_keys SET revoked_at = ? WHERE key = ? AND revoked_at IS NULL", now, hashKey(key))
 	if err != nil {
 		return fmt.Errorf("revoke ingest key: %w", err)
 	}
@@ -104,7 +104,7 @@ func (p *Projects) Revoke(ctx context.Context, key string) error {
 // redacts. They apply to the Events it accepts from then on, not to those
 // already accepted.
 func (p *Projects) AddRedactionTerms(ctx context.Context, projectID string, terms ...string) error {
-	tx, err := p.db.Write.BeginTx(ctx, nil)
+	tx, err := p.data.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin add redaction terms: %w", err)
 	}
@@ -189,7 +189,7 @@ func (p *Projects) Invalidate() {
 // update runs query, which changes the row of the Project in its last
 // argument, and invalidates the cache.
 func (p *Projects) update(ctx context.Context, query string, args ...any) error {
-	result, err := p.db.Write.ExecContext(ctx, query, args...)
+	result, err := p.data.Write.ExecContext(ctx, query, args...)
 	if err != nil {
 		return err
 	}
@@ -211,7 +211,7 @@ func (p *Projects) load(ctx context.Context) (map[string]Project, error) {
 		return p.keys, nil
 	}
 
-	rows, err := p.db.Read.QueryContext(ctx, `
+	rows, err := p.data.Read.QueryContext(ctx, `
 		SELECT k.key, p.id, p.name, p.redaction_terms, coalesce(p.rate_limit, 0)
 		FROM ingest_keys k JOIN projects p ON p.id = k.project_id
 		WHERE k.revoked_at IS NULL`)

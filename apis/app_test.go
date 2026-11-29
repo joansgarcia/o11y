@@ -15,8 +15,9 @@ import (
 	"time"
 
 	"github.com/joansgarcia/trace/apis"
+	"github.com/joansgarcia/trace/db"
+	"github.com/joansgarcia/trace/db/migrations"
 	"github.com/joansgarcia/trace/hub"
-	"github.com/joansgarcia/trace/store"
 )
 
 const timeout = 5 * time.Second
@@ -32,10 +33,10 @@ type App struct {
 	// URL is the base URL of the HTTP API, such as "http://127.0.0.1:54321".
 	URL    string
 	Client *http.Client
-	// BrokenStore makes Stop ignore the shutdown error, for tests that break
+	// BrokenDatabase makes Stop ignore the shutdown error, for tests that break
 	// the data directory on purpose.
-	BrokenStore bool
-	stopped     bool
+	BrokenDatabase bool
+	stopped        bool
 }
 
 // Option changes the config of an app before it starts.
@@ -142,13 +143,13 @@ func (a *App) Stop(t testing.TB) {
 	a.stopped = true
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	if err := a.Shutdown(ctx); err != nil && !a.BrokenStore {
+	if err := a.Shutdown(ctx); err != nil && !a.BrokenDatabase {
 		t.Errorf("shutdown app: %v", err)
 	}
 }
 
 // WithProcess makes the app process queued Events with process.
-func WithProcess(process func(ctx context.Context, data *store.DB, event []byte) ([]hub.Change, error)) Option {
+func WithProcess(process func(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error)) Option {
 	return func(c *apis.Config) { c.Process = process }
 }
 
@@ -156,13 +157,13 @@ func WithProcess(process func(ctx context.Context, data *store.DB, event []byte)
 // processing function fails on every attempt, so the queue retries each one
 // until it stops.
 func WithoutProcess() Option {
-	return WithProcess(func(context.Context, *store.DB, []byte) ([]hub.Change, error) { return nil, errHeld })
+	return WithProcess(func(context.Context, *db.DB, []byte) ([]hub.Change, error) { return nil, errHeld })
 }
 
 // WithMigrations makes the app apply migrations instead of the ones built
 // into the binary.
-func WithMigrations(migrations *store.Migrations) Option {
-	return func(c *apis.Config) { c.Migrations = migrations }
+func WithMigrations(schema *migrations.Schema) Option {
+	return func(c *apis.Config) { c.Migrations = schema }
 }
 
 // WithLogs makes the app write its logs to logs.

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/joansgarcia/trace/migrations"
+	"github.com/joansgarcia/trace/db"
+	"github.com/joansgarcia/trace/db/migrations"
 	"github.com/joansgarcia/trace/queue"
-	"github.com/joansgarcia/trace/store"
 )
 
 const timeout = 5 * time.Second
@@ -30,9 +30,9 @@ func (r *recorder) Process(_ context.Context, event []byte) error {
 }
 
 func TestEnqueuedEventsAreProcessedAndLeaveTheQueue(t *testing.T) {
-	db := openStore(t, t.TempDir()).Ingest
+	ingest := openDatabase(t, t.TempDir()).Ingest
 	r := newRecorder()
-	q := startQueue(t, queue.Config{DB: db, Process: r.Process})
+	q := startQueue(t, queue.Config{DB: ingest, Process: r.Process})
 
 	if err := q.Enqueue(t.Context(), [][]byte{[]byte("a"), []byte("b")}); err != nil {
 		t.Fatalf("enqueue: %v", err)
@@ -50,7 +50,7 @@ func TestEnqueuedEventsAreProcessedAndLeaveTheQueue(t *testing.T) {
 
 func TestEventsEnqueuedAfterTheQueueDrainsAreProcessed(t *testing.T) {
 	r := newRecorder()
-	q := startQueue(t, queue.Config{DB: openStore(t, t.TempDir()).Ingest, Process: r.Process})
+	q := startQueue(t, queue.Config{DB: openDatabase(t, t.TempDir()).Ingest, Process: r.Process})
 
 	for _, event := range []string{"a", "b"} {
 		if err := q.Enqueue(t.Context(), [][]byte{[]byte(event)}); err != nil {
@@ -73,7 +73,7 @@ func TestFailedEventIsRetried(t *testing.T) {
 		}
 		return r.Process(ctx, event)
 	}
-	q := startQueue(t, queue.Config{DB: openStore(t, t.TempDir()).Ingest, Process: flaky, Workers: 1})
+	q := startQueue(t, queue.Config{DB: openDatabase(t, t.TempDir()).Ingest, Process: flaky, Workers: 1})
 
 	if err := q.Enqueue(t.Context(), [][]byte{[]byte("a")}); err != nil {
 		t.Fatalf("enqueue: %v", err)
@@ -88,7 +88,7 @@ func TestFailedEventIsRetried(t *testing.T) {
 func TestAcceptedEventsSurviveARestart(t *testing.T) {
 	dir := t.TempDir()
 	failing := func(context.Context, []byte) error { return errors.New("not now") }
-	s := openStore(t, dir)
+	s := openDatabase(t, dir)
 	first := startQueue(t, queue.Config{DB: s.Ingest, Process: failing})
 
 	if err := first.Enqueue(t.Context(), [][]byte{[]byte("a"), []byte("b")}); err != nil {
@@ -99,11 +99,11 @@ func TestAcceptedEventsSurviveARestart(t *testing.T) {
 	}
 	closeQueue(t, first)
 	if err := s.Close(); err != nil {
-		t.Fatalf("close store: %v", err)
+		t.Fatalf("close database: %v", err)
 	}
 
 	r := newRecorder()
-	second := startQueue(t, queue.Config{DB: openStore(t, dir).Ingest, Process: r.Process})
+	second := startQueue(t, queue.Config{DB: openDatabase(t, dir).Ingest, Process: r.Process})
 	got := map[string]bool{}
 	for range 2 {
 		got[receive(t, r.got)] = true
@@ -116,7 +116,7 @@ func TestAcceptedEventsSurviveARestart(t *testing.T) {
 
 func TestProcessedEventsAreNotProcessedAgainAfterARestart(t *testing.T) {
 	dir := t.TempDir()
-	s := openStore(t, dir)
+	s := openDatabase(t, dir)
 	r := newRecorder()
 	first := startQueue(t, queue.Config{DB: s.Ingest, Process: r.Process})
 	if err := first.Enqueue(t.Context(), [][]byte{[]byte("a")}); err != nil {
@@ -126,11 +126,11 @@ func TestProcessedEventsAreNotProcessedAgainAfterARestart(t *testing.T) {
 	waitPending(t, first, 0)
 	closeQueue(t, first)
 	if err := s.Close(); err != nil {
-		t.Fatalf("close store: %v", err)
+		t.Fatalf("close database: %v", err)
 	}
 
 	again := newRecorder()
-	second := startQueue(t, queue.Config{DB: openStore(t, dir).Ingest, Process: again.Process})
+	second := startQueue(t, queue.Config{DB: openDatabase(t, dir).Ingest, Process: again.Process})
 	if got := second.Pending(); got != 0 {
 		t.Errorf("pending after restart = %d, want 0", got)
 	}
@@ -143,7 +143,7 @@ func TestProcessedEventsAreNotProcessedAgainAfterARestart(t *testing.T) {
 }
 
 func TestEnqueueAfterCloseFails(t *testing.T) {
-	q := startQueue(t, queue.Config{DB: openStore(t, t.TempDir()).Ingest, Process: newRecorder().Process})
+	q := startQueue(t, queue.Config{DB: openDatabase(t, t.TempDir()).Ingest, Process: newRecorder().Process})
 	closeQueue(t, q)
 
 	err := q.Enqueue(t.Context(), [][]byte{[]byte("a")})
@@ -161,7 +161,7 @@ func TestCloseWaitsForTheEventInProgress(t *testing.T) {
 		<-release
 		return nil
 	}
-	q := startQueue(t, queue.Config{DB: openStore(t, t.TempDir()).Ingest, Process: blocking, Workers: 1})
+	q := startQueue(t, queue.Config{DB: openDatabase(t, t.TempDir()).Ingest, Process: blocking, Workers: 1})
 	if err := q.Enqueue(t.Context(), [][]byte{[]byte("a")}); err != nil {
 		t.Fatalf("enqueue: %v", err)
 	}
@@ -185,12 +185,12 @@ func TestCloseWaitsForTheEventInProgress(t *testing.T) {
 }
 
 func TestEnqueueFailsWhenOverloaded(t *testing.T) {
-	db := openStore(t, t.TempDir()).Ingest
-	q := startQueue(t, queue.Config{DB: db, Process: newRecorder().Process, Capacity: 2})
+	ingest := openDatabase(t, t.TempDir()).Ingest
+	q := startQueue(t, queue.Config{DB: ingest, Process: newRecorder().Process, Capacity: 2})
 
 	// Holding the only write connection stalls the writer, so accepted
 	// Events pile up waiting for their commit.
-	stall, err := db.Write.BeginTx(t.Context(), nil)
+	stall, err := ingest.Write.BeginTx(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("stall writer: %v", err)
 	}
@@ -214,9 +214,9 @@ func TestEnqueueFailsWhenOverloaded(t *testing.T) {
 }
 
 func TestEnqueueFailsWhenTheWriterDoesNotAdmitInTime(t *testing.T) {
-	db := openStore(t, t.TempDir()).Ingest
-	q := startQueue(t, queue.Config{DB: db, Process: newRecorder().Process})
-	stall, err := db.Write.BeginTx(t.Context(), nil)
+	ingest := openDatabase(t, t.TempDir()).Ingest
+	q := startQueue(t, queue.Config{DB: ingest, Process: newRecorder().Process})
+	stall, err := ingest.Write.BeginTx(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("stall writer: %v", err)
 	}
@@ -254,10 +254,10 @@ func TestEnqueueFailsWhenTheWriterDoesNotAdmitInTime(t *testing.T) {
 }
 
 func TestEnqueueFailsWhenTheDiskIsFull(t *testing.T) {
-	db := openStore(t, t.TempDir()).Ingest
-	q := startQueue(t, queue.Config{DB: db})
+	ingest := openDatabase(t, t.TempDir()).Ingest
+	q := startQueue(t, queue.Config{DB: ingest})
 	// The file cannot grow past the pages it has, as on a full disk.
-	if _, err := db.Write.Exec("PRAGMA max_page_count = 1"); err != nil {
+	if _, err := ingest.Write.Exec("PRAGMA max_page_count = 1"); err != nil {
 		t.Fatalf("limit file: %v", err)
 	}
 
@@ -295,22 +295,22 @@ func closeQueue(t *testing.T, q *queue.Queue) {
 	}
 }
 
-// openStore opens the data directory dir with its files migrated. Closing it
+// openDatabase opens the data directory dir with its files migrated. Closing it
 // again when the test ends is harmless.
-func openStore(t *testing.T, dir string) *store.Store {
+func openDatabase(t *testing.T, dir string) *db.Database {
 	t.Helper()
 
-	s, err := store.Open(dir)
+	s, err := db.Open(dir)
 	if err != nil {
-		t.Fatalf("open store: %v", err)
+		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = s.Close() })
 
-	schema, err := store.LoadMigrations(migrations.Files)
+	schema, err := migrations.Load(migrations.Files)
 	if err != nil {
 		t.Fatalf("load migrations: %v", err)
 	}
-	if err := s.Migrate(t.Context(), schema); err != nil {
+	if err := migrations.Apply(t.Context(), s, schema); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 

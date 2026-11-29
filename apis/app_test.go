@@ -15,9 +15,8 @@ import (
 	"time"
 
 	"github.com/joansgarcia/trace/apis"
-	"github.com/joansgarcia/trace/pkg/db"
-	"github.com/joansgarcia/trace/pkg/db/migrations"
-	"github.com/joansgarcia/trace/pkg/hub"
+	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/trace/migrations"
 )
 
 const timeout = 5 * time.Second
@@ -146,7 +145,7 @@ func (a *App) Stop(t testing.TB) {
 	}
 }
 
-func WithProcess(process func(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error)) Option {
+func WithProcess(process func(ctx context.Context, data *core.DB, event []byte) ([]core.Change, error)) Option {
 	return func(c *apis.Config) { c.Process = process }
 }
 
@@ -154,7 +153,7 @@ func WithProcess(process func(ctx context.Context, data *db.DB, event []byte) ([
 // processing function fails on every attempt, so the queue retries each one
 // until it stops.
 func WithoutProcess() Option {
-	return WithProcess(func(context.Context, *db.DB, []byte) ([]hub.Change, error) { return nil, errHeld })
+	return WithProcess(func(context.Context, *core.DB, []byte) ([]core.Change, error) { return nil, errHeld })
 }
 
 // WithMigrations makes the app apply migrations instead of the ones built

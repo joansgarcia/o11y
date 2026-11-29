@@ -16,9 +16,8 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/joansgarcia/trace/apis"
-	"github.com/joansgarcia/trace/pkg/db"
-	"github.com/joansgarcia/trace/pkg/db/migrations"
-	"github.com/joansgarcia/trace/pkg/hub"
+	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/trace/migrations"
 )
 
 func TestRequestsDuringShutdownReturnShuttingDown(t *testing.T) {
@@ -45,15 +44,15 @@ func TestRequestsDuringShutdownReturnShuttingDown(t *testing.T) {
 	}
 }
 
-func TestShutdownClosesHubStreams(t *testing.T) {
+func TestShutdownClosesSubscriptions(t *testing.T) {
 	a := NewApp(t)
-	changes, unsubscribe := a.Hub().Subscribe()
-	defer unsubscribe()
+	s := a.Changes().Subscribe()
+	defer s.Unsubscribe()
 
 	a.Stop(t)
 
 	select {
-	case _, open := <-changes:
+	case _, open := <-s.Messages():
 		if open {
 			t.Fatal("got a notification, want the stream closed")
 		}
@@ -164,7 +163,7 @@ func TestShutdownCheckpointsTheWALAndReleasesTheDataDirectory(t *testing.T) {
 			t.Errorf("stat %s: %v", file, err)
 		}
 	}
-	st, err := db.Open(a.DataDir)
+	st, err := core.Open(a.DataDir)
 	if err != nil {
 		t.Fatalf("open data directory after shutdown: %v", err)
 	}
@@ -205,7 +204,7 @@ func TestShutdownGivesUpAfterTimeoutWhenProcessIgnoresItsContext(t *testing.T) {
 	started := make(chan struct{}, 1)
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
-	stuck := func(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error) {
+	stuck := func(ctx context.Context, data *core.DB, event []byte) ([]core.Change, error) {
 		tx, err := data.Write.Begin()
 		if err != nil {
 			return nil, err
@@ -240,10 +239,10 @@ func TestShutdownGivesUpAfterTimeoutWhenProcessIgnoresItsContext(t *testing.T) {
 // newBlockingProcess returns a processing function that signals started when it
 // receives an Event, then waits for release or for its context to end before
 // saving it like saveEvent.
-func newBlockingProcess() (started <-chan struct{}, release chan struct{}, process func(context.Context, *db.DB, []byte) ([]hub.Change, error)) {
+func newBlockingProcess() (started <-chan struct{}, release chan struct{}, process func(context.Context, *core.DB, []byte) ([]core.Change, error)) {
 	s := make(chan struct{}, 1)
 	release = make(chan struct{})
-	process = func(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error) {
+	process = func(ctx context.Context, data *core.DB, event []byte) ([]core.Change, error) {
 		select {
 		case s <- struct{}{}:
 		default:
@@ -297,7 +296,7 @@ func waitUnhealthy(t *testing.T, a *App) (int, string) {
 // saveEvent is a processing function for Events of the form
 // "<project>/<event_id>". It stores each one once in the table of
 // withEventsTable, and returns a change if it was new.
-func saveEvent(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error) {
+func saveEvent(ctx context.Context, data *core.DB, event []byte) ([]core.Change, error) {
 	project, id, _ := strings.Cut(string(event), "/")
 	result, err := data.Write.ExecContext(ctx, "INSERT OR IGNORE INTO test_events (project, event_id) VALUES (?, ?)", project, id)
 	if err != nil {
@@ -306,7 +305,7 @@ func saveEvent(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, er
 	if n, err := result.RowsAffected(); err != nil || n == 0 {
 		return nil, err
 	}
-	return []hub.Change{{Kind: hub.IssueUpdated, ProjectID: project}}, nil
+	return []core.Change{{Kind: core.IssueUpdated, ProjectID: project}}, nil
 }
 
 // withEventsTable makes the app apply the built-in migrations plus one that

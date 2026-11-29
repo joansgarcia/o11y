@@ -1,0 +1,96 @@
+package core_test
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/joansgarcia/trace/core"
+)
+
+func TestCreatedKeyResolvesToItsProject(t *testing.T) {
+	p := core.NewProjects(openDatabase(t, t.TempDir()).Data)
+	project, key := create(t, p)
+
+	got, ok, err := p.Resolve(t.Context(), key)
+
+	if err != nil || !ok || !reflect.DeepEqual(got, project) {
+		t.Errorf("resolve = %+v %t %v, want %+v true nil", got, ok, err, project)
+	}
+	if _, err := uuid.Parse(project.ID); err != nil {
+		t.Errorf("project id = %q, want a UUID", project.ID)
+	}
+}
+
+func TestUnknownOrRevokedKeyDoesNotResolve(t *testing.T) {
+	cases := []struct {
+		name string
+		key  func(t *testing.T, p *core.Projects) string
+	}{
+		{
+			name: "unknown key",
+			key: func(t *testing.T, p *core.Projects) string {
+				create(t, p)
+				return "not-a-key"
+			},
+		},
+		{
+			name: "revoked key",
+			key: func(t *testing.T, p *core.Projects) string {
+				_, key := create(t, p)
+				if err := p.Revoke(t.Context(), key); err != nil {
+					t.Fatalf("revoke key: %v", err)
+				}
+				return key
+			},
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p := core.NewProjects(openDatabase(t, t.TempDir()).Data)
+
+			got, ok, err := p.Resolve(t.Context(), c.key(t, p))
+
+			if err != nil || ok {
+				t.Errorf("resolve = %+v %t %v, want not found", got, ok, err)
+			}
+		})
+	}
+}
+
+func TestKeysAreResolvedFromMemory(t *testing.T) {
+	data := openDatabase(t, t.TempDir()).Data
+	p := core.NewProjects(data)
+	_, key := create(t, p)
+	resolve(t, p, key)
+
+	// Without data.db, a key resolved from it would fail.
+	if _, err := data.Write.Exec("DELETE FROM ingest_keys"); err != nil {
+		t.Fatalf("delete keys: %v", err)
+	}
+
+	resolve(t, p, key)
+}
+
+func create(t *testing.T, p *core.Projects) (core.Project, string) {
+	t.Helper()
+
+	project, key, err := p.Create(t.Context(), "checkout")
+	if err != nil {
+		t.Fatalf("create project: %v", err)
+	}
+	return project, key
+}
+
+func resolve(t *testing.T, p *core.Projects, key string) {
+	t.Helper()
+
+	if _, ok, err := p.Resolve(t.Context(), key); err != nil || !ok {
+		t.Fatalf("resolve = %t %v, want found", ok, err)
+	}
+}
+
+// openDatabase opens a temporary data directory with the migrations built into
+// the binary applied. It closes when the test ends.

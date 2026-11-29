@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/pkg/db"
+	"github.com/joansgarcia/trace/core"
 )
 
 func TestServeAnswersHealth(t *testing.T) {
@@ -35,7 +35,7 @@ func TestServeDirDefault(t *testing.T) {
 
 func TestServeRejectsNewerSchema(t *testing.T) {
 	dir := t.TempDir()
-	s, err := db.Open(dir)
+	s, err := core.Open(dir)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}

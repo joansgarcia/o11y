@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0006
+---
+
 # The db package owns the data directory and its migrations
 
 All access to the SQLite files of [ADR 0001](0001-sqlite-single-process.md) lives in one package, `db/`, with their schema in its subpackage `db/migrations/`: `db` opens `ingest.db` and `data.db` (pragmas, read and write pools, the directory lock), and `db/migrations` holds the `.sql` files and applies them (`migrations.Load`, `migrations.Apply`). The schema is a part of the database, not a sibling of it, so a reader finds every file that touches SQLite under one directory. `migrations` depends on `db`, never the reverse, so `db` stays free of schema knowledge and its tests run on made-up schemas.

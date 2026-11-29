@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/joansgarcia/trace/pkg/ingest"
+	"github.com/joansgarcia/trace/core"
 )
 
 // assetsPrefix starts the path of every asset of the UI build, the
@@ -60,7 +60,7 @@ func (n *notFoundWriter) Write(p []byte) (int, error) {
 func NewRouter(logger *slog.Logger, proxies []netip.Prefix, ping func(context.Context) error, stopping *atomic.Bool, events http.Handler, ui fs.FS) http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/health", serveHealth(logger, ping))
-	api.Handle(ingest.Path, events)
+	api.Handle(core.Path, events)
 
 	routes := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
@@ -136,7 +136,7 @@ func logRequests(logger *slog.Logger, proxies []netip.Prefix, next http.Handler)
 		attrs := []any{"method", r.Method, "path", r.URL.Path, "status", recorder.status, "scheme", scheme}
 		// Trace keeps nothing of the clients that send Events, not even in
 		// its logs: no IP and, as for every request, no query.
-		if r.URL.Path != ingest.Path {
+		if r.URL.Path != core.Path {
 			attrs = append(attrs, "client_ip", ip)
 		}
 		logger.Debug("http request", attrs...)

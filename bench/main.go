@@ -20,9 +20,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/joansgarcia/trace/pkg/db"
-	"github.com/joansgarcia/trace/pkg/db/migrations"
-	"github.com/joansgarcia/trace/pkg/projects"
+	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/trace/migrations"
 )
 
 const (
@@ -255,7 +254,7 @@ func benchmark(o options) (bool, error) {
 // prepare migrates a new data directory at dir and creates a Project in it,
 // and returns its Ingest Key.
 func prepare(dir string) (string, error) {
-	s, err := db.Open(dir)
+	s, err := core.Open(dir)
 	if err != nil {
 		return "", err
 	}
@@ -266,7 +265,7 @@ func prepare(dir string) (string, error) {
 	if err := migrations.Apply(context.Background(), s, schema); err != nil {
 		return "", errors.Join(err, s.Close())
 	}
-	_, key, err := projects.New(s.Data).Create(context.Background(), "bench")
+	_, key, err := core.NewProjects(s.Data).Create(context.Background(), "bench")
 	return key, errors.Join(err, s.Close())
 }
 

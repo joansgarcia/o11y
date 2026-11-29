@@ -16,7 +16,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/joansgarcia/trace/apis"
-	"github.com/joansgarcia/trace/pkg/ingest"
+	"github.com/joansgarcia/trace/core"
 )
 
 const (
@@ -91,8 +91,8 @@ func newServe() *cobra.Command {
 	flags.StringVar(&logFormat, "log-format", defaultLogFormat, "log format: "+listLogFormats())
 	flags.StringVar(&logLevel, "log-level", defaultLogLevel, "minimum log level: "+listLogLevels())
 	flags.DurationVar(&config.ShutdownTimeout, "shutdown-timeout", defaultShutdownTimeout, "maximum time to wait for a graceful shutdown")
-	flags.Float64Var(&config.IngestRateLimit, "ingest-rate-limit", ingest.DefaultRateLimit, "default rate limit of each Project, in Events/s; the burst is 5 s of it, at least 100 Events")
-	flags.IntVar(&config.IngestMaxPending, "ingest-max-pending", ingest.DefaultMaxPending, "largest backlog of accepted Events not yet processed; beyond it, ingestion answers 503")
+	flags.Float64Var(&config.IngestRateLimit, "ingest-rate-limit", core.DefaultRateLimit, "default rate limit of each Project, in Events/s; the burst is 5 s of it, at least 100 Events")
+	flags.IntVar(&config.IngestMaxPending, "ingest-max-pending", core.DefaultMaxPending, "largest backlog of accepted Events not yet processed; beyond it, ingestion answers 503")
 	flags.StringSliceVar(&trustedProxies, "trusted-proxies", nil, "comma-separated CIDRs of the reverse proxies whose X-Forwarded-For and X-Forwarded-Proto headers are trusted")
 
 	return serve

@@ -12,13 +12,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/joansgarcia/trace/pkg/db"
-	"github.com/joansgarcia/trace/pkg/db/migrations"
-	"github.com/joansgarcia/trace/pkg/hub"
-	"github.com/joansgarcia/trace/pkg/ingest"
-	"github.com/joansgarcia/trace/pkg/issues"
-	"github.com/joansgarcia/trace/pkg/projects"
-	"github.com/joansgarcia/trace/pkg/queue"
+	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/trace/migrations"
+	"github.com/joansgarcia/trace/tools/subscriptions"
 	"github.com/joansgarcia/trace/ui"
 )
 
@@ -35,16 +31,16 @@ type Config struct {
 	// Process commits a queued Event to data.db, idempotently by Project
 	// and event_id, and reports whether it changed data.db. Nil uses the
 	// processing of the ingest endpoint.
-	Process func(ctx context.Context, data *db.DB, event []byte) ([]hub.Change, error)
+	Process func(ctx context.Context, data *core.DB, event []byte) ([]core.Change, error)
 	// TrustedProxies are the CIDRs of the reverse proxies whose
 	// X-Forwarded-For and X-Forwarded-Proto headers resolve the IP and
 	// scheme of the client. Empty ignores those headers.
 	TrustedProxies []netip.Prefix
 	// IngestRateLimit is the default rate limit of a Project, in Events/s.
-	// Zero uses ingest.DefaultRateLimit.
+	// Zero uses core.DefaultRateLimit.
 	IngestRateLimit float64
 	// IngestMaxPending is the largest backlog of accepted Events not yet
-	// processed. Zero uses ingest.DefaultMaxPending.
+	// processed. Zero uses core.DefaultMaxPending.
 	IngestMaxPending int
 	// UI holds the files of the web UI, served outside /api/. Nil uses the
 	// ones built into the binary: the real UI with the ui tag, a placeholder
@@ -57,11 +53,11 @@ type Config struct {
 type Server struct {
 	config   Config
 	logger   *slog.Logger
-	database *db.Database
-	queue    *queue.Queue
-	hub      *hub.Hub
-	projects *projects.Projects
-	ingest   *ingest.Handler
+	database *core.Database
+	queue    *core.Queue
+	changes  *subscriptions.Broker[core.Change]
+	projects *core.Projects
+	ingest   *core.IngestHandler
 	server   *http.Server
 	listener net.Listener
 	serveErr chan error
@@ -84,7 +80,7 @@ func NewServer(config Config) *Server {
 // Start opens the data directory, applies the pending migrations, starts the
 // queue, then binds the listener and serves in the background.
 func (s *Server) Start() error {
-	st, err := db.Open(s.config.DataDir)
+	st, err := core.Open(s.config.DataDir)
 	if err != nil {
 		return err
 	}
@@ -102,12 +98,12 @@ func (s *Server) Start() error {
 
 	process := s.config.Process
 	if process == nil {
-		process = issues.NewProcess(s.logger)
+		process = core.NewProcess(s.logger)
 	}
-	h := hub.New()
-	q, err := queue.New(queue.Config{
+	changes := core.NewChangeBroker()
+	q, err := core.NewQueue(core.QueueConfig{
 		DB:      st.Ingest,
-		Process: h.Wrap(process, st.Data),
+		Process: core.PublishChanges(changes, process, st.Data),
 		Logger:  s.logger,
 	})
 	if err != nil {
@@ -120,10 +116,10 @@ func (s *Server) Start() error {
 	}
 	s.database = st
 	s.queue = q
-	s.hub = h
-	s.projects = projects.New(st.Data)
+	s.changes = changes
+	s.projects = core.NewProjects(st.Data)
 	s.listener = listener
-	s.ingest = ingest.NewHandler(ingest.Config{
+	s.ingest = core.NewIngestHandler(core.IngestConfig{
 		Projects:   s.projects,
 		Queue:      q,
 		Logger:     s.logger,
@@ -154,20 +150,20 @@ func (s *Server) Addr() string {
 	return s.listener.Addr().String()
 }
 
-func (s *Server) Database() *db.Database {
+func (s *Server) Database() *core.Database {
 	return s.database
 }
 
-func (s *Server) Queue() *queue.Queue {
+func (s *Server) Queue() *core.Queue {
 	return s.queue
 }
 
-func (s *Server) Projects() *projects.Projects {
+func (s *Server) Projects() *core.Projects {
 	return s.projects
 }
 
-func (s *Server) Hub() *hub.Hub {
-	return s.hub
+func (s *Server) Changes() subscriptions.Subscriber[core.Change] {
+	return s.changes
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {
@@ -175,7 +171,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	s.stopping.Store(true)
 
 	queueErr := s.queue.Close(ctx)
-	s.hub.Close()
+	s.changes.Close()
 	serverErr := s.server.Shutdown(ctx)
 	if serverErr != nil {
 		// Cut the requests still in flight before their files close.

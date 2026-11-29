@@ -94,7 +94,7 @@ func TestQueuedEventIsAlreadyRedacted(t *testing.T) {
 	}
 
 	var queued string
-	if err := e.Store.Ingest.Read.QueryRow("SELECT CAST(payload AS TEXT) FROM queue").Scan(&queued); err != nil {
+	if err := e.Database.Ingest.Read.QueryRow("SELECT CAST(payload AS TEXT) FROM queue").Scan(&queued); err != nil {
 		t.Fatalf("read queue: %v", err)
 	}
 	for _, secret := range secrets {

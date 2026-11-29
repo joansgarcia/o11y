@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/joansgarcia/trace/store"
+	"github.com/joansgarcia/trace/db"
 )
 
 const (
@@ -56,7 +56,7 @@ var (
 // Config configures a queue.
 type Config struct {
 	// DB is ingest.db, migrated.
-	DB *store.DB
+	DB *db.DB
 	// Process commits an Event to data.db. It may receive an Event more than
 	// once and must be idempotent. Nil starts no workers, so Events stay in
 	// the queue.
@@ -281,7 +281,7 @@ func (q *Queue) write() {
 		timer.Stop()
 
 		err := q.commit(batch, size)
-		if store.IsFull(err) {
+		if db.IsFull(err) {
 			err = fmt.Errorf("%w: %w", ErrFull, err)
 		}
 		q.waiting.Add(-int64(size))

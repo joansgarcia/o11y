@@ -26,7 +26,7 @@ func TestStalledWriterIsOverloadedAndAcceptedEventsAreProcessed(t *testing.T) {
 	e := newEndpoint(t, withProcess(), withRateLimit(1e6))
 	project, key := createProject(t, e)
 	// Holding the only write connection of ingest.db stalls the writer.
-	stall, err := e.Store.Ingest.Write.BeginTx(t.Context(), nil)
+	stall, err := e.Database.Ingest.Write.BeginTx(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("stall writer: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestFullDiskIsOverloaded(t *testing.T) {
 	e := newEndpoint(t)
 	_, key := createProject(t, e)
 	// ingest.db cannot grow past the pages it has, as on a full disk.
-	if _, err := e.Store.Ingest.Write.Exec("PRAGMA max_page_count = 1"); err != nil {
+	if _, err := e.Database.Ingest.Write.Exec("PRAGMA max_page_count = 1"); err != nil {
 		t.Fatalf("limit ingest.db: %v", err)
 	}
 

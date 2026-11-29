@@ -17,13 +17,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/joansgarcia/trace/db"
+	"github.com/joansgarcia/trace/db/migrations"
 	"github.com/joansgarcia/trace/hub"
 	"github.com/joansgarcia/trace/ingest"
 	"github.com/joansgarcia/trace/issues"
-	"github.com/joansgarcia/trace/migrations"
 	"github.com/joansgarcia/trace/projects"
 	"github.com/joansgarcia/trace/queue"
-	"github.com/joansgarcia/trace/store"
 )
 
 const (
@@ -49,8 +49,8 @@ type endpoint struct {
 	Projects *projects.Projects
 	Queue    *queue.Queue
 	Hub      *hub.Hub
-	Store    *store.Store
-	Data     *store.DB
+	Database *db.Database
+	Data     *db.DB
 }
 
 // syncBuffer collects the JSON log records of an endpoint, written from
@@ -313,7 +313,7 @@ func newEndpoint(t *testing.T, options ...option) *endpoint {
 		logger = slog.New(slog.NewJSONHandler(o.logs, nil))
 	}
 
-	s := openStore(t)
+	s := openDatabase(t)
 	h := hub.New()
 	t.Cleanup(h.Close)
 	config := queue.Config{DB: s.Ingest, Logger: logger}
@@ -347,7 +347,7 @@ func newEndpoint(t *testing.T, options ...option) *endpoint {
 		Projects: p,
 		Queue:    q,
 		Hub:      h,
-		Store:    s,
+		Database: s,
 		Data:     s.Data,
 	}
 }
@@ -468,22 +468,22 @@ func loadFixtures(t *testing.T, kind string) []fixture {
 	return fixtures
 }
 
-// openStore opens a temporary data directory with the migrations built into
+// openDatabase opens a temporary data directory with the migrations built into
 // the binary applied. It closes when the test ends.
-func openStore(t *testing.T) *store.Store {
+func openDatabase(t *testing.T) *db.Database {
 	t.Helper()
 
-	s, err := store.Open(t.TempDir())
+	s, err := db.Open(t.TempDir())
 	if err != nil {
-		t.Fatalf("open store: %v", err)
+		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = s.Close() })
 
-	schema, err := store.LoadMigrations(migrations.Files)
+	schema, err := migrations.Load(migrations.Files)
 	if err != nil {
 		t.Fatalf("load migrations: %v", err)
 	}
-	if err := s.Migrate(t.Context(), schema); err != nil {
+	if err := migrations.Apply(t.Context(), s, schema); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return s

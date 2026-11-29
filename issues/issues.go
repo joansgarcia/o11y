@@ -11,10 +11,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/joansgarcia/trace/db"
 	"github.com/joansgarcia/trace/event"
 	"github.com/joansgarcia/trace/hub"
 	"github.com/joansgarcia/trace/projects"
-	"github.com/joansgarcia/trace/store"
 )
 
 // timeLayout stores times in UTC with a fixed width, so they sort as text.
@@ -94,7 +94,7 @@ type Event struct {
 // Record does nothing for an event_id the Project already stored, so
 // recording an Event again is safe; it then returns a zero Change. It fails
 // with projects.ErrNotFound if the Project no longer exists.
-func Record(ctx context.Context, data *store.DB, projectID string, receivedAt time.Time, event event.Event) (hub.Change, error) {
+func Record(ctx context.Context, data *db.DB, projectID string, receivedAt time.Time, event event.Event) (hub.Change, error) {
 	payload, err := json.Marshal(event)
 	if err != nil {
 		return hub.Change{}, fmt.Errorf("encode Event: %w", err)
@@ -134,7 +134,7 @@ func Record(ctx context.Context, data *store.DB, projectID string, receivedAt ti
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO events (id, project_id, event_id, issue_id, received_at, grouping_version, group_components, payload)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		store.NewID(), projectID, event.EventID, change.IssueID, now, key.Version, string(components), payload)
+		db.NewID(), projectID, event.EventID, change.IssueID, now, key.Version, string(components), payload)
 	if err != nil {
 		return hub.Change{}, fmt.Errorf("insert Event: %w", err)
 	}
@@ -154,7 +154,7 @@ func Record(ctx context.Context, data *store.DB, projectID string, receivedAt ti
 // SetStatus changes the status of the Issue issueID by hand, at now. Every
 // transition between the three states is allowed; setting the current
 // status changes nothing. A resolution also records resolved_at.
-func SetStatus(ctx context.Context, data *store.DB, issueID string, status Status, now time.Time) error {
+func SetStatus(ctx context.Context, data *db.DB, issueID string, status Status, now time.Time) error {
 	if !slices.Contains([]Status{StatusOpen, StatusResolved, StatusIgnored}, status) {
 		return fmt.Errorf("%w: %q", ErrInvalidStatus, status)
 	}
@@ -186,7 +186,7 @@ func SetStatus(ctx context.Context, data *store.DB, issueID string, status Statu
 }
 
 // List returns the Issues of the Project projectID, oldest first.
-func List(ctx context.Context, data *store.DB, projectID string) ([]Issue, error) {
+func List(ctx context.Context, data *db.DB, projectID string) ([]Issue, error) {
 	// rowid follows the order of insertion, which ids within one
 	// millisecond do not.
 	rows, err := data.Read.QueryContext(ctx, `
@@ -224,7 +224,7 @@ func List(ctx context.Context, data *store.DB, projectID string) ([]Issue, error
 }
 
 // ListEvents returns the Events of the Project projectID, oldest first.
-func ListEvents(ctx context.Context, data *store.DB, projectID string) ([]Event, error) {
+func ListEvents(ctx context.Context, data *db.DB, projectID string) ([]Event, error) {
 	rows, err := data.Read.QueryContext(ctx, "SELECT id, issue_id, received_at, grouping_version, group_components, payload FROM events WHERE project_id = ? ORDER BY rowid", projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list Events: %w", err)
@@ -262,7 +262,7 @@ func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string
 	err := tx.QueryRowContext(ctx, "SELECT id, status, level, first_seen, last_seen FROM issues WHERE project_id = ? AND group_key = ?", projectID, groupKey).
 		Scan(&issueID, &status, &level, &firstSeen, &lastSeen)
 	if errors.Is(err, sql.ErrNoRows) {
-		issueID = store.NewID()
+		issueID = db.NewID()
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO issues (id, project_id, group_key, status, title, culprit, level, event_count, user_count, first_seen, last_seen, status_changed_at)
 			VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, 0, ?8, ?8, ?8)`,

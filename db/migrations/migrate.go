@@ -1,4 +1,4 @@
-package store
+package migrations
 
 import (
 	"context"
@@ -11,6 +11,13 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/joansgarcia/trace/db"
+)
+
+const (
+	backupDir = "backups"
+	dirMode   = 0o750
 )
 
 // Migration is one forward step of the schema of a file. Version n is
@@ -21,9 +28,9 @@ type Migration struct {
 	SQL     string
 }
 
-// Migrations holds the independent sequences of the two files, each ordered
-// by version from 1.
-type Migrations struct {
+// Schema holds the independent sequences of migrations of the two files,
+// each ordered by version from 1.
+type Schema struct {
 	Ingest []Migration
 	Data   []Migration
 }
@@ -31,16 +38,16 @@ type Migrations struct {
 // plan is the pending work on one file.
 type plan struct {
 	name       string
-	db         *DB
+	db         *db.DB
 	migrations []Migration
 	// backup, if not nil, runs before changing a file that is not new.
 	backup func(ctx context.Context, from, to int) error
 	from   int
 }
 
-// LoadMigrations reads migrations from fsys, which holds an "ingest" and a
-// "data" directory with files named "<version>_<name>.sql".
-func LoadMigrations(fsys fs.FS) (*Migrations, error) {
+// Load reads a Schema from fsys, which holds an "ingest" and a "data"
+// directory with files named "<version>_<name>.sql", as Files does.
+func Load(fsys fs.FS) (*Schema, error) {
 	ingest, err := loadSequence(fsys, "ingest")
 	if err != nil {
 		return nil, err
@@ -49,17 +56,19 @@ func LoadMigrations(fsys fs.FS) (*Migrations, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Migrations{Ingest: ingest, Data: data}, nil
+	return &Schema{Ingest: ingest, Data: data}, nil
 }
 
-// Migrate applies the pending migrations of both files, each in a single
-// transaction. Before migrating data.db from a version other than 0, it
+// Apply applies the pending migrations of schema to both files of s, each in
+// a single transaction. Before migrating data.db from a version other than 0, it
 // snapshots the file to backups/pre-migrate-<from>-<to>.db. It changes
 // nothing if a sequence is invalid or a file is newer than its sequence.
-func (s *Store) Migrate(ctx context.Context, migrations *Migrations) error {
+func Apply(ctx context.Context, s *db.Database, schema *Schema) error {
 	plans := []plan{
-		{name: ingestFile, db: s.Ingest, migrations: migrations.Ingest},
-		{name: dataFile, db: s.Data, migrations: migrations.Data, backup: s.backupData},
+		{name: db.IngestFile, db: s.Ingest, migrations: schema.Ingest},
+		{name: db.DataFile, db: s.Data, migrations: schema.Data, backup: func(ctx context.Context, from, to int) error {
+			return backupData(ctx, s, from, to)
+		}},
 	}
 
 	for i := range plans {
@@ -71,29 +80,6 @@ func (s *Store) Migrate(ctx context.Context, migrations *Migrations) error {
 		if err := p.apply(ctx); err != nil {
 			return err
 		}
-	}
-
-	return nil
-}
-
-func (s *Store) backupData(ctx context.Context, from, to int) error {
-	dir := filepath.Join(s.dir, backupDir)
-	if err := os.MkdirAll(dir, dirMode); err != nil {
-		return fmt.Errorf("create backups directory: %w", err)
-	}
-
-	path := filepath.Join(dir, fmt.Sprintf("pre-migrate-%d-%d.db", from, to))
-	// VACUUM INTO refuses an existing file, and a crash mid-copy must not
-	// leave a partial backup under the final name.
-	tmp := path + ".tmp"
-	if err := os.Remove(tmp); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("remove stale backup: %w", err)
-	}
-	if _, err := s.Data.Write.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
-		return fmt.Errorf("back up %s: %w", dataFile, err)
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return fmt.Errorf("back up %s: %w", dataFile, err)
 	}
 
 	return nil
@@ -182,4 +168,28 @@ func loadSequence(fsys fs.FS, dir string) ([]Migration, error) {
 	}
 
 	return migrations, nil
+}
+
+// backupData snapshots data.db of s to backups/pre-migrate-<from>-<to>.db.
+func backupData(ctx context.Context, s *db.Database, from, to int) error {
+	dir := filepath.Join(s.Dir(), backupDir)
+	if err := os.MkdirAll(dir, dirMode); err != nil {
+		return fmt.Errorf("create backups directory: %w", err)
+	}
+
+	path := filepath.Join(dir, fmt.Sprintf("pre-migrate-%d-%d.db", from, to))
+	// VACUUM INTO refuses an existing file, and a crash mid-copy must not
+	// leave a partial backup under the final name.
+	tmp := path + ".tmp"
+	if err := os.Remove(tmp); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("remove stale backup: %w", err)
+	}
+	if _, err := s.Data.Write.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
+		return fmt.Errorf("back up %s: %w", db.DataFile, err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		return fmt.Errorf("back up %s: %w", db.DataFile, err)
+	}
+
+	return nil
 }

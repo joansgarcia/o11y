@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/joansgarcia/trace/db"
 	"github.com/joansgarcia/trace/hub"
-	"github.com/joansgarcia/trace/store"
 )
 
 func TestWrapPublishesAfterTheEventIsCommitted(t *testing.T) {
@@ -14,7 +14,7 @@ func TestWrapPublishesAfterTheEventIsCommitted(t *testing.T) {
 	changes, unsubscribe := h.Subscribe()
 	defer unsubscribe()
 	created := hub.Change{Kind: hub.IssueCreated, ProjectID: "p1", IssueID: "i1"}
-	process := h.Wrap(func(context.Context, *store.DB, []byte) ([]hub.Change, error) {
+	process := h.Wrap(func(context.Context, *db.DB, []byte) ([]hub.Change, error) {
 		if notified(changes) {
 			t.Error("notified before the commit")
 		}
@@ -39,7 +39,7 @@ func TestWrapDoesNotPublishForAnEventThatChangesNothing(t *testing.T) {
 	h := hub.New()
 	changes, unsubscribe := h.Subscribe()
 	defer unsubscribe()
-	process := h.Wrap(func(context.Context, *store.DB, []byte) ([]hub.Change, error) { return nil, nil }, nil)
+	process := h.Wrap(func(context.Context, *db.DB, []byte) ([]hub.Change, error) { return nil, nil }, nil)
 
 	if err := process(t.Context(), []byte("a")); err != nil {
 		t.Fatalf("process: %v", err)
@@ -55,7 +55,7 @@ func TestWrapDoesNotPublishForAFailedEvent(t *testing.T) {
 	changes, unsubscribe := h.Subscribe()
 	defer unsubscribe()
 	errBusy := errors.New("database is busy")
-	process := h.Wrap(func(context.Context, *store.DB, []byte) ([]hub.Change, error) {
+	process := h.Wrap(func(context.Context, *db.DB, []byte) ([]hub.Change, error) {
 		return []hub.Change{{Kind: hub.IssueUpdated}}, errBusy
 	}, nil)
 

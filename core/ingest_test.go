@@ -40,6 +40,7 @@ type fixture struct {
 type endpoint struct {
 	URL      string
 	Client   *http.Client
+	Handler  *core.IngestHandler
 	Projects *core.Projects
 	Queue    *core.Queue
 	Changes  *subscriptions.Broker[core.Change]
@@ -335,6 +336,7 @@ func newEndpoint(t *testing.T, options ...option) *endpoint {
 	return &endpoint{
 		URL:      server.URL + core.Path,
 		Client:   &http.Client{Timeout: timeout},
+		Handler:  handler,
 		Projects: p,
 		Queue:    q,
 		Changes:  changes,

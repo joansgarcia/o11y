@@ -85,13 +85,16 @@ func TestFullDiskIsOverloaded(t *testing.T) {
 
 func TestRejectionsAreLoggedByProjectAndCode(t *testing.T) {
 	logs := &syncBuffer{}
-	e := newEndpoint(t, withRateLimit(1), withLogs(logs, 20*time.Millisecond))
+	e := newEndpoint(t, withRateLimit(1), withLogs(logs, time.Hour))
 	project, key := createProject(t, e)
 	post(t, e, key, 100, http.StatusAccepted)
 	post(t, e, key, 50, http.StatusTooManyRequests)
 	post(t, e, key, 50, http.StatusTooManyRequests)
 	send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key, "Content-Type": "application/xml"}, Body: batchOf(1)})
 
+	// Close logs what is left, so both rejections land in one record
+	// whatever the timing.
+	e.Handler.Close()
 	record := waitRecord(t, logs, "ingest rejections")
 
 	// Only refusals to retry later count: an invalid request is the SDK's

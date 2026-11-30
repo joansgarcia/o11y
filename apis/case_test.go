@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// Case is one HTTP request against an app and its expected response.
 type Case struct {
 	Name   string
 	Method string

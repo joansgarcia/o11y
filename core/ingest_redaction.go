@@ -200,7 +200,6 @@ func (r redactionRules) redactURL(u string) string {
 	return u[:start+1] + strings.Join(params, "&") + u[end:]
 }
 
-// redactText redacts the sensitive fragments of s.
 func redactText(s string) string {
 	if s == "" {
 		return s

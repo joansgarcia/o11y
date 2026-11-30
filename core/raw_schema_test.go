@@ -14,8 +14,6 @@ import (
 // protocolDir holds the protocol contract.
 const protocolDir = "../docs/raw/v1"
 
-// schemaFixture is a fixture of the protocol contract with its body decoded
-// for the schema.
 type schemaFixture struct {
 	Body any
 	// BeyondSchema explains why the schema cannot reject an invalid body.

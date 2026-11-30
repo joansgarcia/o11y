@@ -17,7 +17,6 @@ type Target struct {
 	P99 time.Duration
 }
 
-// Summary is the result of a run.
 type Summary struct {
 	Accepted int
 	Failed   int

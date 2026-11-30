@@ -13,14 +13,11 @@ type rejections struct {
 	counts map[rejection]int
 }
 
-// rejection is one Project and error code.
 type rejection struct {
 	ProjectID string
 	Code      code
 }
 
-// rejectionCount is the number of rejections of a Project with a code, as
-// logged.
 type rejectionCount struct {
 	ProjectID string `json:"project_id"`
 	Code      code   `json:"code"`

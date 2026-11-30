@@ -22,7 +22,6 @@ const (
 
 type ChangeKind string
 
-// Change is one committed change to data.db.
 type Change struct {
 	Kind      ChangeKind
 	ProjectID string

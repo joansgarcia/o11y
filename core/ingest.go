@@ -61,7 +61,6 @@ var (
 	errUnreadable = errors.New("body unreadable")
 )
 
-// IngestConfig configures the ingest endpoint.
 type IngestConfig struct {
 	Projects *Projects
 	Queue    *Queue
@@ -78,8 +77,6 @@ type IngestConfig struct {
 	ReportInterval time.Duration
 }
 
-// IngestHandler serves the ingest endpoint. Close stops it once the server no
-// longer serves it.
 type IngestHandler struct {
 	config     IngestConfig
 	logger     *slog.Logger
@@ -93,7 +90,6 @@ type IngestHandler struct {
 // code is the stable, snake_case code of an error response.
 type code string
 
-// apiError is the body of every error response of the endpoint.
 type apiError struct {
 	Code    code     `json:"code"`
 	Message string   `json:"message"`

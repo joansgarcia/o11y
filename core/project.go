@@ -23,7 +23,6 @@ var (
 	ErrProjectNotFound = errors.New("project not found")
 )
 
-// Project is an application monitored by the instance.
 type Project struct {
 	// ID is a UUIDv7.
 	ID   string

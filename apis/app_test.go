@@ -24,7 +24,6 @@ const timeout = 5 * time.Second
 // errHeld is the error of the processing function of WithoutProcess.
 var errHeld = errors.New("held in the queue")
 
-// App is an app started for a test. It stops when the test ends.
 type App struct {
 	*apis.Server
 	DataDir string
@@ -37,10 +36,8 @@ type App struct {
 	stopped        bool
 }
 
-// Option changes the config of an app before it starts.
 type Option func(*apis.Config)
 
-// Logs collects the logs of an app, at every level, as JSON records.
 type Logs struct {
 	mu  sync.Mutex
 	out bytes.Buffer
@@ -66,7 +63,6 @@ func (l *Logs) Wait(t testing.TB, msg string) map[string]any {
 	return nil
 }
 
-// NewApp starts an app on a free local port over a temporary data directory.
 func NewApp(t testing.TB) *App {
 	t.Helper()
 
@@ -135,8 +131,6 @@ func WithoutProcess() Option {
 	return WithProcess(func(context.Context, *core.DB, []byte) ([]core.Change, error) { return nil, errHeld })
 }
 
-// WithMigrations makes the app apply migrations instead of the ones built
-// into the binary.
 func WithMigrations(schema *migrations.Schema) Option {
 	return func(c *apis.Config) { c.Migrations = schema }
 }
@@ -147,8 +141,6 @@ func WithLogs(logs *Logs) Option {
 	}
 }
 
-// WithTrustedProxies makes the app trust the forwarding headers of requests
-// from the CIDRs in proxies.
 func WithTrustedProxies(t testing.TB, proxies ...string) Option {
 	t.Helper()
 
@@ -163,8 +155,6 @@ func WithTrustedProxies(t testing.TB, proxies ...string) Option {
 	return func(c *apis.Config) { c.TrustedProxies = prefixes }
 }
 
-// WithUI makes the app serve ui as the web UI instead of the one built into
-// the binary.
 func WithUI(ui fs.FS) Option {
 	return func(c *apis.Config) { c.UI = ui }
 }

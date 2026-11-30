@@ -231,7 +231,6 @@ func listEvents(t *testing.T, e *endpoint, projectID string) []core.Event {
 	return got
 }
 
-// decodeEvent decodes raw as the server does, with its defaults.
 func decodeEvent(t *testing.T, body json.RawMessage) core.RawEvent {
 	t.Helper()
 

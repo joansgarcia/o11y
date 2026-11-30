@@ -11,7 +11,6 @@ import (
 	"github.com/joansgarcia/trace/core"
 )
 
-// recorder is a processing function that reports each Event it receives.
 type recorder struct {
 	got chan string
 }

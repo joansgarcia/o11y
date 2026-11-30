@@ -166,7 +166,6 @@ type Exception struct {
 	RawStack string `json:"raw_stack,omitempty"`
 }
 
-// Frame is one stack frame of an Exception, as the SDK parsed it.
 type Frame struct {
 	Function string `json:"function"`
 	Filename string `json:"filename"`
@@ -177,7 +176,6 @@ type Frame struct {
 	InApp *bool `json:"in_app,omitempty"`
 }
 
-// Breadcrumb is one record of what happened before an Event.
 type Breadcrumb struct {
 	Timestamp Timestamp `json:"timestamp"`
 	// Type is free, such as "navigation", "http", "console", "ui" or
@@ -197,7 +195,6 @@ type BatchError struct {
 	TooLarge bool
 }
 
-// Detail is the reason one Event of a batch is invalid.
 type Detail struct {
 	// Index is the position of the Event in the batch, from 0.
 	Index   int    `json:"index"`

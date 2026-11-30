@@ -35,7 +35,6 @@ type fixture struct {
 	Index *int            `json:"index"`
 }
 
-// endpoint is the ingest endpoint over a migrated data directory.
 type endpoint struct {
 	URL      string
 	Client   *http.Client
@@ -47,8 +46,6 @@ type endpoint struct {
 	Data     *core.DB
 }
 
-// syncBuffer collects the JSON log records of an endpoint, written from
-// any goroutine.
 type syncBuffer struct {
 	mu  sync.Mutex
 	out bytes.Buffer

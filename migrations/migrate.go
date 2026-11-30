@@ -35,7 +35,6 @@ type Schema struct {
 	Data   []Migration
 }
 
-// plan is the pending work on one file.
 type plan struct {
 	name       string
 	db         *core.DB

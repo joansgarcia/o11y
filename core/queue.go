@@ -51,7 +51,6 @@ var (
 	errWriterStopped = errors.New("queue writer is not running")
 )
 
-// QueueConfig configures a queue.
 type QueueConfig struct {
 	// DB is ingest.db, migrated.
 	DB *DB
@@ -70,7 +69,6 @@ type QueueConfig struct {
 	Logger *slog.Logger
 }
 
-// Queue is a durable queue of Events.
 type Queue struct {
 	config   QueueConfig
 	logger   *slog.Logger
@@ -98,13 +96,11 @@ type Queue struct {
 	workers    sync.WaitGroup
 }
 
-// request is one call to Enqueue waiting for its commit.
 type request struct {
 	events [][]byte
 	done   chan error
 }
 
-// job is one Event read from the queue for a worker.
 type job struct {
 	id      int64
 	payload []byte

@@ -39,7 +39,6 @@ var (
 	hexPattern     = regexp.MustCompile(`^[0-9a-fA-F]+$`)
 )
 
-// GroupKey is the Group Key of an Event with what it was computed from.
 type GroupKey struct {
 	// Version is the version of the algorithm.
 	Version int

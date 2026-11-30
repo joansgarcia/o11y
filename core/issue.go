@@ -34,7 +34,6 @@ var severity = []Level{LevelWarning, LevelError, LevelFatal}
 // and Group Key, across Environments and Releases.
 type Status string
 
-// Issue is a group of equivalent Events of a Project.
 type Issue struct {
 	// ID is a UUIDv7.
 	ID        string
@@ -64,7 +63,6 @@ type Issue struct {
 	RegressedAt time.Time
 }
 
-// Event is one processed Event as stored.
 type Event struct {
 	// ID is a UUIDv7.
 	ID         string

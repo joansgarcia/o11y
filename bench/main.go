@@ -41,7 +41,6 @@ const (
 	logsDelay = 5 * time.Second
 )
 
-// options are the command-line flags.
 type options struct {
 	server    string
 	rate      float64
@@ -68,7 +67,6 @@ type server struct {
 	err    error
 }
 
-// result is the outcome of one load run against the server.
 type result struct {
 	client  *http.Client
 	url     string
@@ -236,7 +234,6 @@ func startServer(command, dir string, rateLimit float64) (*server, string, error
 	}
 }
 
-// waitHealthy polls the health endpoint until it answers 200.
 func waitHealthy(client *http.Client, base string) error {
 	deadline := time.Now().Add(startTimeout)
 	for time.Now().Before(deadline) {
@@ -333,7 +330,6 @@ func buildBodies(size int) func() []byte {
 	}
 }
 
-// printReport writes the report of a run to w as Markdown.
 func printReport(w io.Writer, o options, target Target, s Summary, reasons map[string]int) error {
 	var b strings.Builder
 	verdict := "PASS"

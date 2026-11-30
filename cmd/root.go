@@ -41,7 +41,7 @@ func NewRoot(version string) *cobra.Command {
 		},
 	}
 
-	root.AddCommand(newServe())
+	root.AddCommand(newServe(version))
 
 	for _, cmd := range root.Commands() {
 		cmd.Flags().VisitAll(func(f *pflag.Flag) {

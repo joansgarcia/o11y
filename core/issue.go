@@ -176,14 +176,15 @@ func SetStatus(ctx context.Context, data *DB, issueID string, status Status, now
 	return nil
 }
 
-// ListIssues returns the Issues of the Project projectID, oldest first.
+// ListIssues returns the Issues of the Project projectID, or of every
+// Project if projectID is empty, oldest first.
 func ListIssues(ctx context.Context, data *DB, projectID string) ([]Issue, error) {
 	// rowid follows the order of insertion, which ids within one
 	// millisecond do not.
 	rows, err := data.Read.QueryContext(ctx, `
 		SELECT id, project_id, status, title, culprit, level, event_count, user_count,
 			first_seen, last_seen, status_changed_at, coalesce(resolved_at, ''), coalesce(regressed_at, '')
-		FROM issues WHERE project_id = ? ORDER BY rowid`, projectID)
+		FROM issues WHERE ? = '' OR project_id = ? ORDER BY rowid`, projectID, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list Issues: %w", err)
 	}

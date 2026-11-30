@@ -39,7 +39,7 @@ var logLevels = map[string]slog.Level{
 	"error": slog.LevelError,
 }
 
-func newServe() *cobra.Command {
+func newServe(version string) *cobra.Command {
 	var (
 		config         apis.Config
 		logFormat      string
@@ -66,6 +66,7 @@ func newServe() *cobra.Command {
 				return fmt.Errorf("invalid ingest max pending %d: use a number of Events above 0", config.IngestMaxPending)
 			}
 			config.Logger = logger
+			config.Version = version
 			logger.Info("starting",
 				"version", cmd.Root().Version,
 				"http", config.Addr,

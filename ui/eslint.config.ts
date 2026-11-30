@@ -9,7 +9,7 @@ export default antfu(
     ignores: ['build/**', 'headless/**'],
   },
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}'],
     ...solid,
   },
 )

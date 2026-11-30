@@ -1,0 +1,44 @@
+{
+  "app": {
+    "title": "Trace · Error tracking"
+  },
+  "locale": {
+    "label": "Language"
+  },
+  "header": {
+    "version": "Version {{ version }}"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signInTitle": "Sign in to Trace"
+  },
+  "bootstrap": {
+    "title": "Create the first Admin",
+    "intro": "No Admin exists yet. Create one to sign in.",
+    "submit": "Create Admin",
+    "missingToken": "Open the installation URL from the server log to create the first Admin."
+  },
+  "issues": {
+    "title": "Issues",
+    "count_one": "{{ count }} Issue",
+    "count_other": "{{ count }} Issues",
+    "empty": "No Issues yet."
+  },
+  "errors": {
+    "unknown": "Something went wrong ({{ code }}).",
+    "network": "The server could not be reached.",
+    "invalid_request": "The request is not valid.",
+    "validation_failed": "Some fields are not valid.",
+    "invalid_credentials": "The email or the password is wrong.",
+    "invalid_bootstrap_token": "This installation URL is no longer valid.",
+    "unauthenticated": "Sign in to continue.",
+    "csrf_rejected": "The request was blocked because it did not come from Trace.",
+    "internal_error": "The server failed. Try again.",
+    "field": {
+      "invalid": "Enter a valid value.",
+      "too_short": "Too short."
+    }
+  }
+}

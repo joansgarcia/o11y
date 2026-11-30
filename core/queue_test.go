@@ -291,8 +291,6 @@ func closeQueue(t *testing.T, q *core.Queue) {
 	}
 }
 
-// openDatabase opens the data directory dir with its files migrated. Closing it
-// again when the test ends is harmless.
 func receive(t *testing.T, c <-chan string) string {
 	t.Helper()
 

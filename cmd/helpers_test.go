@@ -5,7 +5,6 @@ import (
 	"context"
 	"net"
 	"net/http"
-	"strings"
 	"testing"
 	"time"
 
@@ -107,14 +106,4 @@ func findFreeAddr(t *testing.T) string {
 	defer func() { _ = listener.Close() }()
 
 	return listener.Addr().String()
-}
-
-func splitLogLines(out string) []string {
-	var lines []string
-	for _, line := range strings.Split(out, "\n") {
-		if strings.TrimSpace(line) != "" {
-			lines = append(lines, line)
-		}
-	}
-	return lines
 }

@@ -60,20 +60,6 @@ func TestUnknownOrRevokedKeyDoesNotResolve(t *testing.T) {
 	}
 }
 
-func TestKeysAreResolvedFromMemory(t *testing.T) {
-	data := openDatabase(t, t.TempDir()).Data
-	p := core.NewProjects(data)
-	_, key := create(t, p)
-	resolve(t, p, key)
-
-	// Without data.db, a key resolved from it would fail.
-	if _, err := data.Write.Exec("DELETE FROM ingest_keys"); err != nil {
-		t.Fatalf("delete keys: %v", err)
-	}
-
-	resolve(t, p, key)
-}
-
 func create(t *testing.T, p *core.Projects) (core.Project, string) {
 	t.Helper()
 
@@ -83,14 +69,3 @@ func create(t *testing.T, p *core.Projects) (core.Project, string) {
 	}
 	return project, key
 }
-
-func resolve(t *testing.T, p *core.Projects, key string) {
-	t.Helper()
-
-	if _, ok, err := p.Resolve(t.Context(), key); err != nil || !ok {
-		t.Fatalf("resolve = %t %v, want found", ok, err)
-	}
-}
-
-// openDatabase opens a temporary data directory with the migrations built into
-// the binary applied. It closes when the test ends.

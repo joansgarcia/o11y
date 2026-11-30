@@ -46,6 +46,17 @@ A comment must tell the reader something the code does not. A comment that repea
 - **Comment the why, not the what:** Keep a comment only when it records what the code cannot show: a reason (why a plain ping is not enough), a constraint or hazard (must be idempotent, call only after the server stops), a non-obvious contract (unit, what zero or nil means, what an unnamed `bool` result means), or a link to a decision (an ADR, a spec, an external config).
 - **When in doubt, delete:** If removing the comment would not leave a reader confused or likely to break something, remove it.
 
+## Testing
+
+Every test must be able to fail for a plausible real bug a user or caller would see; if you can't name the bug, don't write it.
+
+- **Behavior through public interfaces:** Test from an external package (`package core_test`) through the binary, the HTTP server, the ingest endpoint or an exported function. Check the result through the same interface, not through SQL.
+- **Real dependencies:** Run against a real, migrated SQLite under `t.TempDir()`. Simulate failures with the real mechanism (a held write transaction, `max_page_count`, a closed pool), never with a mock of your own code.
+- **Fakes only at a boundary:** Time (pass `now`), the `Process` function of the queue, log writers and `fs.FS`.
+- **No tautologies, details or duplicates:** Don't restate a default, a constant or a configuration; don't assert on pool sizes, caches or call counts; don't repeat a rule another test proves at the same seam.
+
+For the commands, the seams and their helpers, worked examples, red flags and TDD, read [`docs/TESTING_STANDARD.md`](./docs/TESTING_STANDARD.md).
+
 ## Agents
 
 ### How to approach decisions and uncertainties

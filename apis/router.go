@@ -35,11 +35,13 @@ type notFoundWriter struct {
 // NewRouter serves the HTTP API under /api/ and the web UI in ui everywhere
 // else. ping reports whether the instance is healthy; once stopping is set,
 // every request gets 503 shutting_down. Requests from proxies resolve their
-// client through the forwarding headers. events serves the ingest endpoint.
-func NewRouter(logger *slog.Logger, proxies []netip.Prefix, ping func(context.Context) error, stopping *atomic.Bool, events http.Handler, ui fs.FS) http.Handler {
+// client through the forwarding headers. events serves the ingest endpoint,
+// and app the API of the UI.
+func NewRouter(logger *slog.Logger, proxies []netip.Prefix, ping func(context.Context) error, stopping *atomic.Bool, events http.Handler, app *API, ui fs.FS) http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/health", serveHealth(logger, ping))
 	api.Handle(core.Path, events)
+	app.register(api)
 
 	routes := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {

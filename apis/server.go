@@ -21,7 +21,8 @@ import (
 const readHeaderTimeout = 10 * time.Second
 
 type Config struct {
-	Addr string
+	Addr    string
+	Version string
 	// DataDir is the data directory. It is created if it does not exist.
 	DataDir         string
 	ShutdownTimeout time.Duration
@@ -57,6 +58,7 @@ type Server struct {
 	queue    *core.Queue
 	changes  *subscriptions.Broker[core.Change]
 	projects *core.Projects
+	admins   *core.Admins
 	ingest   *core.IngestHandler
 	server   *http.Server
 	listener net.Listener
@@ -118,6 +120,7 @@ func (s *Server) Start() error {
 	s.queue = q
 	s.changes = changes
 	s.projects = core.NewProjects(st.Data)
+	s.admins = core.NewAdmins(st.Data)
 	s.listener = listener
 	s.ingest = core.NewIngestHandler(core.IngestConfig{
 		Projects:   s.projects,
@@ -131,10 +134,13 @@ func (s *Server) Start() error {
 		uiFS = ui.FS
 	}
 	s.server = &http.Server{
-		Handler:           NewRouter(s.logger, s.config.TrustedProxies, s.ping, &s.stopping, s.ingest, uiFS),
+		Handler:           NewRouter(s.logger, s.config.TrustedProxies, s.ping, &s.stopping, s.ingest, NewAPI(s.logger, s.config.TrustedProxies, s.config.Version, s.database.Data, s.admins), uiFS),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	s.logger.Info("http server listening", "addr", s.Addr())
+	if err := s.openBootstrap(); err != nil {
+		return errors.Join(err, listener.Close(), q.Close(context.Background()), st.Close())
+	}
 
 	go func() {
 		if err := s.server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
@@ -210,6 +216,19 @@ func (s *Server) Run(ctx context.Context) error {
 	defer cancel()
 
 	return errors.Join(serveErr, s.Shutdown(shutdownCtx))
+}
+
+// openBootstrap logs the installation URL while no Admin exists. Its query
+// is the token, which the request logs never record. It logs at Warn, so
+// the default and a quieter --log-level both show it.
+func (s *Server) openBootstrap() error {
+	token, open, err := s.admins.OpenBootstrap(context.Background())
+	if err != nil || !open {
+		return err
+	}
+	s.logger.Warn("no Admin yet: open the installation URL to create the first one",
+		"url", "http://"+s.Addr()+"/bootstrap?token="+token)
+	return nil
 }
 
 func (s *Server) ping(ctx context.Context) error {

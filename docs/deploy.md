@@ -43,6 +43,8 @@ curl -fsS http://127.0.0.1:8090/api/health
 docker compose logs -f trace
 ```
 
+While no Admin exists, every start logs an installation URL, `http://<address>/bootstrap?token=<token>`. Open it, with the host you reach Trace on in place of the listen address (`0.0.0.0:8090` in the container), to create the first Admin. The token changes on every start and stops working once that Admin exists.
+
 The image already passes `serve --http=0.0.0.0:8090 --dir=/data`. To change a setting, set its `TRACE_*` variable under `environment`.
 
 A new named volume takes the right owner from the image. To use a host directory instead, give it to uid 65532 first: `sudo chown 65532:65532 /srv/trace`.

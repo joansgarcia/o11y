@@ -172,22 +172,6 @@ func TestShutdownCheckpointsTheWALAndReleasesTheDataDirectory(t *testing.T) {
 	}
 }
 
-// holdOpen opens a connection to the SQLite file at path, reads from it, and
-// keeps it open until the test ends.
-func holdOpen(t *testing.T, path string) {
-	t.Helper()
-
-	db, err := sql.Open("sqlite", path)
-	if err != nil {
-		t.Fatalf("open %s: %v", path, err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	var tables int
-	if err := db.QueryRow("SELECT count(*) FROM sqlite_master").Scan(&tables); err != nil {
-		t.Fatalf("read %s: %v", path, err)
-	}
-}
-
 func TestShutdownGivesUpAfterTimeoutWhenProcessIgnoresItsContext(t *testing.T) {
 	dir := t.TempDir()
 	queued, err := StartApp(t, dir, withEventsTable(t), WithoutProcess())
@@ -233,6 +217,22 @@ func TestShutdownGivesUpAfterTimeoutWhenProcessIgnoresItsContext(t *testing.T) {
 		}
 	case <-time.After(timeout):
 		t.Fatal("run did not return after the shutdown timeout")
+	}
+}
+
+// holdOpen opens a connection to the SQLite file at path, reads from it, and
+// keeps it open until the test ends.
+func holdOpen(t *testing.T, path string) {
+	t.Helper()
+
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open %s: %v", path, err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	var tables int
+	if err := db.QueryRow("SELECT count(*) FROM sqlite_master").Scan(&tables); err != nil {
+		t.Fatalf("read %s: %v", path, err)
 	}
 }
 

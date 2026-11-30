@@ -7,20 +7,6 @@ import (
 	"testing"
 )
 
-// The frames of the grouping tests: f builds one from its function,
-// filename, line and whether it is an In-app frame.
-func f(function, filename string, lineno int, inApp bool) string {
-	return fmt.Sprintf(`{"function": %q, "filename": %q, "lineno": %d, "colno": 7, "in_app": %t}`, function, filename, lineno, inApp)
-}
-
-func noInApp(function, filename string, lineno int) string {
-	return fmt.Sprintf(`{"function": %q, "filename": %q, "lineno": %d}`, function, filename, lineno)
-}
-
-func exc(errType, message string, frames ...string) string {
-	return fmt.Sprintf(`{"type": %q, "message": %q, "frames": [%s]}`, errType, message, strings.Join(frames, ","))
-}
-
 func TestEquivalentEventsShareAnIssue(t *testing.T) {
 	dependency := f("dispatch", "https://cdn.example.com/node_modules/react/index.js", 10, false)
 	cases := []struct {
@@ -176,6 +162,20 @@ func TestStoredEventExplainsItsGroupKey(t *testing.T) {
 			t.Errorf("Event %s: grouping = %d %q, want 1 %q", id, got.GroupingVersion, got.GroupComponents, want[id])
 		}
 	}
+}
+
+// The frames of the grouping tests: f builds one from its function,
+// filename, line and whether it is an In-app frame.
+func f(function, filename string, lineno int, inApp bool) string {
+	return fmt.Sprintf(`{"function": %q, "filename": %q, "lineno": %d, "colno": 7, "in_app": %t}`, function, filename, lineno, inApp)
+}
+
+func noInApp(function, filename string, lineno int) string {
+	return fmt.Sprintf(`{"function": %q, "filename": %q, "lineno": %d}`, function, filename, lineno)
+}
+
+func exc(errType, message string, frames ...string) string {
+	return fmt.Sprintf(`{"type": %q, "message": %q, "frames": [%s]}`, errType, message, strings.Join(frames, ","))
 }
 
 // countIssues sends events to a new Project, one batch each, and returns

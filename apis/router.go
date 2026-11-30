@@ -23,11 +23,6 @@ type statusRecorder struct {
 	status int
 }
 
-func (s *statusRecorder) WriteHeader(status int) {
-	s.status = status
-	s.ResponseWriter.WriteHeader(status)
-}
-
 // notFoundWriter replaces a 404 response with the JSON not_found error and
 // passes any other response through.
 type notFoundWriter struct {
@@ -35,22 +30,6 @@ type notFoundWriter struct {
 	// replaced is set once the JSON error is written, so the plain-text
 	// body that follows is dropped.
 	replaced bool
-}
-
-func (n *notFoundWriter) WriteHeader(status int) {
-	if status != http.StatusNotFound {
-		n.ResponseWriter.WriteHeader(status)
-		return
-	}
-	n.replaced = true
-	writeJSON(n.ResponseWriter, http.StatusNotFound, map[string]string{"error": "not_found"})
-}
-
-func (n *notFoundWriter) Write(p []byte) (int, error) {
-	if n.replaced {
-		return len(p), nil
-	}
-	return n.ResponseWriter.Write(p)
 }
 
 // NewRouter serves the HTTP API under /api/ and the web UI in ui everywhere
@@ -71,6 +50,27 @@ func NewRouter(logger *slog.Logger, proxies []netip.Prefix, ping func(context.Co
 	})
 
 	return logRequests(logger, proxies, rejectWhileStopping(stopping, routes))
+}
+
+func (s *statusRecorder) WriteHeader(status int) {
+	s.status = status
+	s.ResponseWriter.WriteHeader(status)
+}
+
+func (n *notFoundWriter) WriteHeader(status int) {
+	if status != http.StatusNotFound {
+		n.ResponseWriter.WriteHeader(status)
+		return
+	}
+	n.replaced = true
+	writeJSON(n.ResponseWriter, http.StatusNotFound, map[string]string{"error": "not_found"})
+}
+
+func (n *notFoundWriter) Write(p []byte) (int, error) {
+	if n.replaced {
+		return len(p), nil
+	}
+	return n.ResponseWriter.Write(p)
 }
 
 func serveAPI(api *http.ServeMux, w http.ResponseWriter, r *http.Request) {

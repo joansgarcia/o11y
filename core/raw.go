@@ -19,35 +19,23 @@ import (
 // in Length counts characters (Unicode code points), and any other counts
 // items.
 const (
-	// MaxEvents is the largest number of Events in a batch.
 	MaxEvents = 100
-	// maxEventSize is the largest Event, in bytes as sent.
-	maxEventSize = 128 << 10
-	// maxExceptions is the largest number of exceptions of an Event.
-	maxExceptions = 5
-	// maxFrames is the largest number of frames of an exception.
-	maxFrames = 100
-	// maxExceptionMessageLength is the longest message of an exception.
+	// maxEventSize counts the bytes of an Event as sent.
+	maxEventSize              = 128 << 10
+	maxExceptions             = 5
+	maxFrames                 = 100
 	maxExceptionMessageLength = 8192
-	// maxTags is the largest number of tags of an Event.
-	maxTags = 50
-	// maxTagValueLength is the longest value of a tag.
-	maxTagValueLength = 200
-	// maxUserIDLength is the longest id of a User.
-	maxUserIDLength = 200
-	// maxExtraSize is the largest extra, in bytes of compact JSON.
-	maxExtraSize = 16 << 10
-	// maxBreadcrumbs is the largest number of Breadcrumbs of an Event.
-	maxBreadcrumbs = 100
-	// maxBreadcrumbMessageLength is the longest message of a Breadcrumb.
+	maxTags                   = 50
+	maxTagValueLength         = 200
+	maxUserIDLength           = 200
+	// maxExtraSize counts the bytes of extra as compact JSON.
+	maxExtraSize               = 16 << 10
+	maxBreadcrumbs             = 100
 	maxBreadcrumbMessageLength = 1024
-	// maxGroupKeyParts is the largest number of strings of a Custom Group Key.
-	maxGroupKeyParts = 10
-	// maxGroupKeyPartLength is the longest string of a Custom Group Key.
-	maxGroupKeyPartLength = 200
+	maxGroupKeyParts           = 10
+	maxGroupKeyPartLength      = 200
 )
 
-// DefaultEnvironment is the Environment of an Event that names none.
 const DefaultEnvironment = "production"
 
 // The messages of the errors of DecodeBatch, as the endpoint returns them
@@ -93,7 +81,6 @@ const (
 	LevelWarning Level = "warning"
 )
 
-// The Mechanisms that capture an Event.
 const (
 	MechanismOnError            Mechanism = "onerror"
 	MechanismUnhandledRejection Mechanism = "unhandledrejection"
@@ -101,7 +88,6 @@ const (
 	MechanismManual             Mechanism = "manual"
 )
 
-// knownLevels and knownMechanisms are the values an Event may hold.
 var (
 	knownLevels     = []Level{LevelFatal, LevelError, LevelWarning}
 	knownMechanisms = []Mechanism{MechanismOnError, MechanismUnhandledRejection, MechanismUncaughtException, MechanismManual}
@@ -118,7 +104,12 @@ var (
 // the same few types.
 var jsonNames sync.Map
 
-// RawEvent is a Raw RawEvent: one RawEvent as an SDK sends it, before it is stored.
+type Timestamp string
+
+type Level string
+
+type Mechanism string
+
 type RawEvent struct {
 	EventID   string    `json:"event_id"`
 	Timestamp Timestamp `json:"timestamp"`
@@ -146,78 +137,24 @@ type RawEvent struct {
 	GroupKey []string `json:"group_key,omitempty"`
 }
 
-// UnmarshalJSON decodes an Event, ignoring the keys that only match a field
-// when case is ignored. Every type of an Event has such a method, since
-// encoding/json alone would read "Level" as "level".
-//
-// The local type plain has the fields of Event but not its methods, so
-// decoding into it does not call UnmarshalJSON again.
-func (e *RawEvent) UnmarshalJSON(data []byte) error {
-	type plain RawEvent
-	return decodeCaseSensitive(data, (*plain)(e))
-}
-
-// Timestamp is an RFC 3339 date in UTC, with a fraction of at least
-// milliseconds, kept as the SDK sent it.
-type Timestamp string
-
-// Level is the severity of an Event.
-type Level string
-
-func (l *Level) UnmarshalJSON(data []byte) error {
-	return decodeNonEmpty(data, (*string)(l), msgInvalidLevel)
-}
-
-// Mechanism is how the SDK captured an Event.
-type Mechanism string
-
-func (m *Mechanism) UnmarshalJSON(data []byte) error {
-	return decodeNonEmpty(data, (*string)(m), msgInvalidMechanism)
-}
-
-// SDK names the SDK that sent an Event.
-type SDK struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
-}
-
-func (s *SDK) UnmarshalJSON(data []byte) error {
-	type plain SDK
-	return decodeCaseSensitive(data, (*plain)(s))
-}
-
-// Contexts describes where an Event happened. Each context maps names,
-// such as "name" and "version", to values.
 type Contexts struct {
 	Runtime map[string]string `json:"runtime,omitempty"`
 	OS      map[string]string `json:"os,omitempty"`
 	Browser map[string]string `json:"browser,omitempty"`
 }
 
-func (c *Contexts) UnmarshalJSON(data []byte) error {
-	type plain Contexts
-	return decodeCaseSensitive(data, (*plain)(c))
-}
-
-// Request is the HTTP request the host application was serving.
 type Request struct {
 	URL    string `json:"url,omitempty"`
 	Method string `json:"method,omitempty"`
 }
 
-func (r *Request) UnmarshalJSON(data []byte) error {
-	type plain Request
-	return decodeCaseSensitive(data, (*plain)(r))
+type SDK struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
 }
 
-// User is the User the host application was serving.
 type User struct {
 	ID string `json:"id"`
-}
-
-func (u *User) UnmarshalJSON(data []byte) error {
-	type plain User
-	return decodeCaseSensitive(data, (*plain)(u))
 }
 
 // Exception is one error of an Event, from the outermost to its cause.
@@ -227,11 +164,6 @@ type Exception struct {
 	Frames  []Frame `json:"frames"`
 	// RawStack is the stack trace as the runtime printed it.
 	RawStack string `json:"raw_stack,omitempty"`
-}
-
-func (e *Exception) UnmarshalJSON(data []byte) error {
-	type plain Exception
-	return decodeCaseSensitive(data, (*plain)(e))
 }
 
 // Frame is one stack frame of an Exception, as the SDK parsed it.
@@ -245,15 +177,6 @@ type Frame struct {
 	InApp *bool `json:"in_app,omitempty"`
 }
 
-func (f *Frame) UnmarshalJSON(data []byte) error {
-	type plain Frame
-	return decodeCaseSensitive(data, (*plain)(f))
-}
-
-func (f Frame) IsInApp() bool {
-	return f.InApp != nil && *f.InApp
-}
-
 // Breadcrumb is one record of what happened before an Event.
 type Breadcrumb struct {
 	Timestamp Timestamp `json:"timestamp"`
@@ -265,11 +188,6 @@ type Breadcrumb struct {
 	Data json.RawMessage `json:"data,omitempty"`
 }
 
-func (b *Breadcrumb) UnmarshalJSON(data []byte) error {
-	type plain Breadcrumb
-	return decodeCaseSensitive(data, (*plain)(b))
-}
-
 // BatchError is a batch that breaks the protocol. Details lists the invalid
 // Events, if the batch itself is well formed. TooLarge means those Events
 // break a size limit rather than a rule of their content.
@@ -279,10 +197,6 @@ type BatchError struct {
 	TooLarge bool
 }
 
-func (e *BatchError) Error() string {
-	return e.Message
-}
-
 // Detail is the reason one Event of a batch is invalid.
 type Detail struct {
 	// Index is the position of the Event in the batch, from 0.
@@ -290,7 +204,6 @@ type Detail struct {
 	Message string `json:"message"`
 }
 
-// batch is the body of a request.
 type batch struct {
 	Events []json.RawMessage `json:"events"`
 }
@@ -333,6 +246,68 @@ func DecodeBatch(body []byte) ([]RawEvent, error) {
 		return nil, &BatchError{Message: msgInvalidEvents, Details: details}
 	}
 	return events, nil
+}
+
+// UnmarshalJSON decodes an Event, ignoring the keys that only match a field
+// when case is ignored. Every type of an Event has such a method, since
+// encoding/json alone would read "Level" as "level".
+//
+// The local type plain has the fields of Event but not its methods, so
+// decoding into it does not call UnmarshalJSON again.
+func (e *RawEvent) UnmarshalJSON(data []byte) error {
+	type plain RawEvent
+	return decodeCaseSensitive(data, (*plain)(e))
+}
+
+func (l *Level) UnmarshalJSON(data []byte) error {
+	return decodeNonEmpty(data, (*string)(l), msgInvalidLevel)
+}
+
+func (m *Mechanism) UnmarshalJSON(data []byte) error {
+	return decodeNonEmpty(data, (*string)(m), msgInvalidMechanism)
+}
+
+func (s *SDK) UnmarshalJSON(data []byte) error {
+	type plain SDK
+	return decodeCaseSensitive(data, (*plain)(s))
+}
+
+func (c *Contexts) UnmarshalJSON(data []byte) error {
+	type plain Contexts
+	return decodeCaseSensitive(data, (*plain)(c))
+}
+
+func (r *Request) UnmarshalJSON(data []byte) error {
+	type plain Request
+	return decodeCaseSensitive(data, (*plain)(r))
+}
+
+func (u *User) UnmarshalJSON(data []byte) error {
+	type plain User
+	return decodeCaseSensitive(data, (*plain)(u))
+}
+
+func (e *Exception) UnmarshalJSON(data []byte) error {
+	type plain Exception
+	return decodeCaseSensitive(data, (*plain)(e))
+}
+
+func (f *Frame) UnmarshalJSON(data []byte) error {
+	type plain Frame
+	return decodeCaseSensitive(data, (*plain)(f))
+}
+
+func (f Frame) IsInApp() bool {
+	return f.InApp != nil && *f.InApp
+}
+
+func (b *Breadcrumb) UnmarshalJSON(data []byte) error {
+	type plain Breadcrumb
+	return decodeCaseSensitive(data, (*plain)(b))
+}
+
+func (e *BatchError) Error() string {
+	return e.Message
 }
 
 // decodeEvent decodes one Event of a batch, fills its defaults and checks it
@@ -402,7 +377,6 @@ func decodeEvent(raw json.RawMessage) (RawEvent, error) {
 	return event, nil
 }
 
-// checkException checks exceptions[i] of an Event.
 func checkException(i int, exception Exception) error {
 	switch {
 	case exception.Type == "":
@@ -477,7 +451,7 @@ func checkBreadcrumbs(breadcrumbs []Breadcrumb) error {
 	return nil
 }
 
-// checkGroupKey checks a Custom Group Key. Nil means the SDK sent none.
+// checkGroupKey accepts nil, which means the SDK sent no Custom Group Key.
 func checkGroupKey(key []string) error {
 	if key == nil {
 		return nil
@@ -533,7 +507,6 @@ func decodeCaseSensitive(data []byte, v any) error {
 	return json.Unmarshal(exact, v)
 }
 
-// listJSONNames returns the set of JSON names of the fields of the struct t.
 func listJSONNames(t reflect.Type) map[string]bool {
 	if names, ok := jsonNames.Load(t); ok {
 		return names.(map[string]bool)

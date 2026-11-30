@@ -9,10 +9,6 @@ import (
 
 var start = time.Date(2026, 11, 28, 10, 0, 0, 0, time.UTC)
 
-func fixed(burst float64) func(float64) float64 {
-	return func(float64) float64 { return burst }
-}
-
 func TestBucketStartsFull(t *testing.T) {
 	l := limiter.New(fixed(10))
 
@@ -68,4 +64,8 @@ func TestKeysHaveTheirOwnBucket(t *testing.T) {
 	if ok, _ := l.Take("b", 1, 10, start); !ok {
 		t.Error("one key drained another")
 	}
+}
+
+func fixed(burst float64) func(float64) float64 {
+	return func(float64) float64 { return burst }
 }

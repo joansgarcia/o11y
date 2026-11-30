@@ -16,10 +16,6 @@ type recorder struct {
 	got chan string
 }
 
-func newRecorder() *recorder {
-	return &recorder{got: make(chan string, 1024)}
-}
-
 func (r *recorder) Process(_ context.Context, event []byte) error {
 	r.got <- string(event)
 	return nil
@@ -268,6 +264,10 @@ func TestEnqueueFailsWhenTheDiskIsFull(t *testing.T) {
 	}
 }
 
+func newRecorder() *recorder {
+	return &recorder{got: make(chan string, 1024)}
+}
+
 func startQueue(t *testing.T, config core.QueueConfig) *core.Queue {
 	t.Helper()
 
@@ -280,7 +280,7 @@ func startQueue(t *testing.T, config core.QueueConfig) *core.Queue {
 	return q
 }
 
-// closeQueue closes q. Closing it again is harmless.
+// Closing q again is harmless.
 func closeQueue(t *testing.T, q *core.Queue) {
 	t.Helper()
 

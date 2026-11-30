@@ -22,7 +22,6 @@ import (
 )
 
 const (
-	// fixturesDir holds the fixtures of the protocol contract.
 	fixturesDir = "../docs/raw/v1/fixtures"
 )
 
@@ -55,6 +54,25 @@ type syncBuffer struct {
 	out bytes.Buffer
 }
 
+// request is one request to the endpoint. Empty fields take a default: POST,
+// application/json and no encoding.
+type request struct {
+	Method  string
+	Query   string
+	Headers map[string]string
+	Body    io.Reader
+}
+
+type option func(*setup)
+
+type setup struct {
+	process bool
+	// release, if not nil, holds the processing until it is closed.
+	release <-chan struct{}
+	config  core.IngestConfig
+	logs    io.Writer
+}
+
 func (b *syncBuffer) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -65,27 +83,6 @@ func (b *syncBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.out.String()
-}
-
-func (b *syncBuffer) find(t *testing.T, msg string) map[string]any {
-	t.Helper()
-
-	for _, line := range strings.Split(b.String(), "\n") {
-		var record map[string]any
-		if line != "" && json.Unmarshal([]byte(line), &record) == nil && record["msg"] == msg {
-			return record
-		}
-	}
-	return nil
-}
-
-// request is one request to the endpoint. Empty fields take a default: POST,
-// application/json and no encoding.
-type request struct {
-	Method  string
-	Query   string
-	Headers map[string]string
-	Body    io.Reader
 }
 
 func TestAcceptedEventIsProcessedIntoAnIssue(t *testing.T) {
@@ -248,18 +245,6 @@ func TestInvalidFixturesAreRejectedWithTheirCode(t *testing.T) {
 	}
 }
 
-// option changes how newEndpoint sets up the endpoint.
-type option func(*setup)
-
-// setup is what newEndpoint builds the endpoint from.
-type setup struct {
-	process bool
-	// release, if not nil, holds the processing until it is closed.
-	release <-chan struct{}
-	config  core.IngestConfig
-	logs    io.Writer
-}
-
 // withProcess makes the queue process Events into Issues; without it, they
 // stay queued.
 func withProcess() option {
@@ -412,8 +397,6 @@ func send(t *testing.T, e *endpoint, r request) (*http.Response, string) {
 	return res, string(got)
 }
 
-// minimalEvent returns an Event with only the required fields and one
-// exception.
 func minimalEvent(id string) string {
 	return fmt.Sprintf(`{
 		"event_id": %q,
@@ -462,4 +445,16 @@ func assertError(t *testing.T, res *http.Response, body string, status int, code
 	if err := json.Unmarshal([]byte(body), &got); err != nil || res.StatusCode != status || got.Error.Code != code {
 		t.Errorf("response = %d %s, want %d %s", res.StatusCode, body, status, code)
 	}
+}
+
+func (b *syncBuffer) find(t *testing.T, msg string) map[string]any {
+	t.Helper()
+
+	for _, line := range strings.Split(b.String(), "\n") {
+		var record map[string]any
+		if line != "" && json.Unmarshal([]byte(line), &record) == nil && record["msg"] == msg {
+			return record
+		}
+	}
+	return nil
 }

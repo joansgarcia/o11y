@@ -27,7 +27,6 @@ var errHeld = errors.New("held in the queue")
 // App is an app started for a test. It stops when the test ends.
 type App struct {
 	*apis.Server
-	// DataDir is the data directory of the app.
 	DataDir string
 	// URL is the base URL of the HTTP API, such as "http://127.0.0.1:54321".
 	URL    string
@@ -65,26 +64,6 @@ func (l *Logs) Wait(t testing.TB, msg string) map[string]any {
 	}
 	t.Fatalf("no %q log record", msg)
 	return nil
-}
-
-func (l *Logs) find(t testing.TB, msg string) (map[string]any, bool) {
-	t.Helper()
-
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	for _, line := range strings.Split(l.out.String(), "\n") {
-		if line == "" {
-			continue
-		}
-		var record map[string]any
-		if err := json.Unmarshal([]byte(line), &record); err != nil {
-			t.Fatalf("parse log line %q: %v", line, err)
-		}
-		if record["msg"] == msg {
-			return record, true
-		}
-	}
-	return nil, false
 }
 
 // NewApp starts an app on a free local port over a temporary data directory.
@@ -188,4 +167,24 @@ func WithTrustedProxies(t testing.TB, proxies ...string) Option {
 // the binary.
 func WithUI(ui fs.FS) Option {
 	return func(c *apis.Config) { c.UI = ui }
+}
+
+func (l *Logs) find(t testing.TB, msg string) (map[string]any, bool) {
+	t.Helper()
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, line := range strings.Split(l.out.String(), "\n") {
+		if line == "" {
+			continue
+		}
+		var record map[string]any
+		if err := json.Unmarshal([]byte(line), &record); err != nil {
+			t.Fatalf("parse log line %q: %v", line, err)
+		}
+		if record["msg"] == msg {
+			return record, true
+		}
+	}
+	return nil, false
 }

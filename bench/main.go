@@ -59,6 +59,30 @@ type logWatch struct {
 	sent  bool
 }
 
+// server is a running server process, the leader of its own process group so
+// that stopping it also stops any process the -server command forks.
+type server struct {
+	cmd *exec.Cmd
+	// exited is closed once the process has exited, with its error in err.
+	exited chan struct{}
+	err    error
+}
+
+// result is the outcome of one load run against the server.
+type result struct {
+	client  *http.Client
+	url     string
+	key     string
+	newBody func() []byte
+	elapsed time.Duration
+
+	mu        sync.Mutex
+	latencies []time.Duration
+	failed    int
+	// reasons counts the failed Events by the error or response they got.
+	reasons map[string]int
+}
+
 // Write never fails, so the server never blocks or breaks writing logs.
 func (l *logWatch) Write(p []byte) (int, error) {
 	if l.sent {
@@ -82,105 +106,6 @@ func (l *logWatch) Write(p []byte) (int, error) {
 		}
 		l.line = l.line[end+1:]
 	}
-}
-
-// server is a running server process, the leader of its own process group so
-// that stopping it also stops any process the -server command forks.
-type server struct {
-	cmd *exec.Cmd
-	// exited is closed once the process has exited, with its error in err.
-	exited chan struct{}
-	err    error
-}
-
-// stop asks the server to shut down and waits for it to exit, killing it
-// after shutdownTimeout. It returns nil if the server exited cleanly.
-func (s *server) stop() error {
-	select {
-	case <-s.exited:
-		return s.exitErr()
-	default:
-	}
-
-	pgid := s.cmd.Process.Pid
-	if err := syscall.Kill(-pgid, syscall.SIGTERM); err != nil {
-		return fmt.Errorf("stop server: %w", err)
-	}
-	select {
-	case <-s.exited:
-		// A wrapper that does not catch SIGTERM dies of it while the server
-		// shuts down; that is a clean stop too.
-		if status, ok := s.cmd.ProcessState.Sys().(syscall.WaitStatus); ok && status.Signaled() && status.Signal() == syscall.SIGTERM {
-			return nil
-		}
-		return s.exitErr()
-	case <-time.After(shutdownTimeout):
-		_ = syscall.Kill(-pgid, syscall.SIGKILL)
-		<-s.exited
-		return errors.New("timed out waiting for the server to shut down; killed it")
-	}
-}
-
-func (s *server) kill() {
-	_ = syscall.Kill(-s.cmd.Process.Pid, syscall.SIGKILL)
-	<-s.exited
-}
-
-func (s *server) exitErr() error {
-	if s.err != nil {
-		return fmt.Errorf("server exited: %w", s.err)
-	}
-	return nil
-}
-
-// result is the outcome of one load run against the server.
-type result struct {
-	client  *http.Client
-	url     string
-	key     string
-	newBody func() []byte
-	elapsed time.Duration
-
-	mu        sync.Mutex
-	latencies []time.Duration
-	failed    int
-	// reasons counts the failed Events by the error or response they got.
-	reasons map[string]int
-}
-
-// send posts the Event and records its latency from due, or its failure.
-func (r *result) send(due time.Time) {
-	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
-	defer cancel()
-
-	req, err := newRequest(ctx, r.url, r.key, r.newBody())
-	if err != nil {
-		r.fail(err.Error())
-		return
-	}
-	res, err := r.client.Do(req)
-	if err != nil {
-		r.fail(err.Error())
-		return
-	}
-	body, _ := io.ReadAll(res.Body)
-	_ = res.Body.Close()
-	latency := time.Since(due)
-	if res.StatusCode != http.StatusAccepted {
-		r.fail(fmt.Sprintf("%d %s", res.StatusCode, strings.TrimSpace(string(body))))
-		return
-	}
-
-	r.mu.Lock()
-	r.latencies = append(r.latencies, latency)
-	r.mu.Unlock()
-}
-
-func (r *result) fail(reason string) {
-	r.mu.Lock()
-	r.failed++
-	r.reasons[reason]++
-	r.mu.Unlock()
 }
 
 func main() {
@@ -435,4 +360,79 @@ func printReport(w io.Writer, o options, target Target, s Summary, reasons map[s
 
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// stop asks the server to shut down and waits for it to exit, killing it
+// after shutdownTimeout. It returns nil if the server exited cleanly.
+func (s *server) stop() error {
+	select {
+	case <-s.exited:
+		return s.exitErr()
+	default:
+	}
+
+	pgid := s.cmd.Process.Pid
+	if err := syscall.Kill(-pgid, syscall.SIGTERM); err != nil {
+		return fmt.Errorf("stop server: %w", err)
+	}
+	select {
+	case <-s.exited:
+		// A wrapper that does not catch SIGTERM dies of it while the server
+		// shuts down; that is a clean stop too.
+		if status, ok := s.cmd.ProcessState.Sys().(syscall.WaitStatus); ok && status.Signaled() && status.Signal() == syscall.SIGTERM {
+			return nil
+		}
+		return s.exitErr()
+	case <-time.After(shutdownTimeout):
+		_ = syscall.Kill(-pgid, syscall.SIGKILL)
+		<-s.exited
+		return errors.New("timed out waiting for the server to shut down; killed it")
+	}
+}
+
+func (s *server) kill() {
+	_ = syscall.Kill(-s.cmd.Process.Pid, syscall.SIGKILL)
+	<-s.exited
+}
+
+func (s *server) exitErr() error {
+	if s.err != nil {
+		return fmt.Errorf("server exited: %w", s.err)
+	}
+	return nil
+}
+
+// send posts the Event and records its latency from due, or its failure.
+func (r *result) send(due time.Time) {
+	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+	defer cancel()
+
+	req, err := newRequest(ctx, r.url, r.key, r.newBody())
+	if err != nil {
+		r.fail(err.Error())
+		return
+	}
+	res, err := r.client.Do(req)
+	if err != nil {
+		r.fail(err.Error())
+		return
+	}
+	body, _ := io.ReadAll(res.Body)
+	_ = res.Body.Close()
+	latency := time.Since(due)
+	if res.StatusCode != http.StatusAccepted {
+		r.fail(fmt.Sprintf("%d %s", res.StatusCode, strings.TrimSpace(string(body))))
+		return
+	}
+
+	r.mu.Lock()
+	r.latencies = append(r.latencies, latency)
+	r.mu.Unlock()
+}
+
+func (r *result) fail(reason string) {
+	r.mu.Lock()
+	r.failed++
+	r.reasons[reason]++
+	r.mu.Unlock()
 }

@@ -21,7 +21,8 @@ var (
 )
 
 func TestApplyNewDataDir(t *testing.T) {
-	s := openDatabase(t, t.TempDir())
+	dir := t.TempDir()
+	s := openDatabase(t, dir)
 
 	migrate(t, s, &migrations.Schema{
 		Ingest: []migrations.Migration{ingestV1, ingestV2},
@@ -30,6 +31,7 @@ func TestApplyNewDataDir(t *testing.T) {
 
 	assertVersion(t, "ingest.db", s.Ingest.Read, 2)
 	assertVersion(t, "data.db", s.Data.Read, 3)
+	assertBackups(t, dir)
 }
 
 func TestApplyOldDataSchema(t *testing.T) {
@@ -76,17 +78,6 @@ func TestApplyIngestWithoutDataBackup(t *testing.T) {
 
 	assertVersion(t, "ingest.db", s.Ingest.Read, 2)
 	assertVersion(t, "data.db", s.Data.Read, 1)
-	assertBackups(t, dir)
-}
-
-func TestApplyBacksUpNothingForNewDataDir(t *testing.T) {
-	dir := t.TempDir()
-
-	migrate(t, openDatabase(t, dir), &migrations.Schema{
-		Ingest: []migrations.Migration{ingestV1},
-		Data:   []migrations.Migration{dataV1, dataV2},
-	})
-
 	assertBackups(t, dir)
 }
 

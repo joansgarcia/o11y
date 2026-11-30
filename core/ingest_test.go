@@ -447,8 +447,6 @@ func loadFixtures(t *testing.T, kind string) []fixture {
 	return fixtures
 }
 
-// openDatabase opens a temporary data directory with the migrations built into
-// the binary applied. It closes when the test ends.
 func eventID(n int) string {
 	return fmt.Sprintf("0190b7a4-7c1e-7000-8000-%012d", n)
 }

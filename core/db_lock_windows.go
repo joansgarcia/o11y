@@ -16,7 +16,7 @@ func tryLock(f *os.File) error {
 		0, 1, 0, new(windows.Overlapped),
 	)
 	if errors.Is(err, windows.ERROR_LOCK_VIOLATION) {
-		return errLocked
+		return ErrLocked
 	}
 	return err
 }

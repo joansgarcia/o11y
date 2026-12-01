@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 
 	"github.com/joansgarcia/trace/cmd"
@@ -12,8 +11,5 @@ import (
 var version = "dev"
 
 func main() {
-	if err := cmd.NewRoot(version).ExecuteContext(context.Background()); err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
-		os.Exit(1)
-	}
+	os.Exit(cmd.Execute(context.Background(), cmd.NewRoot(version)))
 }

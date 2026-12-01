@@ -123,6 +123,16 @@ docker compose pull
 docker compose up -d
 ```
 
+To migrate before starting the new image, or to check the schema versions without changing anything:
+
+```sh
+docker compose stop trace
+docker compose run --rm trace migrate apply --dir=/data
+docker compose run --rm trace migrate status --dir=/data --json
+```
+
+`trace migrate apply` writes the same pre-migrate snapshot as a start does. It takes the directory lock, so with Trace running it exits with code `3` and changes nothing. `trace migrate status` only reads, so it also works on a running instance (`docker compose exec trace /trace migrate status --dir=/data`).
+
 On SIGTERM, Trace stops accepting requests, commits what it has accepted, and leaves unprocessed Events in `ingest.db` for the next start, within `--shutdown-timeout`. Nothing accepted is lost across the restart.
 
 Trace refuses to start if a file's schema is newer than the image (`... schema version N is newer than this binary supports`), so an accidental downgrade cannot damage the data. To roll back an upgrade that migrated `data.db`:

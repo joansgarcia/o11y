@@ -20,6 +20,10 @@ const (
 	dirMode   = 0o750
 )
 
+// ErrPending reports a file older than the binary, which only the migrate
+// apply command may change.
+var ErrPending = errors.New("migrations pending: run 'trace migrate apply'")
+
 // Migration is one forward step of the schema of a file. Version n is
 // applied on top of version n-1; version 0 is an empty file.
 type Migration struct {
@@ -33,6 +37,14 @@ type Migration struct {
 type Schema struct {
 	Ingest []Migration
 	Data   []Migration
+}
+
+// Version is the schema version of a file: Current in the file, Expected
+// by the binary.
+type Version struct {
+	File     string `json:"file"`
+	Current  int    `json:"current"`
+	Expected int    `json:"expected"`
 }
 
 type plan struct {
@@ -63,17 +75,9 @@ func Load(fsys fs.FS) (*Schema, error) {
 // snapshots the file to backups/pre-migrate-<from>-<to>.db. It changes
 // nothing if a sequence is invalid or a file is newer than its sequence.
 func Apply(ctx context.Context, s *core.Database, schema *Schema) error {
-	plans := []plan{
-		{name: core.IngestFile, db: s.Ingest, migrations: schema.Ingest},
-		{name: core.DataFile, db: s.Data, migrations: schema.Data, backup: func(ctx context.Context, from, to int) error {
-			return backupData(ctx, s, from, to)
-		}},
-	}
-
-	for i := range plans {
-		if err := plans[i].check(ctx); err != nil {
-			return err
-		}
+	plans, err := checkPlans(ctx, s, schema)
+	if err != nil {
+		return err
 	}
 	for _, p := range plans {
 		if err := p.apply(ctx); err != nil {
@@ -81,6 +85,36 @@ func Apply(ctx context.Context, s *core.Database, schema *Schema) error {
 		}
 	}
 
+	return nil
+}
+
+// Status reports the schema version of ingest.db and data.db, failing if
+// a sequence is invalid or a file is newer than its sequence. It only reads.
+func Status(ctx context.Context, s *core.Database, schema *Schema) ([]Version, error) {
+	plans, err := checkPlans(ctx, s, schema)
+	if err != nil {
+		return nil, err
+	}
+	versions := make([]Version, 0, len(plans))
+	for _, p := range plans {
+		versions = append(versions, Version{File: p.name, Current: p.from, Expected: len(p.migrations)})
+	}
+	return versions, nil
+}
+
+// Check is the guard of the offline commands other than migrate apply: it fails
+// with ErrPending if a file has pending migrations, and like Status if a
+// file is newer than its sequence.
+func Check(ctx context.Context, s *core.Database, schema *Schema) error {
+	versions, err := Status(ctx, s, schema)
+	if err != nil {
+		return err
+	}
+	for _, v := range versions {
+		if v.Current < v.Expected {
+			return ErrPending
+		}
+	}
 	return nil
 }
 
@@ -93,7 +127,7 @@ func (p *plan) check(ctx context.Context) error {
 		}
 	}
 
-	from, err := readVersion(ctx, p.db.Write)
+	from, err := readVersion(ctx, p.db.Read)
 	if err != nil {
 		return fmt.Errorf("read %s schema version: %w", p.name, err)
 	}
@@ -133,6 +167,21 @@ func (p *plan) apply(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func checkPlans(ctx context.Context, s *core.Database, schema *Schema) ([]plan, error) {
+	plans := []plan{
+		{name: core.IngestFile, db: s.Ingest, migrations: schema.Ingest},
+		{name: core.DataFile, db: s.Data, migrations: schema.Data, backup: func(ctx context.Context, from, to int) error {
+			return backupData(ctx, s, from, to)
+		}},
+	}
+	for i := range plans {
+		if err := plans[i].check(ctx); err != nil {
+			return nil, err
+		}
+	}
+	return plans, nil
 }
 
 func readVersion(ctx context.Context, pool *sql.DB) (int, error) {

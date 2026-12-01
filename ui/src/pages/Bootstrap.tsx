@@ -25,7 +25,7 @@ export function Bootstrap() {
     <main class="auth">
       <LocaleSelect />
       <h1>{t('bootstrap.title')}</h1>
-      <Show when={token()} fallback={<p>{t('bootstrap.missingToken')}</p>}>
+      <Show when={token()} fallback={<p>{t('bootstrap.missing_token')}</p>}>
         <p>{t('bootstrap.intro')}</p>
         <Credentials submit={t('bootstrap.submit')} passwordAutocomplete="new-password" onSubmit={create} />
       </Show>

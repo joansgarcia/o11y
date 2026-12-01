@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/joansgarcia/trace/core"
@@ -25,6 +26,7 @@ const (
 	codeCSRFRejected          = "csrf_rejected"
 	codeInvalidRequest        = "invalid_request"
 	codeValidationFailed      = "validation_failed"
+	codeTooManyAttempts       = "too_many_attempts"
 	codeInternal              = "internal_error"
 )
 
@@ -96,6 +98,7 @@ func (a *API) authenticate(next http.HandlerFunc) http.Handler {
 // internal one.
 func (a *API) fail(w http.ResponseWriter, err error) {
 	var invalid *core.ValidationError
+	var limited *core.LimitError
 	switch {
 	case errors.As(err, &invalid):
 		details := make([]fieldDetail, len(invalid.Fields))
@@ -103,6 +106,9 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 			details[i] = fieldDetail(f)
 		}
 		writeError(w, http.StatusBadRequest, apiError{Code: codeValidationFailed, Message: "some fields are invalid", Details: details})
+	case errors.As(err, &limited):
+		w.Header().Set("Retry-After", strconv.Itoa(limited.RetryAfter()))
+		writeError(w, http.StatusTooManyRequests, apiError{Code: codeTooManyAttempts, Message: "too many sign-in attempts"})
 	case errors.Is(err, core.ErrInvalidCredentials):
 		writeError(w, http.StatusUnauthorized, apiError{Code: codeInvalidCredentials, Message: "the email or the password is wrong"})
 	case errors.Is(err, core.ErrInvalidBootstrapToken):
@@ -125,6 +131,11 @@ func rejectCrossSite(next http.Handler) http.Handler {
 		}
 		writeError(w, http.StatusForbidden, apiError{Code: codeCSRFRejected, Message: "cross-site requests are not allowed"})
 	})
+}
+
+// contextAdmin returns the Admin that authenticate put in the context of r.
+func contextAdmin(r *http.Request) core.Admin {
+	return r.Context().Value(adminKey{}).(core.Admin)
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {

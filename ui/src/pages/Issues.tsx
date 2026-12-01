@@ -34,6 +34,20 @@ export function Issues() {
     load()
   })
 
+  const signOut = async () => {
+    try {
+      await request('POST', '/api/logout')
+    }
+    catch (err) {
+      // A session that already ended is signed out too.
+      if (!(err instanceof APIError && err.status === 401)) {
+        setError(err as APIError)
+        return
+      }
+    }
+    navigate('/login', { replace: true })
+  }
+
   return (
     <>
       <header class="header">
@@ -48,6 +62,7 @@ export function Issues() {
           )}
         </Show>
         <LocaleSelect />
+        <button type="button" onClick={signOut}>{t('auth.sign_out')}</button>
       </header>
       <main>
         <h1>{t('issues.title')}</h1>

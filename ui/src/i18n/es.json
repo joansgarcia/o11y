@@ -11,14 +11,25 @@
   "auth": {
     "email": "Email",
     "password": "Contraseña",
-    "signIn": "Iniciar sesión",
-    "signInTitle": "Inicia sesión en Trace"
+    "sign_in": "Iniciar sesión",
+    "sign_in_title": "Inicia sesión en Trace",
+    "sign_out": "Cerrar sesión"
   },
   "bootstrap": {
     "title": "Crea el primer Admin",
     "intro": "Todavía no existe ningún Admin. Crea uno para iniciar sesión.",
     "submit": "Crear Admin",
-    "missingToken": "Abre la URL de instalación del log del servidor para crear el primer Admin."
+    "missing_token": "Abre la URL de instalación del log del servidor para crear el primer Admin."
+  },
+  "password": {
+    "link": "Cambiar contraseña",
+    "title": "Cambia tu contraseña",
+    "intro": "Al cambiarla se cierran todas tus sesiones.",
+    "current": "Contraseña actual",
+    "new": "Contraseña nueva",
+    "submit": "Cambiar contraseña",
+    "invalid_credentials": "El email o la contraseña actual no son correctos.",
+    "back": "Volver a iniciar sesión"
   },
   "issues": {
     "title": "Issues",
@@ -36,6 +47,7 @@
     "unauthenticated": "Inicia sesión para continuar.",
     "csrf_rejected": "La petición se bloqueó porque no venía de Trace.",
     "internal_error": "El servidor falló. Inténtalo de nuevo.",
+    "too_many_attempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
     "field": {
       "invalid": "Introduce un valor válido.",
       "too_short": "Demasiado corto."

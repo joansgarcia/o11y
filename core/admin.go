@@ -44,6 +44,13 @@ type Admin struct {
 	Email string
 }
 
+// LimitError is returned by Authenticate when the IP or the email ran out of
+// sign-in attempts.
+type LimitError struct {
+	// Wait is the time until the next attempt fits.
+	Wait time.Duration
+}
+
 type FieldError struct {
 	Field string
 	Code  string
@@ -57,7 +64,9 @@ type ValidationError struct {
 // Admins holds the Admins in data.db, their sessions, and the token that
 // creates the first Admin.
 type Admins struct {
-	data *DB
+	data    *DB
+	now     func() time.Time
+	signIns *windowLimiter
 
 	mu sync.Mutex
 	// bootstrapToken lives only in memory, so every start issues a new one.
@@ -65,11 +74,11 @@ type Admins struct {
 	bootstrapToken string
 }
 
-func NewAdmins(data *DB) *Admins {
+func NewAdmins(data *DB, now func() time.Time) *Admins {
 	// Hash the dummy password now, so the first sign-in with an unknown
 	// email takes no longer than the next ones.
 	dummyHash()
-	return &Admins{data: data}
+	return &Admins{data: data, now: now, signIns: newWindowLimiter(signInWindow)}
 }
 
 // OpenBootstrap issues the token that creates the first Admin, and returns
@@ -123,7 +132,7 @@ func (a *Admins) Bootstrap(ctx context.Context, token, email, password string) (
 		return Admin{}, ErrInvalidBootstrapToken
 	}
 	if _, err := tx.ExecContext(ctx, "INSERT INTO admins (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
-		admin.ID, admin.Email, hash, formatNow()); err != nil {
+		admin.ID, admin.Email, hash, a.formatNow()); err != nil {
 		return Admin{}, fmt.Errorf("insert admin: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
@@ -138,9 +147,15 @@ func (a *Admins) Bootstrap(ctx context.Context, token, email, password string) (
 
 // Authenticate returns the Admin with email and password, or
 // ErrInvalidCredentials. It takes as long for an unknown email as for a
-// wrong password.
-func (a *Admins) Authenticate(ctx context.Context, email, password string) (Admin, error) {
+// wrong password. Every attempt counts against the limits of ip and email,
+// and once either runs out it returns a *LimitError without checking the
+// password.
+func (a *Admins) Authenticate(ctx context.Context, ip, email, password string) (Admin, error) {
 	admin := Admin{Email: normalizeEmail(email)}
+	if err := a.takeSignIn(ip, admin.Email); err != nil {
+		return Admin{}, err
+	}
+
 	var hash string
 	err := a.data.Read.QueryRowContext(ctx, "SELECT id, password_hash FROM admins WHERE email = ?", admin.Email).Scan(&admin.ID, &hash)
 	if err != nil {
@@ -160,12 +175,66 @@ func (a *Admins) Authenticate(ctx context.Context, email, password string) (Admi
 	return admin, nil
 }
 
+// ChangePassword replaces the password of the Admin with email, given its
+// current one, and ends every session of that Admin. It needs no session, as
+// the login does not: a wrong email or current password returns
+// ErrInvalidCredentials and counts against the sign-in limits of ip and
+// email, as Authenticate does. An invalid next password returns a
+// *ValidationError before any attempt counts.
+func (a *Admins) ChangePassword(ctx context.Context, ip, email, current, next string) error {
+	if utf8.RuneCountInString(next) < minPasswordLength {
+		return &ValidationError{Fields: []FieldError{{Field: "password", Code: CodeTooShort}}}
+	}
+	admin, err := a.Authenticate(ctx, ip, email, current)
+	if err != nil {
+		return err
+	}
+
+	newHash, err := hashPassword(next)
+	if err != nil {
+		return err
+	}
+	tx, err := a.data.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin password change: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ? WHERE id = ?", newHash, admin.ID); err != nil {
+		return fmt.Errorf("update password: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM admin_sessions WHERE admin_id = ?", admin.ID); err != nil {
+		return fmt.Errorf("delete sessions: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit password change: %w", err)
+	}
+	return nil
+}
+
+func (e *LimitError) Error() string {
+	return fmt.Sprintf("too many sign-in attempts, retry in %s", e.Wait)
+}
+
+// RetryAfter is Wait in whole seconds, rounded up and at least 1.
+func (e *LimitError) RetryAfter() int {
+	return roundUpSeconds(e.Wait)
+}
+
 func (e *ValidationError) Error() string {
 	fields := make([]string, len(e.Fields))
 	for i, f := range e.Fields {
 		fields[i] = f.Field + ": " + f.Code
 	}
 	return "invalid " + strings.Join(fields, ", ")
+}
+
+// takeSignIn counts an attempt against the limits of ip and email.
+func (a *Admins) takeSignIn(ip, email string) error {
+	limits := map[string]int{"ip:" + ip: signInPerIP, "email:" + email: signInPerEmail}
+	if ok, wait := a.signIns.take(limits, a.now()); !ok {
+		return &LimitError{Wait: wait}
+	}
+	return nil
 }
 
 func (a *Admins) exist(ctx context.Context) (bool, error) {
@@ -209,6 +278,10 @@ func isEmail(email string) bool {
 	return err == nil && addr.Address == email
 }
 
-func formatNow() string {
-	return time.Now().UTC().Format(timeLayout)
+func (a *Admins) formatNow() string {
+	return formatTime(a.now())
+}
+
+func formatTime(t time.Time) string {
+	return t.UTC().Format(timeLayout)
 }

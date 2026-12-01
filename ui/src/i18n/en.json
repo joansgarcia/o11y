@@ -11,14 +11,25 @@
   "auth": {
     "email": "Email",
     "password": "Password",
-    "signIn": "Sign in",
-    "signInTitle": "Sign in to Trace"
+    "sign_in": "Sign in",
+    "sign_in_title": "Sign in to Trace",
+    "sign_out": "Sign out"
   },
   "bootstrap": {
     "title": "Create the first Admin",
     "intro": "No Admin exists yet. Create one to sign in.",
     "submit": "Create Admin",
-    "missingToken": "Open the installation URL from the server log to create the first Admin."
+    "missing_token": "Open the installation URL from the server log to create the first Admin."
+  },
+  "password": {
+    "link": "Change password",
+    "title": "Change your password",
+    "intro": "Changing it signs you out everywhere.",
+    "current": "Current password",
+    "new": "New password",
+    "submit": "Change password",
+    "invalid_credentials": "The email or the current password is wrong.",
+    "back": "Back to sign in"
   },
   "issues": {
     "title": "Issues",
@@ -36,6 +47,7 @@
     "unauthenticated": "Sign in to continue.",
     "csrf_rejected": "The request was blocked because it did not come from Trace.",
     "internal_error": "The server failed. Try again.",
+    "too_many_attempts": "Too many attempts. Wait a few minutes and try again.",
     "field": {
       "invalid": "Enter a valid value.",
       "too_short": "Too short."

@@ -49,6 +49,9 @@ type Config struct {
 	UI fs.FS
 	// Logger receives the server logs. Nil discards them.
 	Logger *slog.Logger
+	// Now is the clock of the sessions and of the sign-in limiter. Nil uses
+	// time.Now.
+	Now func() time.Time
 }
 
 type Server struct {
@@ -120,7 +123,11 @@ func (s *Server) Start() error {
 	s.queue = q
 	s.changes = changes
 	s.projects = core.NewProjects(st.Data)
-	s.admins = core.NewAdmins(st.Data)
+	now := s.config.Now
+	if now == nil {
+		now = time.Now
+	}
+	s.admins = core.NewAdmins(st.Data, now)
 	s.listener = listener
 	s.ingest = core.NewIngestHandler(core.IngestConfig{
 		Projects:   s.projects,

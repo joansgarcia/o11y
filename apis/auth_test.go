@@ -1,9 +1,12 @@
 package apis_test
 
 import (
+	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestBootstrapTokenCreatesOnlyOneAdmin(t *testing.T) {
@@ -133,4 +136,182 @@ func TestAPIRequiresASession(t *testing.T) {
 			assertError(t, res, body, http.StatusUnauthorized, "unauthenticated")
 		})
 	}
+}
+
+func TestIdleSessionExpires(t *testing.T) {
+	clock := NewClock()
+	a := startAppWithAdmin(t, "ana@example.com", WithClock(clock))
+	cookie := signIn(t, a, "ana@example.com")
+
+	clock.Advance(7*24*time.Hour + time.Second)
+	res, body := a.send(t, http.MethodGet, "/api/session", nil, cookie)
+
+	assertError(t, res, body, http.StatusUnauthorized, "unauthenticated")
+}
+
+func TestUsingASessionExtendsItUpToThirtyDays(t *testing.T) {
+	clock := NewClock()
+	a := startAppWithAdmin(t, "ana@example.com", WithClock(clock))
+	cookie := signIn(t, a, "ana@example.com")
+
+	for day := 6; day <= 30; day += 6 {
+		clock.Advance(6 * 24 * time.Hour)
+		if res, body := a.send(t, http.MethodGet, "/api/session", nil, cookie); res.StatusCode != http.StatusOK {
+			t.Fatalf("session on day %d = %d %s, want 200", day, res.StatusCode, body)
+		}
+	}
+	clock.Advance(6 * 24 * time.Hour)
+	res, body := a.send(t, http.MethodGet, "/api/session", nil, cookie)
+
+	assertError(t, res, body, http.StatusUnauthorized, "unauthenticated")
+}
+
+func TestLogoutEndsTheSession(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	cookie := signIn(t, a, "ana@example.com")
+
+	res, body := a.send(t, http.MethodPost, "/api/logout", nil, withHeaders(cookie, sameOrigin))
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("logout = %d %s, want 204", res.StatusCode, body)
+	}
+	res, body = a.send(t, http.MethodGet, "/api/session", nil, cookie)
+
+	assertError(t, res, body, http.StatusUnauthorized, "unauthenticated")
+}
+
+func TestChangingThePasswordEndsEverySession(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	laptop := signIn(t, a, "ana@example.com")
+	phone := signIn(t, a, "ana@example.com")
+
+	res, body := changePassword(t, a, "ana@example.com", password)
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("change password = %d %s, want 204", res.StatusCode, body)
+	}
+
+	for name, cookie := range map[string]map[string]string{"the laptop": laptop, "the phone": phone} {
+		res, body := a.send(t, http.MethodGet, "/api/session", nil, cookie)
+		if res.StatusCode != http.StatusUnauthorized {
+			t.Errorf("%s = %d %s, want 401", name, res.StatusCode, body)
+		}
+	}
+	res, body = a.send(t, http.MethodPost, "/api/login", map[string]string{"email": "ana@example.com", "password": "a brand new password"}, sameOrigin)
+	if res.StatusCode != http.StatusNoContent {
+		t.Errorf("login with the new password = %d %s, want 204", res.StatusCode, body)
+	}
+}
+
+func TestChangingThePasswordRequiresTheCredentials(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+
+	wrongPassword, wrongPasswordBody := changePassword(t, a, "ana@example.com", "wrong password")
+	unknownEmail, unknownEmailBody := changePassword(t, a, "eve@example.com", password)
+
+	assertError(t, wrongPassword, wrongPasswordBody, http.StatusUnauthorized, "invalid_credentials")
+	if unknownEmail.StatusCode != wrongPassword.StatusCode || unknownEmailBody != wrongPasswordBody {
+		t.Errorf("unknown email = %d %s, want the response of a wrong password: %d %s",
+			unknownEmail.StatusCode, unknownEmailBody, wrongPassword.StatusCode, wrongPasswordBody)
+	}
+}
+
+func TestChangingThePasswordRejectsAShortOne(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+
+	res, body := a.send(t, http.MethodPost, "/api/password", map[string]string{
+		"email": "ana@example.com", "current_password": password, "password": "short",
+	}, sameOrigin)
+
+	want := `{"error":{"code":"validation_failed","message":"some fields are invalid","details":[{"field":"password","code":"too_short"}]}}`
+	if res.StatusCode != http.StatusBadRequest || strings.TrimSpace(body) != want {
+		t.Errorf("response = %d %s, want %d %s", res.StatusCode, body, http.StatusBadRequest, want)
+	}
+}
+
+// The attempts spread over most of the 15 minutes, so a limit that refills
+// within them lets one more through.
+func TestLoginLimits(t *testing.T) {
+	cases := []struct {
+		name     string
+		attempts int
+		attempt  func(i int) (ip, email string)
+	}{
+		{
+			name:     "an email gets 5 attempts from any IP",
+			attempts: 5,
+			attempt:  func(i int) (string, string) { return fmt.Sprintf("203.0.113.%d", i+1), "ana@example.com" },
+		},
+		{
+			name:     "an IP gets 10 attempts on any email",
+			attempts: 10,
+			attempt:  func(i int) (string, string) { return "203.0.113.1", fmt.Sprintf("eve%d@example.com", i) },
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			clock := NewClock()
+			a := startAppWithAdmin(t, "ana@example.com", WithClock(clock), WithTrustedProxies(t, "127.0.0.0/8"))
+			login := func(i int) (*http.Response, string) {
+				ip, email := c.attempt(i)
+				return a.send(t, http.MethodPost, "/api/login", map[string]string{"email": email, "password": "wrong password"},
+					withHeaders(sameOrigin, map[string]string{"X-Forwarded-For": ip}))
+			}
+			for i := range c.attempts {
+				if res, body := login(i); res.StatusCode != http.StatusUnauthorized {
+					t.Fatalf("attempt %d = %d %s, want 401", i+1, res.StatusCode, body)
+				}
+				clock.Advance(14 * time.Minute / time.Duration(c.attempts))
+			}
+
+			res, body := login(c.attempts)
+			assertError(t, res, body, http.StatusTooManyRequests, "too_many_attempts")
+			retry, err := strconv.Atoi(res.Header.Get("Retry-After"))
+			if err != nil || retry <= 0 {
+				t.Fatalf("Retry-After = %q, want a positive number of seconds", res.Header.Get("Retry-After"))
+			}
+
+			clock.Advance(time.Duration(retry) * time.Second)
+			res, body = login(c.attempts)
+			assertError(t, res, body, http.StatusUnauthorized, "invalid_credentials")
+		})
+	}
+}
+
+func TestChangingThePasswordIsLimited(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	// The sign-in is the first of the 5 attempts of the email.
+	signIn(t, a, "ana@example.com")
+	for i := range 4 {
+		if res, body := changePassword(t, a, "ana@example.com", "wrong password"); res.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("attempt %d = %d %s, want 401", i+1, res.StatusCode, body)
+		}
+	}
+
+	res, body := changePassword(t, a, "ana@example.com", "wrong password")
+
+	assertError(t, res, body, http.StatusTooManyRequests, "too_many_attempts")
+}
+
+func TestLogoutWithAnEndedSessionClearsTheCookie(t *testing.T) {
+	clock := NewClock()
+	a := startAppWithAdmin(t, "ana@example.com", WithClock(clock))
+	cookie := signIn(t, a, "ana@example.com")
+	clock.Advance(31 * 24 * time.Hour)
+
+	res, body := a.send(t, http.MethodPost, "/api/logout", nil, withHeaders(cookie, sameOrigin))
+
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("logout = %d %s, want 204", res.StatusCode, body)
+	}
+	if cleared := res.Cookies(); len(cleared) != 1 || cleared[0].Name != "trace_session" || cleared[0].MaxAge >= 0 {
+		t.Errorf("Set-Cookie = %v, want trace_session deleted", res.Header.Values("Set-Cookie"))
+	}
+}
+
+// changePassword changes the password of email to "a brand new password",
+// given current, without a session.
+func changePassword(t *testing.T, a *App, email, current string) (*http.Response, string) {
+	t.Helper()
+	return a.send(t, http.MethodPost, "/api/password", map[string]string{
+		"email": email, "current_password": current, "password": "a brand new password",
+	}, sameOrigin)
 }

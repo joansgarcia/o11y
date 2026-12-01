@@ -38,6 +38,12 @@ type App struct {
 
 type Option func(*apis.Config)
 
+// Clock is the time of the app, which moves only when a test advances it.
+type Clock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
 type Logs struct {
 	mu  sync.Mutex
 	out bytes.Buffer
@@ -61,6 +67,22 @@ func (l *Logs) Wait(t testing.TB, msg string) map[string]any {
 	}
 	t.Fatalf("no %q log record", msg)
 	return nil
+}
+
+func NewClock() *Clock {
+	return &Clock{now: time.Date(2026, time.January, 1, 9, 0, 0, 0, time.UTC)}
+}
+
+func (c *Clock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *Clock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
 }
 
 func NewApp(t testing.TB) *App {
@@ -153,6 +175,10 @@ func WithTrustedProxies(t testing.TB, proxies ...string) Option {
 		prefixes = append(prefixes, prefix)
 	}
 	return func(c *apis.Config) { c.TrustedProxies = prefixes }
+}
+
+func WithClock(clock *Clock) Option {
+	return func(c *apis.Config) { c.Now = clock.Now }
 }
 
 func WithUI(ui fs.FS) Option {

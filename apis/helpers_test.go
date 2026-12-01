@@ -3,6 +3,7 @@ package apis_test
 import (
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -149,4 +150,12 @@ func signIn(t *testing.T, a *App, email string) map[string]string {
 	}
 	cookie := sessionCookie(t, res)
 	return map[string]string{"Cookie": cookie.Name + "=" + cookie.Value}
+}
+
+func withHeaders(sets ...map[string]string) map[string]string {
+	headers := map[string]string{}
+	for _, set := range sets {
+		maps.Copy(headers, set)
+	}
+	return headers
 }

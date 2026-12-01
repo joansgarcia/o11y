@@ -15,8 +15,9 @@ export function Login() {
   return (
     <main class="auth">
       <LocaleSelect />
-      <h1>{t('auth.signInTitle')}</h1>
-      <Credentials submit={t('auth.signIn')} passwordAutocomplete="current-password" onSubmit={signIn} />
+      <h1>{t('auth.sign_in_title')}</h1>
+      <Credentials submit={t('auth.sign_in')} passwordAutocomplete="current-password" onSubmit={signIn} />
+      <a href="/password">{t('password.link')}</a>
     </main>
   )
 }

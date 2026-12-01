@@ -1,19 +1,34 @@
 package cmd
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/joansgarcia/trace/core"
 	"github.com/joansgarcia/trace/ui"
 )
 
 // binary is the product name, used for the binary and the env prefix. It is
 // the only place the name appears, so renaming the product is one edit.
 const binary = "trace"
+
+const defaultDir = "./trace_data"
+
+// The exit codes of the process besides 0.
+const (
+	exitError = 1
+	// exitLocked means another process, such as a running server, holds
+	// the data directory.
+	exitLocked = 3
+)
 
 // EnvPrefix starts the name of the env variable behind every flag.
 var EnvPrefix = strings.ToUpper(binary) + "_"
@@ -41,15 +56,23 @@ func NewRoot(version string) *cobra.Command {
 		},
 	}
 
-	root.AddCommand(newServe(version))
-
-	for _, cmd := range root.Commands() {
-		cmd.Flags().VisitAll(func(f *pflag.Flag) {
-			f.Usage += fmt.Sprintf(" [$%s]", formatEnvName(f))
-		})
-	}
+	root.AddCommand(newServe(version), newMigrate())
+	describeEnv(root)
 
 	return root
+}
+
+// Execute runs root, reports an error on its stderr, and returns the exit
+// code of the process.
+func Execute(ctx context.Context, root *cobra.Command) int {
+	if err := root.ExecuteContext(ctx); err != nil {
+		_, _ = fmt.Fprintln(root.ErrOrStderr(), "error:", err)
+		if errors.Is(err, core.ErrLocked) {
+			return exitLocked
+		}
+		return exitError
+	}
+	return 0
 }
 
 func formatVersion(version string) string {
@@ -57,6 +80,29 @@ func formatVersion(version string) string {
 		return version + " (with the web UI embedded)"
 	}
 	return version + " (without the web UI)"
+}
+
+func addDirFlag(flags *pflag.FlagSet, dir *string) {
+	flags.StringVar(dir, "dir", defaultDir, "data directory")
+}
+
+func addJSONFlag(flags *pflag.FlagSet, asJSON *bool) {
+	flags.BoolVar(asJSON, "json", false, "print the output as JSON")
+}
+
+func printJSON(w io.Writer, v any) error {
+	encoder := json.NewEncoder(w)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(v)
+}
+
+func describeEnv(parent *cobra.Command) {
+	for _, cmd := range parent.Commands() {
+		cmd.Flags().VisitAll(func(f *pflag.Flag) {
+			f.Usage += fmt.Sprintf(" [$%s]", formatEnvName(f))
+		})
+		describeEnv(cmd)
+	}
 }
 
 func applyEnv(flags *pflag.FlagSet) error {

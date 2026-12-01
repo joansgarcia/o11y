@@ -2,6 +2,7 @@ package migrations_test
 
 import (
 	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -116,6 +117,36 @@ func TestApplyRejectsNewerSchemaWithoutChanges(t *testing.T) {
 	}
 
 	assertVersion(t, "ingest.db", s.Ingest.Read, 1)
+}
+
+func TestCheckRejectsPendingMigrations(t *testing.T) {
+	dir := t.TempDir()
+	migrateDir(t, dir, &migrations.Schema{
+		Ingest: []migrations.Migration{ingestV1, ingestV2},
+		Data:   []migrations.Migration{dataV1},
+	})
+
+	err := migrations.Check(t.Context(), openDatabase(t, dir), &migrations.Schema{
+		Ingest: []migrations.Migration{ingestV1, ingestV2},
+		Data:   []migrations.Migration{dataV1, dataV2},
+	})
+
+	if !errors.Is(err, migrations.ErrPending) {
+		t.Errorf("error = %v, want migrations pending", err)
+	}
+}
+
+func TestCheckAcceptsMigratedFiles(t *testing.T) {
+	dir := t.TempDir()
+	schema := &migrations.Schema{
+		Ingest: []migrations.Migration{ingestV1},
+		Data:   []migrations.Migration{dataV1, dataV2},
+	}
+	migrateDir(t, dir, schema)
+
+	if err := migrations.Check(t.Context(), openDatabase(t, dir), schema); err != nil {
+		t.Errorf("error = %v, want nil", err)
+	}
 }
 
 func migrate(t *testing.T, s *core.Database, schema *migrations.Schema) {

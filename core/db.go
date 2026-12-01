@@ -6,8 +6,10 @@ import (
 	"database/sql/driver"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
@@ -44,7 +46,9 @@ var pragmas = []string{
 }
 
 var (
-	errLocked         = errors.New("locked")
+	// ErrLocked reports that another process, such as a running server,
+	// holds the data directory.
+	ErrLocked         = errors.New("in use by another process")
 	errCheckpointBusy = errors.New("WAL checkpoint blocked by another connection")
 )
 
@@ -58,12 +62,13 @@ type Database struct {
 }
 
 type DB struct {
-	Read  *sql.DB
+	Read *sql.DB
+	// Write is nil in a Database opened with OpenReadOnly.
 	Write *sql.DB
 }
 
 type connector struct {
-	path   string
+	name   string
 	driver *sqlite.Driver
 }
 
@@ -90,6 +95,26 @@ func Open(dir string) (*Database, error) {
 	return &Database{Ingest: ingest, Data: data, dir: dir, lock: lock}, nil
 }
 
+// OpenReadOnly opens the files of an existing dir for reading, without the
+// directory lock, so it works while a server holds dir.
+func OpenReadOnly(dir string) (*Database, error) {
+	if _, err := os.Stat(dir); err != nil {
+		return nil, fmt.Errorf("open data directory: %w", err)
+	}
+
+	ingest, err := openReadOnlyDB(filepath.Join(dir, IngestFile))
+	if err != nil {
+		return nil, err
+	}
+
+	data, err := openReadOnlyDB(filepath.Join(dir, DataFile))
+	if err != nil {
+		return nil, errors.Join(err, ingest.Close())
+	}
+
+	return &Database{Ingest: ingest, Data: data, dir: dir}, nil
+}
+
 func (s *Database) Dir() string {
 	return s.dir
 }
@@ -111,7 +136,11 @@ func (s *Database) Checkpoint(ctx context.Context) error {
 }
 
 func (s *Database) Close() error {
-	return errors.Join(s.Ingest.Close(), s.Data.Close(), s.lock.Close())
+	err := errors.Join(s.Ingest.Close(), s.Data.Close())
+	if s.lock != nil {
+		err = errors.Join(err, s.lock.Close())
+	}
+	return err
 }
 
 // Ping reports an error unless both pools of the file answer a query that
@@ -122,18 +151,21 @@ func (db *DB) Ping(ctx context.Context) error {
 }
 
 func (db *DB) Close() error {
+	if db.Write == nil {
+		return db.Read.Close()
+	}
 	return errors.Join(db.Read.Close(), db.Write.Close())
 }
 
 func (c connector) Connect(ctx context.Context) (driver.Conn, error) {
-	conn, err := c.driver.Open(c.path)
+	conn, err := c.driver.Open(c.name)
 	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", c.path, err)
+		return nil, fmt.Errorf("open %s: %w", c.name, err)
 	}
 
 	for _, pragma := range pragmas {
 		if _, err := conn.(driver.ExecerContext).ExecContext(ctx, "PRAGMA "+pragma, nil); err != nil {
-			return nil, errors.Join(fmt.Errorf("apply pragma %s on %s: %w", pragma, c.path, err), conn.Close())
+			return nil, errors.Join(fmt.Errorf("apply pragma %s on %s: %w", pragma, c.name, err), conn.Close())
 		}
 	}
 
@@ -168,8 +200,8 @@ func lockDir(dir string) (*os.File, error) {
 	}
 
 	if err := tryLock(lock); err != nil {
-		if errors.Is(err, errLocked) {
-			err = fmt.Errorf("data directory %s is in use by another process", dir)
+		if errors.Is(err, ErrLocked) {
+			err = fmt.Errorf("data directory %s is %w", dir, ErrLocked)
 		} else {
 			err = fmt.Errorf("lock %s: %w", path, err)
 		}
@@ -180,7 +212,7 @@ func lockDir(dir string) (*os.File, error) {
 }
 
 func openDB(path string) (*DB, error) {
-	c := connector{path: path, driver: &sqlite.Driver{}}
+	c := connector{name: path, driver: &sqlite.Driver{}}
 
 	write := sql.OpenDB(c)
 	write.SetMaxOpenConns(1)
@@ -197,4 +229,23 @@ func openDB(path string) (*DB, error) {
 	}
 
 	return db, nil
+}
+
+func openReadOnlyDB(path string) (*DB, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", path, err)
+	}
+	// A URI escapes ? and # in the path; mode=ro refuses a missing file
+	// instead of creating it.
+	uri := &url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(abs), "/"), RawQuery: "mode=ro"}
+	read := sql.OpenDB(connector{name: uri.String(), driver: &sqlite.Driver{}})
+	read.SetMaxOpenConns(readConns)
+	read.SetMaxIdleConns(readConns)
+
+	if err := read.Ping(); err != nil {
+		return nil, errors.Join(fmt.Errorf("open %s: %w", path, err), read.Close())
+	}
+
+	return &DB{Read: read}, nil
 }

@@ -1,4 +1,3 @@
-// IssueItem is an Issue as GET /api/issues lists it.
 export interface IssueItem {
   id: string
   project_id: string
@@ -17,17 +16,12 @@ export interface FieldError {
   code: string
 }
 
-// APIError is an error response of the API: its stable code, and the
-// fields that broke a rule.
 export class APIError extends Error {
   constructor(readonly status: number, readonly code: string, readonly details: FieldError[] = []) {
     super(code)
   }
 }
 
-// request calls the API of the server, same-origin, and returns its JSON
-// body, or undefined for a response without one. It throws an APIError,
-// with the code "network" when the server cannot be reached.
 export async function request<T = undefined>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
   try {

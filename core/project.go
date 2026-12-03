@@ -79,10 +79,12 @@ type Projects struct {
 
 	usedMu sync.Mutex
 	used   map[string]time.Time
+
+	purgeWake chan struct{}
 }
 
 func NewProjects(data *DB) *Projects {
-	return &Projects{data: data, used: map[string]time.Time{}}
+	return &Projects{data: data, used: map[string]time.Time{}, purgeWake: make(chan struct{}, 1)}
 }
 
 func (p *Projects) Create(ctx context.Context, name, slug string) (Project, IngestKey, error) {
@@ -120,7 +122,7 @@ func (p *Projects) Create(ctx context.Context, name, slug string) (Project, Inge
 }
 
 func (p *Projects) List(ctx context.Context) ([]Project, error) {
-	rows, err := p.data.Read.QueryContext(ctx, "SELECT "+projectColumns+" FROM projects ORDER BY name, slug")
+	rows, err := p.data.Read.QueryContext(ctx, "SELECT "+projectColumns+" FROM live_projects ORDER BY name, slug")
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
 	}
@@ -141,7 +143,7 @@ func (p *Projects) List(ctx context.Context) ([]Project, error) {
 }
 
 func (p *Projects) Get(ctx context.Context, projectID string) (Project, error) {
-	project, err := scanProject(p.data.Read.QueryRowContext(ctx, "SELECT "+projectColumns+" FROM projects WHERE id = ?", projectID))
+	project, err := scanProject(p.data.Read.QueryRowContext(ctx, "SELECT "+projectColumns+" FROM live_projects WHERE id = ?", projectID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Project{}, ErrProjectNotFound
 	}
@@ -173,7 +175,7 @@ func (p *Projects) Update(ctx context.Context, project Project) (Project, error)
 	if err := checkSlug(ctx, tx, project); err != nil {
 		return Project{}, err
 	}
-	result, err := tx.ExecContext(ctx, "UPDATE projects SET name = ?, slug = ?, redaction_terms = ?, rate_limit = ? WHERE id = ?",
+	result, err := tx.ExecContext(ctx, "UPDATE projects SET name = ?, slug = ?, redaction_terms = ?, rate_limit = ? WHERE id = ? AND deleted_at IS NULL",
 		project.Name, project.Slug, string(terms), limit, project.ID)
 	if err != nil {
 		return Project{}, fmt.Errorf("update project: %w", err)
@@ -189,18 +191,35 @@ func (p *Projects) Update(ctx context.Context, project Project) (Project, error)
 	return project, nil
 }
 
-// Delete removes the Project projectID with its Ingest Keys, Issues and
-// Events.
-func (p *Projects) Delete(ctx context.Context, projectID string) error {
-	result, err := p.data.Write.ExecContext(ctx, "DELETE FROM projects WHERE id = ?", projectID)
+// Delete removes the Project projectID from the API and revokes its Ingest
+// Keys at once. Its Events and Issues stay until the purge removes them.
+func (p *Projects) Delete(ctx context.Context, projectID string, now time.Time) error {
+	at := formatTime(now)
+	tx, err := p.data.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin delete project: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	result, err := tx.ExecContext(ctx, "UPDATE projects SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL", at, projectID)
 	if err != nil {
 		return fmt.Errorf("delete project: %w", err)
 	}
 	if err := requireRow(result, ErrProjectNotFound); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, "UPDATE ingest_keys SET revoked_at = ? WHERE project_id = ? AND revoked_at IS NULL", at, projectID); err != nil {
+		return fmt.Errorf("revoke ingest keys: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit delete project: %w", err)
+	}
 
 	p.Invalidate()
+	select {
+	case p.purgeWake <- struct{}{}:
+	default:
+	}
 	return nil
 }
 
@@ -333,7 +352,7 @@ func (p *Projects) load(ctx context.Context) (map[string]Project, error) {
 
 	rows, err := p.data.Read.QueryContext(ctx, `
 		SELECT k.key, p.id, p.name, p.slug, p.redaction_terms, coalesce(p.rate_limit, 0)
-		FROM ingest_keys k JOIN projects p ON p.id = k.project_id
+		FROM ingest_keys k JOIN live_projects p ON p.id = k.project_id
 		WHERE k.revoked_at IS NULL`)
 	if err != nil {
 		return nil, fmt.Errorf("load ingest keys: %w", err)
@@ -383,7 +402,7 @@ func validateProject(project Project) error {
 
 func checkSlug(ctx context.Context, tx *sql.Tx, project Project) error {
 	var taken bool
-	if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM projects WHERE slug = ? AND id != ?)", project.Slug, project.ID).Scan(&taken); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM live_projects WHERE slug = ? AND id != ?)", project.Slug, project.ID).Scan(&taken); err != nil {
 		return fmt.Errorf("check slug: %w", err)
 	}
 	if taken {
@@ -394,7 +413,7 @@ func checkSlug(ctx context.Context, tx *sql.Tx, project Project) error {
 
 func requireProject(ctx context.Context, q querier, projectID string) error {
 	var exists bool
-	if err := q.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM projects WHERE id = ?)", projectID).Scan(&exists); err != nil {
+	if err := q.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM live_projects WHERE id = ?)", projectID).Scan(&exists); err != nil {
 		return fmt.Errorf("find project: %w", err)
 	}
 	if !exists {

@@ -230,16 +230,10 @@ func createKey(t *testing.T, a *App, cookie map[string]string, projectID, label 
 func listKeys(t *testing.T, a *App, cookie map[string]string, projectID string) []keyItem {
 	t.Helper()
 
-	res, body := a.send(t, http.MethodGet, "/api/projects/"+projectID+"/keys", nil, cookie)
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("list keys = %d %s, want 200", res.StatusCode, body)
-	}
 	var got struct {
 		Keys []keyItem `json:"keys"`
 	}
-	if err := json.Unmarshal([]byte(body), &got); err != nil {
-		t.Fatalf("decode keys %s: %v", body, err)
-	}
+	getJSON(t, a, cookie, "/api/projects/"+projectID+"/keys", &got)
 	return got.Keys
 }
 

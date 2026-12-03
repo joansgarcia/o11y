@@ -157,6 +157,18 @@ func signInWith(t *testing.T, a *App, email, secret string) map[string]string {
 	return map[string]string{"Cookie": cookie.Name + "=" + cookie.Value}
 }
 
+func getJSON(t *testing.T, a *App, cookie map[string]string, path string, into any) {
+	t.Helper()
+
+	res, body := a.send(t, http.MethodGet, path, nil, cookie)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET %s = %d %s, want 200", path, res.StatusCode, body)
+	}
+	if err := json.Unmarshal([]byte(body), into); err != nil {
+		t.Fatalf("decode %s %q: %v", path, body, err)
+	}
+}
+
 func withHeaders(sets ...map[string]string) map[string]string {
 	headers := map[string]string{}
 	for _, set := range sets {

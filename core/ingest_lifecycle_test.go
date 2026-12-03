@@ -183,7 +183,7 @@ func TestEventOfADeletedProjectIsDropped(t *testing.T) {
 	postEvents(t, e, deletedKey, eventWith(1, exc("TypeError", "x")))
 	postEvents(t, e, keptKey, eventWith(2, exc("TypeError", "x")))
 
-	if err := e.Projects.Delete(t.Context(), deleted.ID); err != nil {
+	if err := e.Projects.Delete(t.Context(), deleted.ID, time.Now()); err != nil {
 		t.Fatalf("delete project: %v", err)
 	}
 	close(release)

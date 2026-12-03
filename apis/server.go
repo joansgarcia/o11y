@@ -73,6 +73,8 @@ type Server struct {
 	listener net.Listener
 	serveErr chan error
 	stopping atomic.Bool
+	stopPurge context.CancelFunc
+	purged    chan struct{}
 }
 
 func NewServer(config Config) *Server {
@@ -155,6 +157,14 @@ func (s *Server) Start() error {
 		return errors.Join(err, listener.Close(), q.Close(context.Background()), st.Close())
 	}
 
+	purgeCtx, stopPurge := context.WithCancel(context.Background())
+	s.stopPurge = stopPurge
+	s.purged = make(chan struct{})
+	go func() {
+		defer close(s.purged)
+		s.projects.RunPurge(purgeCtx, s.logger)
+	}()
+
 	go func() {
 		if err := s.server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
 			s.serveErr <- err
@@ -184,6 +194,8 @@ func (s *Server) Projects() *core.Projects {
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.logger.Info("shutting down")
 	s.stopping.Store(true)
+	s.stopPurge()
+	<-s.purged
 
 	queueErr := s.queue.Close(ctx)
 	// Closing the Hub ends the Realtime streams, which the HTTP shutdown

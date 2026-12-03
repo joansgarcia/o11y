@@ -38,9 +38,12 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: make ui-lint
-      - run: make ui-test
-      - run: make build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: go build -tags ui -o bin/trace .
       - name: Check that GET / serves the embedded UI
         run: |
           bin/trace serve --http=127.0.0.1:8090 --dir="$RUNNER_TEMP/data" &

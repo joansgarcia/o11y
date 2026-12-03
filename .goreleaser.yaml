@@ -9,7 +9,7 @@ project_name: trace
 before:
   hooks:
     # The Vite build in ui/build/, which the ui tag embeds.
-    - make ui-build
+    - pnpm build
 
 builds:
   - id: trace

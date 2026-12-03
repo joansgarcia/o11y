@@ -9,8 +9,9 @@ a boundary. Everything here is how it looks in practice.
 
 | Command | What it runs |
 | --- | --- |
-| `make go-test` | `go test -race ./...`, the server without the web UI. |
-| `make ui-test` | The UI tests, then `apis`, `cmd` and `ui` again with `-tags ui`, against the embedded Vite build. |
+| `make test` | `go test -race ./...`, the server without the web UI. |
+| `pnpm test` | The UI tests. |
+| `go test -race -tags ui ./apis ./cmd ./ui` | `apis`, `cmd` and `ui` again against the embedded Vite build, after `pnpm build`. |
 | `go test -race -run TestName ./core` | One test while you work on it. |
 
 Always run with `-race`: the queue, the limiter and the broker are

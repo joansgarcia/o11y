@@ -19,7 +19,9 @@ import (
 	"github.com/joansgarcia/trace/migrations"
 )
 
-const timeout = 5 * time.Second
+// timeout bounds a wait that only runs out when the test fails. CI runs every
+// package at once on 2 vCPUs with the race detector, where 5 s was too short.
+const timeout = 15 * time.Second
 
 // errHeld is the error of the processing function of WithoutProcess.
 var errHeld = errors.New("held in the queue")

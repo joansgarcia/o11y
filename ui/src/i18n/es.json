@@ -38,7 +38,11 @@
     "redaction_terms": "Términos extra de Redaction, separados por comas",
     "rate_limit": "Rate limit en Events/s (vacío para el predeterminado)",
     "save": "Guardar",
-    "saved": "Guardado."
+    "saved": "Guardado.",
+    "delete_title": "Borrar Project",
+    "delete_warning": "El Project deja de recibir Events al instante y sus Events e Issues se borran para siempre.",
+    "delete_confirm": "Escribe {{ slug }} para confirmar",
+    "delete": "Borrar Project"
   },
   "keys": {
     "title": "Ingest Keys",

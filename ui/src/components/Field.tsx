@@ -10,6 +10,7 @@ export interface FieldProps {
   error: string | undefined
   value?: string
   optional?: boolean
+  onInput?: (value: string) => void
 }
 
 export function Field(props: FieldProps) {
@@ -31,6 +32,7 @@ export function Field(props: FieldProps) {
         required={!props.optional}
         aria-invalid={props.error ? 'true' : undefined}
         aria-describedby={props.error ? errorId : undefined}
+        onInput={event => props.onInput?.(event.currentTarget.value)}
       />
       <Show when={props.error}>
         {message => <p id={errorId} class="field-error">{message()}</p>}

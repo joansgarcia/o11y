@@ -238,3 +238,34 @@ it('lists the Ingest Keys masked, with when they were created and last used', as
     ],
   ])
 })
+
+it('deletes a Project only once its exact slug is typed', async () => {
+  let deleted = false
+  fakeAPI(signedIn({
+    'GET /api/projects': () => ok({ projects: [] }),
+    'GET /api/projects/p1': () => ok({ project: checkout }),
+    'GET /api/projects/p1/keys': () => ok({
+      keys: [defaultKey],
+    }),
+    'DELETE /api/projects/p1': () => {
+      deleted = true
+      return { status: 204 }
+    },
+  }))
+  mount('/projects/p1')
+  await screen.findByRole('heading', { name: 'Checkout' })
+  const button = () => screen.getByRole('button', { name: 'Delete Project' }) as HTMLButtonElement
+
+  fill('Type checkout to confirm', 'checkout')
+  await expect.poll(() => button().disabled).toBe(false)
+  fill('Type checkout to confirm', 'Checkout')
+  await expect.poll(() => button().disabled).toBe(true)
+  fireEvent.click(button())
+  expect(deleted).toBe(false)
+  fill('Type checkout to confirm', 'checkout')
+  await expect.poll(() => button().disabled).toBe(false)
+  fireEvent.click(button())
+
+  expect(await screen.findByText('No Projects yet.')).toBeTruthy()
+  expect(deleted).toBe(true)
+})

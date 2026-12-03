@@ -1,5 +1,5 @@
 import type { APIError, KeyItem, ProjectItem } from '../api'
-import { useParams } from '@solidjs/router'
+import { useNavigate, useParams } from '@solidjs/router'
 import { createSignal, For, onSettled, Show } from 'solid-js'
 import { request } from '../api'
 import { Field } from '../components/Field'
@@ -11,6 +11,7 @@ import { useFail } from '../session'
 
 export function Project() {
   const params = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const [project, setProject] = createSignal<ProjectItem>()
   const [keys, setKeys] = createSignal<KeyItem[]>()
   const [newKey, setNewKey] = createSignal<KeyItem | undefined>(takeKey())
@@ -18,6 +19,7 @@ export function Project() {
   const [saved, setSaved] = createSignal(false)
   const [slugEdited, setSlugEdited] = createSignal(false)
   const [busy, setBusy] = createSignal(false)
+  const [typedSlug, setTypedSlug] = createSignal('')
   const fail = useFail(setError)
   const path = () => `/api/projects/${params.id}`
 
@@ -100,6 +102,14 @@ export function Project() {
     setKeys(list => list?.filter(other => other.id !== key.id))
   })
 
+  const remove = (event: SubmitEvent) => {
+    event.preventDefault()
+    return run(async () => {
+      await request('DELETE', path())
+      navigate('/projects', { replace: true })
+    })
+  }
+
   return (
     <Layout>
       <p><a href="/projects">{t('project.back')}</a></p>
@@ -124,6 +134,14 @@ export function Project() {
                   <p role="status">{t('project.saved')}</p>
                 </Show>
                 <button type="submit" disabled={busy()}>{t('project.save')}</button>
+              </form>
+            </section>
+            <section>
+              <h2>{t('project.delete_title')}</h2>
+              <form onSubmit={remove} novalidate>
+                <p class="warning">{t('project.delete_warning')}</p>
+                <Field name="confirm_slug" label={t('project.delete_confirm', { slug: p().slug })} type="text" autocomplete="off" error={undefined} onInput={setTypedSlug} />
+                <button type="submit" disabled={busy() || typedSlug() !== p().slug}>{t('project.delete')}</button>
               </form>
             </section>
           </>

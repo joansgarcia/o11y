@@ -15,10 +15,11 @@ import (
 	"unicode/utf8"
 )
 
-// The field errors of an Admin's credentials.
 const (
 	CodeInvalid  = "invalid"
 	CodeTooShort = "too_short"
+	CodeRequired = "required"
+	CodeTaken    = "taken"
 )
 
 const (

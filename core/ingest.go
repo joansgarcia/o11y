@@ -200,6 +200,9 @@ func (h *IngestHandler) authenticate(w http.ResponseWriter, r *http.Request) (Pr
 		reject(w, http.StatusUnauthorized, apiError{Code: codeKeyInvalid, Message: "the ingest key is unknown or revoked"})
 		return Project{}, false
 	}
+	if err := h.config.Projects.MarkUsed(r.Context(), key, time.Now()); err != nil {
+		h.logger.Warn("mark ingest key used failed", "err", err)
+	}
 	return project, true
 }
 

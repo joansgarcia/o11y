@@ -48,7 +48,8 @@ func TestProjectRateLimitOverridesTheDefault(t *testing.T) {
 	e := newEndpoint(t)
 	limited, limitedKey := createProject(t, e)
 	_, defaultKey := createProject(t, e)
-	if err := e.Projects.SetRateLimit(t.Context(), limited.ID, 1); err != nil {
+	limited.RateLimit = 1
+	if _, err := e.Projects.Update(t.Context(), limited); err != nil {
 		t.Fatalf("set rate limit: %v", err)
 	}
 

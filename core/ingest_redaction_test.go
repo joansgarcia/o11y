@@ -26,7 +26,8 @@ func TestRedactionFixturesAreStoredAsExpected(t *testing.T) {
 			e := newEndpoint(t, withProcess())
 			project, key := createProject(t, e)
 			if f.Terms != nil {
-				if err := e.Projects.AddRedactionTerms(t.Context(), project.ID, f.Terms...); err != nil {
+				project.RedactionTerms = f.Terms
+				if _, err := e.Projects.Update(t.Context(), project); err != nil {
 					t.Fatalf("add terms: %v", err)
 				}
 			}
@@ -59,7 +60,8 @@ func TestProjectTermsApplyOnlyToNewEvents(t *testing.T) {
 	postEvents(t, e, key, withRef(1))
 	waitPending(t, e.Queue, 0)
 
-	if err := e.Projects.AddRedactionTerms(t.Context(), project.ID, "orderref"); err != nil {
+	project.RedactionTerms = []string{"orderref"}
+	if _, err := e.Projects.Update(t.Context(), project); err != nil {
 		t.Fatalf("add terms: %v", err)
 	}
 	postEvents(t, e, key, withRef(2))

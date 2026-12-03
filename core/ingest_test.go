@@ -124,11 +124,14 @@ func TestIngestKeyIsRequiredAndValid(t *testing.T) {
 		{
 			name: "revoked key",
 			key: func(t *testing.T, e *endpoint) string {
-				_, key := createProject(t, e)
-				if err := e.Projects.Revoke(t.Context(), key); err != nil {
+				project, key, err := e.Projects.Create(t.Context(), "checkout", "checkout")
+				if err != nil {
+					t.Fatalf("create project: %v", err)
+				}
+				if err := e.Projects.Revoke(t.Context(), project.ID, key.ID); err != nil {
 					t.Fatalf("revoke key: %v", err)
 				}
-				return key
+				return key.Key
 			},
 			code: "ingest_key_invalid",
 		},
@@ -330,11 +333,11 @@ func newEndpoint(t *testing.T, options ...option) *endpoint {
 func createProject(t *testing.T, e *endpoint) (core.Project, string) {
 	t.Helper()
 
-	project, key, err := e.Projects.Create(t.Context(), "checkout")
+	project, key, err := e.Projects.Create(t.Context(), "checkout", core.NewID())
 	if err != nil {
 		t.Fatalf("create project: %v", err)
 	}
-	return project, key
+	return project, key.Key
 }
 
 // postEvents sends a batch of events, JSON objects, with key, if not empty,

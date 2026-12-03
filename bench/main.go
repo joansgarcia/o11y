@@ -188,8 +188,8 @@ func prepare(dir string) (string, error) {
 	if err := migrations.Apply(context.Background(), s, schema); err != nil {
 		return "", errors.Join(err, s.Close())
 	}
-	_, key, err := core.NewProjects(s.Data).Create(context.Background(), "bench")
-	return key, errors.Join(err, s.Close())
+	_, key, err := core.NewProjects(s.Data).Create(context.Background(), "bench", "bench")
+	return key.Key, errors.Join(err, s.Close())
 }
 
 // startServer runs command serve over dir on a free local port, in a process

@@ -141,7 +141,7 @@ func (s *Server) Start() error {
 		uiFS = ui.FS
 	}
 	s.server = &http.Server{
-		Handler:           NewRouter(s.logger, s.config.TrustedProxies, s.ping, &s.stopping, s.ingest, NewAPI(s.logger, s.config.TrustedProxies, s.config.Version, s.database.Data, s.admins), uiFS),
+		Handler:           NewRouter(s.logger, s.config.TrustedProxies, s.ping, &s.stopping, s.ingest, NewAPI(s.logger, s.config.TrustedProxies, s.config.Version, s.database.Data, s.admins, s.projects), uiFS),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	s.logger.Info("http server listening", "addr", s.Addr())

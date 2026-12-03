@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -40,7 +41,7 @@ func (a *Admins) StartSession(ctx context.Context, adminID string) (string, erro
 		return "", fmt.Errorf("delete expired sessions: %w", err)
 	}
 	if _, err := a.data.Write.ExecContext(ctx, "INSERT INTO admin_sessions (token, admin_id, created_at, last_used_at) VALUES (?, ?, ?, ?)",
-		hashKey(token), adminID, formatTime(now), formatTime(now)); err != nil {
+		hashSecret(token), adminID, formatTime(now), formatTime(now)); err != nil {
 		return "", fmt.Errorf("insert session: %w", err)
 	}
 	return token, nil
@@ -52,7 +53,7 @@ func (a *Admins) StartSession(ctx context.Context, adminID string) (string, erro
 func (a *Admins) ResolveSession(ctx context.Context, token string) (Admin, bool, error) {
 	now := a.now()
 	idleCutoff, lifetimeCutoff := sessionCutoffs(now)
-	key := hashKey(token)
+	key := hashSecret(token)
 	var admin Admin
 	var lastUsed string
 	err := a.data.Read.QueryRowContext(ctx, `
@@ -77,7 +78,7 @@ func (a *Admins) ResolveSession(ctx context.Context, token string) (Admin, bool,
 
 // EndSession deletes the session of token, if any.
 func (a *Admins) EndSession(ctx context.Context, token string) error {
-	if _, err := a.data.Write.ExecContext(ctx, "DELETE FROM admin_sessions WHERE token = ?", hashKey(token)); err != nil {
+	if _, err := a.data.Write.ExecContext(ctx, "DELETE FROM admin_sessions WHERE token = ?", hashSecret(token)); err != nil {
 		return fmt.Errorf("delete session: %w", err)
 	}
 	return nil
@@ -87,4 +88,9 @@ func (a *Admins) EndSession(ctx context.Context, token string) error {
 // that has not expired at now.
 func sessionCutoffs(now time.Time) (idle, lifetime string) {
 	return formatTime(now.Add(-sessionIdle)), formatTime(now.Add(-SessionLifetime))
+}
+
+func hashSecret(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
 }

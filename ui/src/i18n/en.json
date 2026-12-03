@@ -8,6 +8,54 @@
   "header": {
     "version": "Version {{ version }}"
   },
+  "nav": {
+    "home": "Home",
+    "issues": "Issues",
+    "projects": "Projects"
+  },
+  "home": {
+    "title": "Home",
+    "signed_in": "Signed in as {{ email }}",
+    "projects_one": "{{ count }} Project",
+    "projects_other": "{{ count }} Projects",
+    "open_issues_one": "{{ count }} open Issue",
+    "open_issues_other": "{{ count }} open Issues",
+    "first_project": "Create your first Project"
+  },
+  "projects": {
+    "title": "Projects",
+    "empty": "No Projects yet.",
+    "new": "New Project",
+    "name": "Name",
+    "slug": "Slug (a-z, 0-9 and -)",
+    "create": "Create Project"
+  },
+  "project": {
+    "back": "All Projects",
+    "settings": "Settings",
+    "slug_warning": "Changing the slug can break your build scripts. Proceed carefully.",
+    "redaction_terms": "Extra Redaction terms, comma-separated",
+    "rate_limit": "Rate limit in Events/s (empty for the default)",
+    "save": "Save",
+    "saved": "Saved."
+  },
+  "keys": {
+    "title": "Ingest Keys",
+    "empty": "No active Ingest Keys.",
+    "label": "Label",
+    "create": "Create Ingest Key",
+    "revoke": "Revoke",
+    "revoke_label": "Revoke {{ label }}",
+    "last_used": "Last used",
+    "never_used": "Never",
+    "revoke_warning": "SDKs that use this key will stop sending Events.",
+    "revoke_last_warning": "This is the last Ingest Key: the Project stops receiving Events until you create another one.",
+    "revoke_confirm": "Yes, revoke",
+    "cancel": "Cancel",
+    "key": "Key",
+    "created": "Created",
+    "new_key": "New Ingest Key \"{{ label }}\". Copy it now: the list only shows its last digits."
+  },
   "auth": {
     "email": "Email",
     "password": "Password",
@@ -48,9 +96,12 @@
     "csrf_rejected": "The request was blocked because it did not come from Trace.",
     "internal_error": "The server failed. Try again.",
     "too_many_attempts": "Too many attempts. Wait a few minutes and try again.",
+    "not_found": "It does not exist, or no longer exists.",
     "field": {
       "invalid": "Enter a valid value.",
-      "too_short": "Too short."
+      "too_short": "Too short.",
+      "required": "Required.",
+      "taken": "Already in use."
     }
   }
 }

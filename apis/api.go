@@ -19,19 +19,20 @@ import (
 // maxRequestBody bounds the JSON body of a request, in bytes.
 const maxRequestBody = 64 << 10
 
-// The error codes of the API of the UI. They are stable and never
-// translated: the UI translates them.
 const (
-	codeInvalidBootstrapToken = "invalid_bootstrap_token"
-	codeInvalidCredentials    = "invalid_credentials"
-	codeUnauthenticated       = "unauthenticated"
-	codeCSRFRejected          = "csrf_rejected"
-	codeInvalidRequest        = "invalid_request"
-	codeNotFound              = "not_found"
-	codeValidationFailed      = "validation_failed"
-	codeTooManyAttempts       = "too_many_attempts"
-	codeRealtimeOverloaded    = "realtime_overloaded"
-	codeInternal              = "internal_error"
+	codeInvalidBootstrapToken  = "invalid_bootstrap_token"
+	codeInvalidCredentials     = "invalid_credentials"
+	codeUnauthenticated        = "unauthenticated"
+	codeCSRFRejected           = "csrf_rejected"
+	codeInvalidRequest         = "invalid_request"
+	codeNotFound               = "not_found"
+	codeValidationFailed       = "validation_failed"
+	codeTooManyAttempts        = "too_many_attempts"
+	codeRealtimeOverloaded     = "realtime_overloaded"
+	codeInternal               = "internal_error"
+	codePasswordChangeRequired = "password_change_required"
+	codeLastAdmin              = "last_admin"
+	codeOwnPassword            = "own_password"
 )
 
 // API is the REST API the web UI calls, same-origin and authenticated by
@@ -72,6 +73,7 @@ func NewAPI(config APIConfig) *API {
 
 func (a *API) register(mux *http.ServeMux) {
 	routes := map[string]http.Handler{}
+	a.bindAdmins(routes)
 	a.bindAuth(routes)
 	a.bindIssues(routes)
 	a.bindProjects(routes)
@@ -117,6 +119,14 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusTooManyRequests, apiError{Code: codeTooManyAttempts, Message: "too many sign-in attempts"})
 	case errors.Is(err, core.ErrInvalidCredentials):
 		writeError(w, http.StatusUnauthorized, apiError{Code: codeInvalidCredentials, Message: "the email or the password is wrong"})
+	case errors.Is(err, core.ErrPasswordChangeRequired):
+		writeError(w, http.StatusForbidden, apiError{Code: codePasswordChangeRequired, Message: "change the temporary password first"})
+	case errors.Is(err, core.ErrAdminNotFound):
+		writeError(w, http.StatusNotFound, apiError{Code: codeNotFound, Message: "the admin does not exist"})
+	case errors.Is(err, core.ErrLastAdmin):
+		writeError(w, http.StatusConflict, apiError{Code: codeLastAdmin, Message: "the last admin cannot be deleted"})
+	case errors.Is(err, core.ErrOwnPassword):
+		writeError(w, http.StatusConflict, apiError{Code: codeOwnPassword, Message: "change your own password with your current one"})
 	case errors.Is(err, core.ErrProjectNotFound):
 		writeError(w, http.StatusNotFound, apiError{Code: codeNotFound, Message: "the project does not exist"})
 	case errors.Is(err, core.ErrKeyNotFound):

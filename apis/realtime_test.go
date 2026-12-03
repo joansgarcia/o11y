@@ -2,13 +2,13 @@ package apis_test
 
 import (
 	"bufio"
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -261,14 +261,19 @@ func readStream(body io.Reader) *stream {
 func slowClient(t *testing.T) *http.Client {
 	t.Helper()
 
-	dialer := &net.Dialer{}
-	transport := &http.Transport{DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-		conn, err := dialer.DialContext(ctx, network, addr)
-		if err != nil {
-			return nil, err
+	// The buffer must be set before connecting: Linux drops what the peer
+	// already sent within a window advertised before a later, smaller buffer,
+	// and the peer then backs off its retransmissions past the test timeout.
+	dialer := &net.Dialer{Control: func(_, _ string, conn syscall.RawConn) error {
+		var err error
+		if controlErr := conn.Control(func(fd uintptr) {
+			err = syscall.SetsockoptInt(int(fd), syscall.SOL_SOCKET, syscall.SO_RCVBUF, 4<<10)
+		}); controlErr != nil {
+			return controlErr
 		}
-		return conn, conn.(*net.TCPConn).SetReadBuffer(4 << 10)
+		return err
 	}}
+	transport := &http.Transport{DialContext: dialer.DialContext}
 	t.Cleanup(transport.CloseIdleConnections)
 	return &http.Client{Transport: transport}
 }

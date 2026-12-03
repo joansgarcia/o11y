@@ -36,13 +36,17 @@ var (
 	// ErrInvalidBootstrapToken is returned by Bootstrap for a wrong token, or
 	// for any token once an Admin exists.
 	ErrInvalidBootstrapToken = errors.New("invalid bootstrap token")
+	// ErrPasswordChangeRequired is returned by Authenticate for the right
+	// temporary password: the Admin must change it before signing in.
+	ErrPasswordChangeRequired = errors.New("password change required")
 )
 
 type Admin struct {
-	// ID is a UUIDv7.
-	ID string
-	// Email is in lowercase.
-	Email string
+	ID                string
+	Email             string
+	Name              string
+	CreatedAt         time.Time
+	TemporaryPassword bool
 }
 
 // LimitError is returned by Authenticate when the IP or the email ran out of
@@ -69,9 +73,7 @@ type Admins struct {
 	now     func() time.Time
 	signIns *windowLimiter
 
-	mu sync.Mutex
-	// bootstrapToken lives only in memory, so every start issues a new one.
-	// It is empty once an Admin exists.
+	mu             sync.Mutex
 	bootstrapToken string
 }
 
@@ -147,18 +149,31 @@ func (a *Admins) Bootstrap(ctx context.Context, token, email, password string) (
 }
 
 // Authenticate returns the Admin with email and password, or
-// ErrInvalidCredentials. It takes as long for an unknown email as for a
+// ErrInvalidCredentials, or ErrPasswordChangeRequired for the right
+// temporary password. It takes as long for an unknown email as for a
 // wrong password. Every attempt counts against the limits of ip and email,
 // and once either runs out it returns a *LimitError without checking the
 // password.
 func (a *Admins) Authenticate(ctx context.Context, ip, email, password string) (Admin, error) {
+	admin, err := a.verify(ctx, ip, email, password)
+	if err != nil {
+		return Admin{}, err
+	}
+	if admin.TemporaryPassword {
+		return Admin{}, ErrPasswordChangeRequired
+	}
+	return admin, nil
+}
+
+func (a *Admins) verify(ctx context.Context, ip, email, password string) (Admin, error) {
 	admin := Admin{Email: normalizeEmail(email)}
 	if err := a.takeSignIn(ip, admin.Email); err != nil {
 		return Admin{}, err
 	}
 
 	var hash string
-	err := a.data.Read.QueryRowContext(ctx, "SELECT id, password_hash FROM admins WHERE email = ?", admin.Email).Scan(&admin.ID, &hash)
+	err := a.data.Read.QueryRowContext(ctx, "SELECT id, password_hash, temporary_password FROM admins WHERE email = ?",
+		admin.Email).Scan(&admin.ID, &hash, &admin.TemporaryPassword)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			return Admin{}, fmt.Errorf("find admin: %w", err)
@@ -177,16 +192,16 @@ func (a *Admins) Authenticate(ctx context.Context, ip, email, password string) (
 }
 
 // ChangePassword replaces the password of the Admin with email, given its
-// current one, and ends every session of that Admin. It needs no session, as
+// current one, temporary or not, and ends every session of that Admin. It needs no session, as
 // the login does not: a wrong email or current password returns
 // ErrInvalidCredentials and counts against the sign-in limits of ip and
 // email, as Authenticate does. An invalid next password returns a
 // *ValidationError before any attempt counts.
 func (a *Admins) ChangePassword(ctx context.Context, ip, email, current, next string) error {
-	if utf8.RuneCountInString(next) < minPasswordLength {
-		return &ValidationError{Fields: []FieldError{{Field: "password", Code: CodeTooShort}}}
+	if err := checkPassword(next); err != nil {
+		return err
 	}
-	admin, err := a.Authenticate(ctx, ip, email, current)
+	admin, err := a.verify(ctx, ip, email, current)
 	if err != nil {
 		return err
 	}
@@ -200,7 +215,7 @@ func (a *Admins) ChangePassword(ctx context.Context, ip, email, current, next st
 		return fmt.Errorf("begin password change: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ? WHERE id = ?", newHash, admin.ID); err != nil {
+	if _, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ?, temporary_password = 0 WHERE id = ?", newHash, admin.ID); err != nil {
 		return fmt.Errorf("update password: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM admin_sessions WHERE admin_id = ?", admin.ID); err != nil {
@@ -255,8 +270,9 @@ func prepareAdmin(email, password string) (Admin, string, error) {
 	if !isEmail(admin.Email) {
 		fields = append(fields, FieldError{Field: "email", Code: CodeInvalid})
 	}
-	if utf8.RuneCountInString(password) < minPasswordLength {
-		fields = append(fields, FieldError{Field: "password", Code: CodeTooShort})
+	var short *ValidationError
+	if errors.As(checkPassword(password), &short) {
+		fields = append(fields, short.Fields...)
 	}
 	if fields != nil {
 		return Admin{}, "", &ValidationError{Fields: fields}
@@ -267,6 +283,13 @@ func prepareAdmin(email, password string) (Admin, string, error) {
 		return Admin{}, "", err
 	}
 	return admin, hash, nil
+}
+
+func checkPassword(password string) error {
+	if utf8.RuneCountInString(password) < minPasswordLength {
+		return &ValidationError{Fields: []FieldError{{Field: "password", Code: CodeTooShort}}}
+	}
+	return nil
 }
 
 func normalizeEmail(email string) string {

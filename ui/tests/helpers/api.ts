@@ -37,3 +37,15 @@ export function apiError(status: number, code: string, details: { field: string,
     },
   }
 }
+
+export function ok(body: unknown): Reply {
+  return { status: 200, body }
+}
+
+// signedIn adds the routes every page behind the Layout calls.
+export function signedIn(routes: Routes): Routes {
+  return {
+    'GET /api/version': () => ok({ version: '1.0.0' }),
+    ...routes,
+  }
+}

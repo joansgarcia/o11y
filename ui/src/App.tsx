@@ -1,6 +1,7 @@
 import type { RouterHistory } from '@solidjs/router'
 import { browserHistory, createRouter } from '@solidjs/router'
 import { untrack } from 'solid-js'
+import { Admins } from './pages/Admins'
 import { Bootstrap } from './pages/Bootstrap'
 import { Home } from './pages/Home'
 import { Issues } from './pages/Issues'
@@ -20,6 +21,7 @@ export function App(props: AppProps) {
       { path: '/issues', component: Issues },
       { path: '/projects', component: Projects },
       { path: '/projects/:id', component: Project },
+      { path: '/admins', component: Admins },
       { path: '/login', component: Login },
       { path: '/bootstrap', component: Bootstrap },
       { path: '/password', component: Password },

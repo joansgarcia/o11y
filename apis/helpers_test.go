@@ -143,8 +143,13 @@ func (a *App) send(t *testing.T, method, path string, body any, headers map[stri
 // signIn returns the Cookie header of a session of the Admin email.
 func signIn(t *testing.T, a *App, email string) map[string]string {
 	t.Helper()
+	return signInWith(t, a, email, password)
+}
 
-	res, body := a.send(t, http.MethodPost, "/api/login", map[string]string{"email": email, "password": password}, sameOrigin)
+func signInWith(t *testing.T, a *App, email, secret string) map[string]string {
+	t.Helper()
+
+	res, body := a.send(t, http.MethodPost, "/api/login", map[string]string{"email": email, "password": secret}, sameOrigin)
 	if res.StatusCode != http.StatusNoContent {
 		t.Fatalf("login status = %d, want %d; body: %s", res.StatusCode, http.StatusNoContent, body)
 	}

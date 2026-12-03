@@ -1,7 +1,6 @@
-import type { Reply, Routes } from '../helpers/api'
 import { fireEvent, screen } from '@solidjs/testing-library'
 import { expect, it, vi } from 'vitest'
-import { apiError, fakeAPI } from '../helpers/api'
+import { apiError, fakeAPI, ok, signedIn } from '../helpers/api'
 import { fill, mount, readDescription } from '../helpers/app'
 
 const checkout = {
@@ -239,14 +238,3 @@ it('lists the Ingest Keys masked, with when they were created and last used', as
     ],
   ])
 })
-
-function ok(body: unknown): Reply {
-  return { status: 200, body }
-}
-
-function signedIn(routes: Routes): Routes {
-  return {
-    'GET /api/version': () => ok({ version: '1.0.0' }),
-    ...routes,
-  }
-}

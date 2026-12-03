@@ -11,7 +11,8 @@
   "nav": {
     "home": "Home",
     "issues": "Issues",
-    "projects": "Projects"
+    "projects": "Projects",
+    "admins": "Admins"
   },
   "home": {
     "title": "Home",
@@ -56,6 +57,31 @@
     "created": "Created",
     "new_key": "New Ingest Key \"{{ label }}\". Copy it now: the list only shows its last digits."
   },
+  "admins": {
+    "title": "Admins",
+    "intro": "Every Admin can manage Projects and the other Admins.",
+    "name": "Name",
+    "name_optional": "Name (optional)",
+    "created": "Created",
+    "status": "Status",
+    "temporary": "Must change the password",
+    "new": "New Admin",
+    "temporary_password": "Temporary password",
+    "create": "Create Admin",
+    "edit": "Edit",
+    "edit_label": "Edit {{ email }}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "reset": "Reset password",
+    "reset_label": "Reset the password of {{ email }}",
+    "reset_warning": "Their sessions end, and they must change this password when they next sign in.",
+    "new_temporary": "New temporary password",
+    "reset_submit": "Reset password",
+    "delete": "Delete",
+    "delete_label": "Delete {{ email }}",
+    "delete_warning": "They lose access at once.",
+    "delete_confirm": "Yes, delete"
+  },
   "auth": {
     "email": "Email",
     "password": "Password",
@@ -77,7 +103,8 @@
     "new": "New password",
     "submit": "Change password",
     "invalid_credentials": "The email or the current password is wrong.",
-    "back": "Back to sign in"
+    "back": "Back to sign in",
+    "temporary": "Your password is temporary: choose a new one to sign in."
   },
   "issues": {
     "title": "Issues",
@@ -97,6 +124,9 @@
     "internal_error": "The server failed. Try again.",
     "too_many_attempts": "Too many attempts. Wait a few minutes and try again.",
     "not_found": "It does not exist, or no longer exists.",
+    "last_admin": "The last Admin cannot be deleted.",
+    "password_change_required": "Change your temporary password to sign in.",
+    "own_password": "Change your own password with your current one, from the login.",
     "field": {
       "invalid": "Enter a valid value.",
       "too_short": "Too short.",

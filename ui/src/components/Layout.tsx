@@ -39,6 +39,7 @@ export function Layout(props: ParentProps) {
           <a href="/">{t('nav.home')}</a>
           <a href="/issues">{t('nav.issues')}</a>
           <a href="/projects">{t('nav.projects')}</a>
+          <a href="/admins">{t('nav.admins')}</a>
         </nav>
         <Show when={version()}>
           {v => (

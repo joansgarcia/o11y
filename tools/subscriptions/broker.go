@@ -6,21 +6,20 @@ type Publisher[T any] interface {
 	Publish(message T)
 }
 
-type Subscriber[T any] interface {
-	Subscribe() *Subscription[T]
-}
-
 type Broker[T any] struct {
 	buffer        int
+	overflow      T
 	mu            sync.Mutex
 	subscriptions map[*Subscription[T]]struct{}
 	closed        bool
 }
 
 // NewBroker returns a Broker whose subscriptions hold up to buffer unread
-// messages each.
-func NewBroker[T any](buffer int) *Broker[T] {
-	return &Broker[T]{buffer: buffer, subscriptions: map[*Subscription[T]]struct{}{}}
+// messages each. A subscription that leaves buffer messages unread gets
+// overflow after them, then misses every message until it has read
+// overflow, so it knows that it missed some.
+func NewBroker[T any](buffer int, overflow T) *Broker[T] {
+	return &Broker[T]{buffer: buffer + 1, overflow: overflow, subscriptions: map[*Subscription[T]]struct{}{}}
 }
 
 // Subscribe on a closed Broker returns a Subscription already closed.
@@ -43,10 +42,7 @@ func (b *Broker[T]) Publish(message T) {
 	defer b.mu.Unlock()
 
 	for s := range b.subscriptions {
-		select {
-		case s.messages <- message:
-		default:
-		}
+		s.offer(message, b.overflow)
 	}
 }
 

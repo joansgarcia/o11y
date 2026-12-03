@@ -1,13 +1,11 @@
 package core_test
 
 import (
-	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/tools/subscriptions"
 )
 
 func TestIssueKeepsItsAggregates(t *testing.T) {
@@ -82,7 +80,6 @@ func TestEventForAResolvedIssueIsARegression(t *testing.T) {
 	waitPending(t, e.Queue, 0)
 	resolved := listIssues(t, e.Data, project.ID)[0]
 	setStatus(t, e, resolved.ID, core.StatusResolved)
-	changes := subscribe(t, e.Changes)
 
 	postEvents(t, e, key, eventWith(2, exc("TypeError", "x")))
 	waitPending(t, e.Queue, 0)
@@ -98,7 +95,7 @@ func TestEventForAResolvedIssueIsARegression(t *testing.T) {
 	if issue.RegressedAt.IsZero() || !issue.StatusChangedAt.Equal(issue.RegressedAt) || !issue.RegressedAt.Equal(issue.LastSeen) {
 		t.Errorf("regressed_at = %s, status_changed_at = %s, want both at the last Event, %s", issue.RegressedAt, issue.StatusChangedAt, issue.LastSeen)
 	}
-	waitChange(t, changes, core.Change{Kind: core.IssueRegressed, ProjectID: project.ID, IssueID: issue.ID})
+	waitChange(t, e.Changes, core.IssueRegressed, issue.ID)
 }
 
 func TestIgnoredIssueKeepsCountingWithoutRegression(t *testing.T) {
@@ -109,7 +106,6 @@ func TestIgnoredIssueKeepsCountingWithoutRegression(t *testing.T) {
 	ignored := listIssues(t, e.Data, project.ID)[0]
 	setStatus(t, e, ignored.ID, core.StatusIgnored)
 	ignored = listIssues(t, e.Data, project.ID)[0]
-	changes := subscribe(t, e.Changes)
 
 	postEvents(t, e, key, eventWith(2, exc("TypeError", "x"), `"level": "fatal"`))
 	waitPending(t, e.Queue, 0)
@@ -121,19 +117,18 @@ func TestIgnoredIssueKeepsCountingWithoutRegression(t *testing.T) {
 	if !issue.RegressedAt.IsZero() || !issue.StatusChangedAt.Equal(ignored.StatusChangedAt) {
 		t.Errorf("regressed_at = %s, status_changed_at = %s; want no Regression", issue.RegressedAt, issue.StatusChangedAt)
 	}
-	waitChange(t, changes, core.Change{Kind: core.IssueUpdated, ProjectID: project.ID, IssueID: issue.ID})
+	waitChange(t, e.Changes, core.IssueUpdated, issue.ID)
 }
 
 func TestFirstEventOfAnIssueIsACreation(t *testing.T) {
 	e := newEndpoint(t, withProcess())
 	project, key := createProject(t, e)
-	changes := subscribe(t, e.Changes)
 
 	postEvents(t, e, key, eventWith(1, exc("TypeError", "x")))
 	waitPending(t, e.Queue, 0)
 
 	issue := listIssues(t, e.Data, project.ID)[0]
-	waitChange(t, changes, core.Change{Kind: core.IssueCreated, ProjectID: project.ID, IssueID: issue.ID})
+	waitChange(t, e.Changes, core.IssueCreated, issue.ID)
 }
 
 func TestManualTransitionsAreRecorded(t *testing.T) {
@@ -213,15 +208,7 @@ func setStatus(t *testing.T, e *endpoint, issueID string, status core.Status) {
 	}
 }
 
-func subscribe(t *testing.T, subscriber subscriptions.Subscriber[core.Change]) <-chan core.Change {
-	t.Helper()
-
-	s := subscriber.Subscribe()
-	t.Cleanup(s.Unsubscribe)
-	return s.Messages()
-}
-
-func waitChange(t *testing.T, changes <-chan core.Change, want core.Change) {
+func waitChange(t *testing.T, changes <-chan core.Change, kind core.ChangeKind, issueID string) {
 	t.Helper()
 
 	var got []core.Change
@@ -230,11 +217,11 @@ func waitChange(t *testing.T, changes <-chan core.Change, want core.Change) {
 		select {
 		case change := <-changes:
 			got = append(got, change)
-			if slices.Contains(got, want) {
+			if change.Kind == kind && change.Issue.ID == issueID {
 				return
 			}
 		case <-deadline:
-			t.Fatalf("changes = %+v, want %+v", got, want)
+			t.Fatalf("changes = %+v, want %s of Issue %s", got, kind, issueID)
 		}
 	}
 }

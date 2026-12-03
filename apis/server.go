@@ -14,11 +14,13 @@ import (
 
 	"github.com/joansgarcia/trace/core"
 	"github.com/joansgarcia/trace/migrations"
-	"github.com/joansgarcia/trace/tools/subscriptions"
 	"github.com/joansgarcia/trace/ui"
 )
 
-const readHeaderTimeout = 10 * time.Second
+const (
+	readHeaderTimeout        = 10 * time.Second
+	DefaultSSEMaxConnections = 100
+)
 
 type Config struct {
 	Addr    string
@@ -43,6 +45,10 @@ type Config struct {
 	// IngestMaxPending is the largest backlog of accepted Events not yet
 	// processed. Zero uses core.DefaultMaxPending.
 	IngestMaxPending int
+	// SSEMaxConnections is the largest number of open Realtime streams;
+	// beyond it, a new one gets 503 realtime_overloaded. Zero uses
+	// DefaultSSEMaxConnections.
+	SSEMaxConnections int
 	// UI holds the files of the web UI, served outside /api/. Nil uses the
 	// ones built into the binary: the real UI with the ui tag, a placeholder
 	// page without it.
@@ -59,7 +65,7 @@ type Server struct {
 	logger   *slog.Logger
 	database *core.Database
 	queue    *core.Queue
-	changes  *subscriptions.Broker[core.Change]
+	hub      *core.Hub
 	projects *core.Projects
 	admins   *core.Admins
 	ingest   *core.IngestHandler
@@ -105,10 +111,10 @@ func (s *Server) Start() error {
 	if process == nil {
 		process = core.NewProcess(s.logger)
 	}
-	changes := core.NewChangeBroker()
+	hub := core.NewHub()
 	q, err := core.NewQueue(core.QueueConfig{
 		DB:      st.Ingest,
-		Process: core.PublishChanges(changes, process, st.Data),
+		Process: core.PublishChanges(hub, process, st.Data),
 		Logger:  s.logger,
 	})
 	if err != nil {
@@ -121,7 +127,7 @@ func (s *Server) Start() error {
 	}
 	s.database = st
 	s.queue = q
-	s.changes = changes
+	s.hub = hub
 	s.projects = core.NewProjects(st.Data)
 	now := s.config.Now
 	if now == nil {
@@ -141,7 +147,7 @@ func (s *Server) Start() error {
 		uiFS = ui.FS
 	}
 	s.server = &http.Server{
-		Handler:           NewRouter(s.logger, s.config.TrustedProxies, s.ping, &s.stopping, s.ingest, NewAPI(s.logger, s.config.TrustedProxies, s.config.Version, s.database.Data, s.admins, s.projects), uiFS),
+		Handler:           NewRouter(s.logger, s.config.TrustedProxies, s.ping, &s.stopping, s.ingest, s.newAPI(now), uiFS),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	s.logger.Info("http server listening", "addr", s.Addr())
@@ -175,16 +181,14 @@ func (s *Server) Projects() *core.Projects {
 	return s.projects
 }
 
-func (s *Server) Changes() subscriptions.Subscriber[core.Change] {
-	return s.changes
-}
-
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.logger.Info("shutting down")
 	s.stopping.Store(true)
 
 	queueErr := s.queue.Close(ctx)
-	s.changes.Close()
+	// Closing the Hub ends the Realtime streams, which the HTTP shutdown
+	// would otherwise wait for until its timeout.
+	s.hub.Close()
 	serverErr := s.server.Shutdown(ctx)
 	if serverErr != nil {
 		// Cut the requests still in flight before their files close.
@@ -236,6 +240,24 @@ func (s *Server) openBootstrap() error {
 	s.logger.Warn("no Admin yet: open the installation URL to create the first one",
 		"url", "http://"+s.Addr()+"/bootstrap?token="+token)
 	return nil
+}
+
+func (s *Server) newAPI(now func() time.Time) *API {
+	maxConnections := s.config.SSEMaxConnections
+	if maxConnections == 0 {
+		maxConnections = DefaultSSEMaxConnections
+	}
+	return NewAPI(APIConfig{
+		Logger:            s.logger,
+		Proxies:           s.config.TrustedProxies,
+		Version:           s.config.Version,
+		Data:              s.database.Data,
+		Admins:            s.admins,
+		Projects:          s.projects,
+		Hub:               s.hub,
+		SSEMaxConnections: maxConnections,
+		Now:               now,
+	})
 }
 
 func (s *Server) ping(ctx context.Context) error {

@@ -78,3 +78,13 @@ _Avoid_: User (reserved for the host application's end users), account, operator
 **Operator**:
 The person who deploys and runs an Trace instance and uses its command-line tools; a role, not an account.
 _Avoid_: Admin, sysadmin, owner
+
+### Live updates
+
+**Realtime stream**:
+The live connection through which a signed-in Admin receives the changes to Issues of every Project as they happen.
+_Avoid_: Feed, live feed, channel, socket
+
+**Signal**:
+One message of the Realtime stream: that an Issue was created, updated or regressed, with a summary of its current state, or that the receiver must reload what it shows.
+_Avoid_: Event (reserved for an occurrence of a failure), notification, alert

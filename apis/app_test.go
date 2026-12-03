@@ -181,6 +181,10 @@ func WithClock(clock *Clock) Option {
 	return func(c *apis.Config) { c.Now = clock.Now }
 }
 
+func WithSSEMaxConnections(n int) Option {
+	return func(c *apis.Config) { c.SSEMaxConnections = n }
+}
+
 func WithUI(ui fs.FS) Option {
 	return func(c *apis.Config) { c.UI = ui }
 }

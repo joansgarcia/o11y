@@ -59,6 +59,10 @@ func (s *statusRecorder) WriteHeader(status int) {
 	s.ResponseWriter.WriteHeader(status)
 }
 
+func (s *statusRecorder) Unwrap() http.ResponseWriter {
+	return s.ResponseWriter
+}
+
 func (n *notFoundWriter) WriteHeader(status int) {
 	if status != http.StatusNotFound {
 		n.ResponseWriter.WriteHeader(status)

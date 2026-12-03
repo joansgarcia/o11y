@@ -7,5 +7,5 @@ func (a *API) bindVersion(routes map[string]http.Handler) {
 }
 
 func (a *API) serveVersion(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"version": a.version})
+	writeJSON(w, http.StatusOK, map[string]string{"version": a.Version})
 }

@@ -63,6 +63,7 @@ The port binds to `127.0.0.1`, so only the host reaches Trace. Trace has no buil
 | `--trusted-proxies` | `TRACE_TRUSTED_PROXIES` | none | comma-separated CIDRs of the reverse proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` headers are trusted |
 | `--ingest-rate-limit` | `TRACE_INGEST_RATE_LIMIT` | `200` | default rate limit of each Project, in Events/s, with a burst of 5 s of it (at least 100 Events); a Project may override it |
 | `--ingest-max-pending` | `TRACE_INGEST_MAX_PENDING` | `100000` | largest backlog of accepted Events not yet processed; beyond it, ingestion answers `503 ingest_overloaded` |
+| `--sse-max-connections` | `TRACE_SSE_MAX_CONNECTIONS` | `100` | largest number of open Realtime streams (`GET /api/realtime`); beyond it, a new one answers `503 realtime_overloaded` |
 
 `docker compose run --rm trace serve --help` lists the same flags. Logs go to stdout.
 

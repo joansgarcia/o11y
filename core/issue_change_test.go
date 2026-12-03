@@ -18,7 +18,7 @@ func (r *changeRecorder) Publish(change core.Change) {
 
 func TestChangesArePublishedAfterTheEventIsCommitted(t *testing.T) {
 	r := &changeRecorder{}
-	created := core.Change{Kind: core.IssueCreated, ProjectID: "p1", IssueID: "i1"}
+	created := core.Change{Kind: core.IssueCreated, Issue: core.Issue{ID: "i1", ProjectID: "p1"}}
 	process := core.PublishChanges(r, func(context.Context, *core.DB, []byte) ([]core.Change, error) {
 		if len(r.changes) > 0 {
 			t.Error("published before the commit")

@@ -1,13 +1,16 @@
 package subscriptions_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/joansgarcia/trace/tools/subscriptions"
 )
 
+const overflow = -1
+
 func TestPublishReachesEverySubscription(t *testing.T) {
-	b := subscriptions.NewBroker[int](1)
+	b := subscriptions.NewBroker(1, overflow)
 	first, second := b.Subscribe(), b.Subscribe()
 
 	b.Publish(7)
@@ -19,8 +22,8 @@ func TestPublishReachesEverySubscription(t *testing.T) {
 	}
 }
 
-func TestSlowSubscriptionNeverBlocksAPublish(t *testing.T) {
-	b := subscriptions.NewBroker[int](4)
+func TestSlowSubscriptionGetsOverflowWithoutBlockingAPublish(t *testing.T) {
+	b := subscriptions.NewBroker(4, overflow)
 	s := b.Subscribe()
 
 	// Far more messages than a subscription buffers, none read.
@@ -28,13 +31,28 @@ func TestSlowSubscriptionNeverBlocksAPublish(t *testing.T) {
 		b.Publish(i)
 	}
 
-	if got := len(s.Messages()); got != 4 {
-		t.Errorf("unread = %d, want 4", got)
+	if got := drain(s); !slices.Equal(got, []int{0, 1, 2, 3, overflow}) {
+		t.Errorf("messages = %v, want 0 to 3, then the overflow", got)
+	}
+}
+
+func TestSubscriptionThatCaughtUpGetsMessagesAgain(t *testing.T) {
+	b := subscriptions.NewBroker(1, overflow)
+	s := b.Subscribe()
+	for i := range 10 {
+		b.Publish(i)
+	}
+	drain(s)
+
+	b.Publish(7)
+
+	if got, ok := receive(s); !ok || got != 7 {
+		t.Errorf("message = %d, %t, want 7, true", got, ok)
 	}
 }
 
 func TestUnsubscribedSubscriptionGetsNothing(t *testing.T) {
-	b := subscriptions.NewBroker[int](1)
+	b := subscriptions.NewBroker(1, overflow)
 	s := b.Subscribe()
 	s.Unsubscribe()
 	s.Unsubscribe()
@@ -47,7 +65,7 @@ func TestUnsubscribedSubscriptionGetsNothing(t *testing.T) {
 }
 
 func TestCloseClosesEverySubscription(t *testing.T) {
-	b := subscriptions.NewBroker[int](1)
+	b := subscriptions.NewBroker(1, overflow)
 	s := b.Subscribe()
 
 	b.Close()
@@ -59,6 +77,14 @@ func TestCloseClosesEverySubscription(t *testing.T) {
 	if _, open := <-b.Subscribe().Messages(); open {
 		t.Error("subscription to a closed broker is open")
 	}
+}
+
+func drain(s *subscriptions.Subscription[int]) []int {
+	var messages []int
+	for len(s.Messages()) > 0 {
+		messages = append(messages, <-s.Messages())
+	}
+	return messages
 }
 
 func receive(s *subscriptions.Subscription[int]) (int, bool) {

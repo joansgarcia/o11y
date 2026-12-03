@@ -30,7 +30,7 @@ func (a *API) bootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err := a.admins.Bootstrap(r.Context(), body.Token, body.Email, body.Password)
+	_, err := a.Admins.Bootstrap(r.Context(), body.Token, body.Email, body.Password)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -44,13 +44,13 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ip, _ := resolveClient(r, a.proxies)
-	admin, err := a.admins.Authenticate(r.Context(), ip, body.Email, body.Password)
+	ip, _ := resolveClient(r, a.Proxies)
+	admin, err := a.Admins.Authenticate(r.Context(), ip, body.Email, body.Password)
 	if err != nil {
 		a.fail(w, err)
 		return
 	}
-	token, err := a.admins.StartSession(r.Context(), admin.ID)
+	token, err := a.Admins.StartSession(r.Context(), admin.ID)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -63,7 +63,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 // gets its cookie deleted.
 func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie(sessionCookie); err == nil {
-		if err := a.admins.EndSession(r.Context(), cookie.Value); err != nil {
+		if err := a.Admins.EndSession(r.Context(), cookie.Value); err != nil {
 			a.fail(w, err)
 			return
 		}
@@ -85,8 +85,8 @@ func (a *API) changePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ip, _ := resolveClient(r, a.proxies)
-	if err := a.admins.ChangePassword(r.Context(), ip, body.Email, body.CurrentPassword, body.Password); err != nil {
+	ip, _ := resolveClient(r, a.Proxies)
+	if err := a.Admins.ChangePassword(r.Context(), ip, body.Email, body.CurrentPassword, body.Password); err != nil {
 		a.fail(w, err)
 		return
 	}
@@ -102,7 +102,7 @@ func (a *API) serveSession(w http.ResponseWriter, r *http.Request) {
 // setSessionCookie sets the session cookie to token for maxAge seconds; a
 // negative maxAge deletes it.
 func (a *API) setSessionCookie(w http.ResponseWriter, r *http.Request, token string, maxAge int) {
-	_, scheme := resolveClient(r, a.proxies)
+	_, scheme := resolveClient(r, a.Proxies)
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookie,
 		Value:    token,

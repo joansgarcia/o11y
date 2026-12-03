@@ -10,6 +10,11 @@ import (
 	"time"
 )
 
+const selectIssues = `
+	SELECT id, project_id, status, title, culprit, level, event_count, user_count,
+		first_seen, last_seen, status_changed_at, coalesce(resolved_at, ''), coalesce(regressed_at, '')
+	FROM issues`
+
 // timeLayout stores times in UTC with a fixed width, so they sort as text.
 const timeLayout = "2006-01-02T15:04:05.000000000Z"
 
@@ -76,6 +81,10 @@ type Event struct {
 	Event           RawEvent
 }
 
+type scanner interface {
+	Scan(dest ...any) error
+}
+
 // Record stores event, received at receivedAt for the Project projectID, and
 // applies it to its Issue in one transaction: it creates the Issue for the
 // first Event of a Group Key and updates its aggregates. An Event for a
@@ -117,7 +126,7 @@ func Record(ctx context.Context, data *DB, projectID string, receivedAt time.Tim
 		return Change{}, nil
 	}
 
-	change, err := applyEvent(ctx, tx, projectID, key.Hash, now, event)
+	kind, issueID, err := applyEvent(ctx, tx, projectID, key.Hash, now, event)
 	if err != nil {
 		return Change{}, err
 	}
@@ -125,21 +134,25 @@ func Record(ctx context.Context, data *DB, projectID string, receivedAt time.Tim
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO events (id, project_id, event_id, issue_id, received_at, grouping_version, group_components, payload)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		NewID(), projectID, event.EventID, change.IssueID, now, key.Version, string(components), payload)
+		NewID(), projectID, event.EventID, issueID, now, key.Version, string(components), payload)
 	if err != nil {
 		return Change{}, fmt.Errorf("insert Event: %w", err)
 	}
 
 	if event.User != nil {
-		if err := countUser(ctx, tx, change.IssueID, event.User.ID); err != nil {
+		if err := countUser(ctx, tx, issueID, event.User.ID); err != nil {
 			return Change{}, err
 		}
+	}
+	issue, err := scanIssue(tx.QueryRowContext(ctx, selectIssues+" WHERE id = ?", issueID))
+	if err != nil {
+		return Change{}, fmt.Errorf("read Issue: %w", err)
 	}
 
 	if err := tx.Commit(); err != nil {
 		return Change{}, fmt.Errorf("commit record Event: %w", err)
 	}
-	return change, nil
+	return Change{Kind: kind, Issue: issue}, nil
 }
 
 // SetStatus changes the status of the Issue issueID by hand, at now. Every
@@ -181,10 +194,7 @@ func SetStatus(ctx context.Context, data *DB, issueID string, status Status, now
 func ListIssues(ctx context.Context, data *DB, projectID string) ([]Issue, error) {
 	// rowid follows the order of insertion, which ids within one
 	// millisecond do not.
-	rows, err := data.Read.QueryContext(ctx, `
-		SELECT id, project_id, status, title, culprit, level, event_count, user_count,
-			first_seen, last_seen, status_changed_at, coalesce(resolved_at, ''), coalesce(regressed_at, '')
-		FROM issues WHERE ? = '' OR project_id = ? ORDER BY rowid`, projectID, projectID)
+	rows, err := data.Read.QueryContext(ctx, selectIssues+" WHERE ? = '' OR project_id = ? ORDER BY rowid", projectID, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list Issues: %w", err)
 	}
@@ -192,23 +202,9 @@ func ListIssues(ctx context.Context, data *DB, projectID string) ([]Issue, error
 
 	var issues []Issue
 	for rows.Next() {
-		var issue Issue
-		var firstSeen, lastSeen, changedAt, resolvedAt, regressedAt string
-		if err := rows.Scan(&issue.ID, &issue.ProjectID, &issue.Status, &issue.Title, &issue.Culprit, &issue.Level, &issue.EventCount, &issue.UserCount,
-			&firstSeen, &lastSeen, &changedAt, &resolvedAt, &regressedAt); err != nil {
+		issue, err := scanIssue(rows)
+		if err != nil {
 			return nil, fmt.Errorf("list Issues: %w", err)
-		}
-		times := []struct {
-			text string
-			to   *time.Time
-		}{
-			{firstSeen, &issue.FirstSeen}, {lastSeen, &issue.LastSeen}, {changedAt, &issue.StatusChangedAt},
-			{resolvedAt, &issue.ResolvedAt}, {regressedAt, &issue.RegressedAt},
-		}
-		for _, t := range times {
-			if *t.to, err = parseTime(t.text); err != nil {
-				return nil, fmt.Errorf("list Issues: %w", err)
-			}
 		}
 		issues = append(issues, issue)
 	}
@@ -246,8 +242,8 @@ func ListEvents(ctx context.Context, data *DB, projectID string) ([]Event, error
 }
 
 // applyEvent creates or updates the Issue of groupKey for e, received at
-// now, and returns what it did.
-func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string, e RawEvent) (Change, error) {
+// now, and returns what it did to which Issue.
+func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string, e RawEvent) (ChangeKind, string, error) {
 	var issueID, firstSeen, lastSeen string
 	var status Status
 	var level Level
@@ -260,12 +256,12 @@ func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string
 			VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, 0, ?8, ?8, ?8)`,
 			issueID, projectID, groupKey, StatusOpen, title(e), culprit(e), e.Level, now)
 		if err != nil {
-			return Change{}, fmt.Errorf("insert Issue: %w", err)
+			return "", "", fmt.Errorf("insert Issue: %w", err)
 		}
-		return Change{Kind: IssueCreated, ProjectID: projectID, IssueID: issueID}, nil
+		return IssueCreated, issueID, nil
 	}
 	if err != nil {
-		return Change{}, fmt.Errorf("find Issue: %w", err)
+		return "", "", fmt.Errorf("find Issue: %w", err)
 	}
 
 	// Only a resolved Issue regresses: an ignored one stays ignored.
@@ -285,9 +281,9 @@ func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string
 		WHERE id = ?4`,
 		raiseLevel(level, e.Level), min(firstSeen, now), max(lastSeen, now), issueID, kind == IssueRegressed, now)
 	if err != nil {
-		return Change{}, fmt.Errorf("update Issue: %w", err)
+		return "", "", fmt.Errorf("update Issue: %w", err)
 	}
-	return Change{Kind: kind, ProjectID: projectID, IssueID: issueID}, nil
+	return kind, issueID, nil
 }
 
 // countUser adds userID to the Users of the Issue issueID, once.
@@ -307,6 +303,29 @@ func countUser(ctx context.Context, tx *sql.Tx, issueID, userID string) error {
 		return fmt.Errorf("count Issue User: %w", err)
 	}
 	return nil
+}
+
+func scanIssue(row scanner) (Issue, error) {
+	var issue Issue
+	var firstSeen, lastSeen, changedAt, resolvedAt, regressedAt string
+	if err := row.Scan(&issue.ID, &issue.ProjectID, &issue.Status, &issue.Title, &issue.Culprit, &issue.Level, &issue.EventCount, &issue.UserCount,
+		&firstSeen, &lastSeen, &changedAt, &resolvedAt, &regressedAt); err != nil {
+		return Issue{}, err
+	}
+	times := []struct {
+		text string
+		to   *time.Time
+	}{
+		{firstSeen, &issue.FirstSeen}, {lastSeen, &issue.LastSeen}, {changedAt, &issue.StatusChangedAt},
+		{resolvedAt, &issue.ResolvedAt}, {regressedAt, &issue.RegressedAt},
+	}
+	for _, t := range times {
+		var err error
+		if *t.to, err = parseTime(t.text); err != nil {
+			return Issue{}, err
+		}
+	}
+	return issue, nil
 }
 
 func raiseLevel(level, incoming Level) Level {

@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"github.com/joansgarcia/trace/core"
 )
@@ -28,18 +30,27 @@ const (
 	codeNotFound              = "not_found"
 	codeValidationFailed      = "validation_failed"
 	codeTooManyAttempts       = "too_many_attempts"
+	codeRealtimeOverloaded    = "realtime_overloaded"
 	codeInternal              = "internal_error"
 )
 
 // API is the REST API the web UI calls, same-origin and authenticated by
 // the session cookie. Its routes live in one api_<subdomain>.go file each.
 type API struct {
-	logger   *slog.Logger
-	proxies  []netip.Prefix
-	version  string
-	data     *core.DB
-	admins   *core.Admins
-	projects *core.Projects
+	APIConfig
+	streams atomic.Int64
+}
+
+type APIConfig struct {
+	Logger            *slog.Logger
+	Proxies           []netip.Prefix
+	Version           string
+	Data              *core.DB
+	Admins            *core.Admins
+	Projects          *core.Projects
+	Hub               *core.Hub
+	SSEMaxConnections int
+	Now               func() time.Time
 }
 
 type adminKey struct{}
@@ -55,28 +66,22 @@ type fieldDetail struct {
 	Code  string `json:"code"`
 }
 
-// NewAPI returns the API of the UI, reporting version. Requests from proxies
-// resolve their scheme, which decides whether the session cookie is Secure,
-// through the forwarding headers.
-func NewAPI(logger *slog.Logger, proxies []netip.Prefix, version string, data *core.DB, admins *core.Admins, projects *core.Projects) *API {
-	return &API{logger: logger, proxies: proxies, version: version, data: data, admins: admins, projects: projects}
+func NewAPI(config APIConfig) *API {
+	return &API{APIConfig: config}
 }
 
-// register adds the routes of every subdomain to mux, all behind
-// rejectCrossSite, so no route can miss the CSRF check.
 func (a *API) register(mux *http.ServeMux) {
 	routes := map[string]http.Handler{}
 	a.bindAuth(routes)
 	a.bindIssues(routes)
 	a.bindProjects(routes)
+	a.bindRealtime(routes)
 	a.bindVersion(routes)
 	for pattern, handler := range routes {
 		mux.Handle(pattern, rejectCrossSite(handler))
 	}
 }
 
-// authenticate serves next only for a request with a session, and puts its
-// Admin in the context.
 func (a *API) authenticate(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(sessionCookie)
@@ -84,7 +89,7 @@ func (a *API) authenticate(next http.HandlerFunc) http.Handler {
 			writeUnauthenticated(w)
 			return
 		}
-		admin, ok, err := a.admins.ResolveSession(r.Context(), cookie.Value)
+		admin, ok, err := a.Admins.ResolveSession(r.Context(), cookie.Value)
 		if err != nil {
 			a.fail(w, err)
 			return
@@ -97,8 +102,6 @@ func (a *API) authenticate(next http.HandlerFunc) http.Handler {
 	})
 }
 
-// fail writes the error response of err, a known error of core or an
-// internal one.
 func (a *API) fail(w http.ResponseWriter, err error) {
 	var invalid *core.ValidationError
 	var limited *core.LimitError
@@ -121,7 +124,7 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 	case errors.Is(err, core.ErrInvalidBootstrapToken):
 		writeError(w, http.StatusForbidden, apiError{Code: codeInvalidBootstrapToken, Message: "the installation URL is no longer valid"})
 	default:
-		a.logger.Error("api request failed", "err", err)
+		a.Logger.Error("api request failed", "err", err)
 		writeError(w, http.StatusInternalServerError, apiError{Code: codeInternal, Message: "internal error"})
 	}
 }
@@ -140,7 +143,6 @@ func rejectCrossSite(next http.Handler) http.Handler {
 	})
 }
 
-// contextAdmin returns the Admin that authenticate put in the context of r.
 func contextAdmin(r *http.Request) core.Admin {
 	return r.Context().Value(adminKey{}).(core.Admin)
 }

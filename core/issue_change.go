@@ -6,10 +6,6 @@ import (
 	"github.com/joansgarcia/trace/tools/subscriptions"
 )
 
-// changeBuffer is the number of changes a subscriber may leave unread before
-// later ones are dropped for it.
-const changeBuffer = 64
-
 // The kinds of change of an Issue.
 const (
 	// IssueCreated is the first Event of an Issue.
@@ -23,17 +19,8 @@ const (
 type ChangeKind string
 
 type Change struct {
-	Kind      ChangeKind
-	ProjectID string
-	IssueID   string
-}
-
-// NewChangeBroker returns the broker of the changes committed to data.db. A
-// slow subscriber never blocks a writer: once it leaves changeBuffer changes
-// unread, it misses the later ones until it catches up, so it must re-read
-// what it shows after each change rather than apply changes one by one.
-func NewChangeBroker() *subscriptions.Broker[Change] {
-	return subscriptions.NewBroker[Change](changeBuffer)
+	Kind  ChangeKind
+	Issue Issue
 }
 
 // PublishChanges wraps process as a processing function of the queue. It

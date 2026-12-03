@@ -44,23 +44,6 @@ func TestRequestsDuringShutdownReturnShuttingDown(t *testing.T) {
 	}
 }
 
-func TestShutdownClosesSubscriptions(t *testing.T) {
-	a := NewApp(t)
-	s := a.Changes().Subscribe()
-	defer s.Unsubscribe()
-
-	a.Stop(t)
-
-	select {
-	case _, open := <-s.Messages():
-		if open {
-			t.Fatal("got a notification, want the stream closed")
-		}
-	case <-time.After(timeout):
-		t.Fatal("timed out waiting for the stream to close")
-	}
-}
-
 func TestEventsAcceptedBeforeShutdownAreProcessedBeforeExit(t *testing.T) {
 	dir := t.TempDir()
 	started, release, process := newBlockingProcess()
@@ -305,7 +288,7 @@ func saveEvent(ctx context.Context, data *core.DB, event []byte) ([]core.Change,
 	if n, err := result.RowsAffected(); err != nil || n == 0 {
 		return nil, err
 	}
-	return []core.Change{{Kind: core.IssueUpdated, ProjectID: project}}, nil
+	return []core.Change{{Kind: core.IssueUpdated, Issue: core.Issue{ProjectID: project}}}, nil
 }
 
 // withEventsTable makes the app apply the built-in migrations plus one that

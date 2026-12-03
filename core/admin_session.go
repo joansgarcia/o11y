@@ -52,19 +52,10 @@ func (a *Admins) StartSession(ctx context.Context, adminID string) (string, erro
 // past SessionLifetime.
 func (a *Admins) ResolveSession(ctx context.Context, token string) (Admin, bool, error) {
 	now := a.now()
-	idleCutoff, lifetimeCutoff := sessionCutoffs(now)
 	key := hashSecret(token)
-	var admin Admin
-	var lastUsed string
-	err := a.data.Read.QueryRowContext(ctx, `
-		SELECT a.id, a.email, s.last_used_at FROM admin_sessions s JOIN admins a ON a.id = s.admin_id
-		WHERE s.token = ? AND s.last_used_at >= ? AND s.created_at >= ?`,
-		key, idleCutoff, lifetimeCutoff).Scan(&admin.ID, &admin.Email, &lastUsed)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Admin{}, false, nil
-	}
-	if err != nil {
-		return Admin{}, false, fmt.Errorf("resolve session: %w", err)
+	admin, lastUsed, ok, err := a.findSession(ctx, key, now)
+	if err != nil || !ok {
+		return Admin{}, false, err
 	}
 
 	if lastUsed < formatTime(now.Add(-sessionTouch)) {
@@ -76,12 +67,34 @@ func (a *Admins) ResolveSession(ctx context.Context, token string) (Admin, bool,
 	return admin, true, nil
 }
 
+func (a *Admins) CheckSession(ctx context.Context, token string) (bool, error) {
+	_, _, ok, err := a.findSession(ctx, hashSecret(token), a.now())
+	return ok, err
+}
+
 // EndSession deletes the session of token, if any.
 func (a *Admins) EndSession(ctx context.Context, token string) error {
 	if _, err := a.data.Write.ExecContext(ctx, "DELETE FROM admin_sessions WHERE token = ?", hashSecret(token)); err != nil {
 		return fmt.Errorf("delete session: %w", err)
 	}
 	return nil
+}
+
+func (a *Admins) findSession(ctx context.Context, key string, now time.Time) (Admin, string, bool, error) {
+	idleCutoff, lifetimeCutoff := sessionCutoffs(now)
+	var admin Admin
+	var lastUsed string
+	err := a.data.Read.QueryRowContext(ctx, `
+		SELECT a.id, a.email, s.last_used_at FROM admin_sessions s JOIN admins a ON a.id = s.admin_id
+		WHERE s.token = ? AND s.last_used_at >= ? AND s.created_at >= ?`,
+		key, idleCutoff, lifetimeCutoff).Scan(&admin.ID, &admin.Email, &lastUsed)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Admin{}, "", false, nil
+	}
+	if err != nil {
+		return Admin{}, "", false, fmt.Errorf("resolve session: %w", err)
+	}
+	return admin, lastUsed, true, nil
 }
 
 // sessionCutoffs returns the oldest last_used_at and created_at of a session

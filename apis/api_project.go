@@ -36,7 +36,7 @@ func (a *API) bindProjects(routes map[string]http.Handler) {
 }
 
 func (a *API) listProjects(w http.ResponseWriter, r *http.Request) {
-	projects, err := a.projects.List(r.Context())
+	projects, err := a.Projects.List(r.Context())
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -57,7 +57,7 @@ func (a *API) createProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	project, key, err := a.projects.Create(r.Context(), body.Name, body.Slug)
+	project, key, err := a.Projects.Create(r.Context(), body.Name, body.Slug)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -66,7 +66,7 @@ func (a *API) createProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) serveProject(w http.ResponseWriter, r *http.Request) {
-	project, err := a.projects.Get(r.Context(), r.PathValue("id"))
+	project, err := a.Projects.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -84,7 +84,7 @@ func (a *API) updateProject(w http.ResponseWriter, r *http.Request) {
 	if body.RateLimit != nil {
 		project.RateLimit = *body.RateLimit
 	}
-	project, err := a.projects.Update(r.Context(), project)
+	project, err := a.Projects.Update(r.Context(), project)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -93,7 +93,7 @@ func (a *API) updateProject(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) listKeys(w http.ResponseWriter, r *http.Request) {
-	keys, err := a.projects.ListKeys(r.Context(), r.PathValue("id"))
+	keys, err := a.Projects.ListKeys(r.Context(), r.PathValue("id"))
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -113,7 +113,7 @@ func (a *API) createKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	key, err := a.projects.CreateKey(r.Context(), r.PathValue("id"), body.Label)
+	key, err := a.Projects.CreateKey(r.Context(), r.PathValue("id"), body.Label)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -122,7 +122,7 @@ func (a *API) createKey(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) revokeKey(w http.ResponseWriter, r *http.Request) {
-	if err := a.projects.Revoke(r.Context(), r.PathValue("id"), r.PathValue("key")); err != nil {
+	if err := a.Projects.Revoke(r.Context(), r.PathValue("id"), r.PathValue("key")); err != nil {
 		a.fail(w, err)
 		return
 	}

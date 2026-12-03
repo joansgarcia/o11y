@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/tools/subscriptions"
 )
 
 const (
@@ -41,10 +40,14 @@ type endpoint struct {
 	Handler  *core.IngestHandler
 	Projects *core.Projects
 	Queue    *core.Queue
-	Changes  *subscriptions.Broker[core.Change]
+	Changes  changeFeed
 	Database *core.Database
 	Data     *core.DB
 }
+
+// changeFeed receives every change the endpoint commits, and drops them
+// once full rather than block the queue.
+type changeFeed chan core.Change
 
 type syncBuffer struct {
 	mu  sync.Mutex
@@ -68,6 +71,13 @@ type setup struct {
 	release <-chan struct{}
 	config  core.IngestConfig
 	logs    io.Writer
+}
+
+func (f changeFeed) Publish(change core.Change) {
+	select {
+	case f <- change:
+	default:
+	}
 }
 
 func (b *syncBuffer) Write(p []byte) (int, error) {
@@ -291,8 +301,7 @@ func newEndpoint(t *testing.T, options ...option) *endpoint {
 	}
 
 	s := openDatabase(t, t.TempDir())
-	changes := core.NewChangeBroker()
-	t.Cleanup(changes.Close)
+	changes := make(changeFeed, 1024)
 	config := core.QueueConfig{DB: s.Ingest, Logger: logger}
 	if o.process {
 		process := core.PublishChanges(changes, core.NewProcess(logger), s.Data)

@@ -64,6 +64,9 @@ func newServe(version string) *cobra.Command {
 			if config.IngestMaxPending <= 0 {
 				return fmt.Errorf("invalid ingest max pending %d: use a number of Events above 0", config.IngestMaxPending)
 			}
+			if config.SSEMaxConnections <= 0 {
+				return fmt.Errorf("invalid SSE max connections %d: use a number of connections above 0", config.SSEMaxConnections)
+			}
 			config.Logger = logger
 			config.Version = version
 			logger.Info("starting",
@@ -76,6 +79,7 @@ func newServe(version string) *cobra.Command {
 				"trusted_proxies", config.TrustedProxies,
 				"ingest_rate_limit", config.IngestRateLimit,
 				"ingest_max_pending", config.IngestMaxPending,
+				"sse_max_connections", config.SSEMaxConnections,
 			)
 
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
@@ -93,6 +97,7 @@ func newServe(version string) *cobra.Command {
 	flags.DurationVar(&config.ShutdownTimeout, "shutdown-timeout", defaultShutdownTimeout, "maximum time to wait for a graceful shutdown")
 	flags.Float64Var(&config.IngestRateLimit, "ingest-rate-limit", core.DefaultRateLimit, "default rate limit of each Project, in Events/s; the burst is 5 s of it, at least 100 Events")
 	flags.IntVar(&config.IngestMaxPending, "ingest-max-pending", core.DefaultMaxPending, "largest backlog of accepted Events not yet processed; beyond it, ingestion answers 503")
+	flags.IntVar(&config.SSEMaxConnections, "sse-max-connections", apis.DefaultSSEMaxConnections, "largest number of open Realtime streams; beyond it, a new one answers 503")
 	flags.StringSliceVar(&trustedProxies, "trusted-proxies", nil, "comma-separated CIDRs of the reverse proxies whose X-Forwarded-For and X-Forwarded-Proto headers are trusted")
 
 	return serve

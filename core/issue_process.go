@@ -35,7 +35,7 @@ func NewProcess(logger *slog.Logger) func(ctx context.Context, data *DB, payload
 			return nil, nil
 		case err != nil:
 			return nil, err
-		case change == Change{}:
+		case change.Kind == "":
 			return nil, nil
 		}
 		return []Change{change}, nil

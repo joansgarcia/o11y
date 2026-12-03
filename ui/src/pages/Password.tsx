@@ -4,14 +4,17 @@ import { createSignal, Show } from 'solid-js'
 import { request } from '../api'
 import { Field } from '../components/Field'
 import { LocaleSelect } from '../components/LocaleSelect'
+import { takeSignIn } from '../handover'
 import { errorMessage, fieldErrorMessage, t } from '../i18n'
 
 // Password changes the password of an Admin from the login, without a
 // session: it asks for the email and the current password, as the login
 // does. The server ends every session of the Admin, so a change sends the
-// Admin back to the login.
+// Admin back to the login. After a sign-in with a temporary password, it
+// comes filled with that sign-in.
 export function Password() {
   const navigate = useNavigate()
+  const temporary = takeSignIn()
   const [error, setError] = createSignal<APIError>()
   const [busy, setBusy] = createSignal(false)
 
@@ -47,10 +50,14 @@ export function Password() {
     <main class="auth">
       <LocaleSelect />
       <h1>{t('password.title')}</h1>
-      <p>{t('password.intro')}</p>
+      <p>
+        {temporary
+          ? t('password.temporary')
+          : t('password.intro')}
+      </p>
       <form onSubmit={submit} novalidate>
-        <Field name="email" label={t('auth.email')} type="email" autocomplete="username" error={fieldError('email')} />
-        <Field name="current_password" label={t('password.current')} type="password" autocomplete="current-password" error={fieldError('current_password')} />
+        <Field name="email" label={t('auth.email')} type="email" autocomplete="username" value={temporary?.email ?? ''} error={fieldError('email')} />
+        <Field name="current_password" label={t('password.current')} type="password" autocomplete="current-password" value={temporary?.password ?? ''} error={fieldError('current_password')} />
         <Field name="password" label={t('password.new')} type="password" autocomplete="new-password" error={fieldError('password')} />
         <Show when={error()}>
           {err => (

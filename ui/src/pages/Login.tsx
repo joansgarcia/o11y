@@ -1,14 +1,24 @@
 import { useNavigate } from '@solidjs/router'
-import { request } from '../api'
+import { APIError, request } from '../api'
 import { Credentials } from '../components/Credentials'
 import { LocaleSelect } from '../components/LocaleSelect'
+import { handOverSignIn } from '../handover'
 import { t } from '../i18n'
 
 export function Login() {
   const navigate = useNavigate()
 
   const signIn = async (email: string, password: string) => {
-    await request('POST', '/api/login', { email, password })
+    try {
+      await request('POST', '/api/login', { email, password })
+    }
+    catch (err) {
+      if (!(err instanceof APIError && err.code === 'password_change_required'))
+        throw err
+      handOverSignIn({ email, password })
+      navigate('/password')
+      return
+    }
     navigate('/', { replace: true })
   }
 

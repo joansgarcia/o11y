@@ -11,7 +11,8 @@
   "nav": {
     "home": "Inicio",
     "issues": "Issues",
-    "projects": "Projects"
+    "projects": "Projects",
+    "admins": "Admins"
   },
   "home": {
     "title": "Inicio",
@@ -56,6 +57,31 @@
     "created": "Creada",
     "new_key": "Nueva Ingest Key \"{{ label }}\". Cópiala ahora: la lista solo muestra sus últimos dígitos."
   },
+  "admins": {
+    "title": "Admins",
+    "intro": "Todos los Admins pueden gestionar los Projects y a los demás Admins.",
+    "name": "Nombre",
+    "name_optional": "Nombre (opcional)",
+    "created": "Creado",
+    "status": "Estado",
+    "temporary": "Debe cambiar la contraseña",
+    "new": "Nuevo Admin",
+    "temporary_password": "Contraseña temporal",
+    "create": "Crear Admin",
+    "edit": "Editar",
+    "edit_label": "Editar {{ email }}",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "reset": "Restablecer contraseña",
+    "reset_label": "Restablecer la contraseña de {{ email }}",
+    "reset_warning": "Se cierran sus sesiones y deberá cambiar esta contraseña al volver a iniciar sesión.",
+    "new_temporary": "Contraseña temporal nueva",
+    "reset_submit": "Restablecer contraseña",
+    "delete": "Eliminar",
+    "delete_label": "Eliminar {{ email }}",
+    "delete_warning": "Pierde el acceso de inmediato.",
+    "delete_confirm": "Sí, eliminar"
+  },
   "auth": {
     "email": "Email",
     "password": "Contraseña",
@@ -77,7 +103,8 @@
     "new": "Contraseña nueva",
     "submit": "Cambiar contraseña",
     "invalid_credentials": "El email o la contraseña actual no son correctos.",
-    "back": "Volver a iniciar sesión"
+    "back": "Volver a iniciar sesión",
+    "temporary": "Tu contraseña es temporal: elige una nueva para iniciar sesión."
   },
   "issues": {
     "title": "Issues",
@@ -97,6 +124,9 @@
     "internal_error": "El servidor falló. Inténtalo de nuevo.",
     "too_many_attempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
     "not_found": "No existe, o ya no existe.",
+    "last_admin": "No se puede eliminar al último Admin.",
+    "password_change_required": "Cambia tu contraseña temporal para iniciar sesión.",
+    "own_password": "Cambia tu propia contraseña con la actual, desde el inicio de sesión.",
     "field": {
       "invalid": "Introduce un valor válido.",
       "too_short": "Demasiado corto.",

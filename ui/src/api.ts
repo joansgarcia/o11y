@@ -30,6 +30,14 @@ export interface KeyItem {
   last_used_at: string | null
 }
 
+export interface AdminItem {
+  id: string
+  email: string
+  name: string
+  created_at: string
+  temporary_password: boolean
+}
+
 export interface FieldError {
   field: string
   code: string

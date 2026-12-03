@@ -38,7 +38,11 @@
     "redaction_terms": "Extra Redaction terms, comma-separated",
     "rate_limit": "Rate limit in Events/s (empty for the default)",
     "save": "Save",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "delete_title": "Delete Project",
+    "delete_warning": "The Project stops receiving Events at once and its Events and Issues are deleted for good.",
+    "delete_confirm": "Type {{ slug }} to confirm",
+    "delete": "Delete Project"
   },
   "keys": {
     "title": "Ingest Keys",

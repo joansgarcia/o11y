@@ -172,16 +172,10 @@ func TestEditedAdminIsListed(t *testing.T) {
 func listAdmins(t *testing.T, a *App, cookie map[string]string) []adminItem {
 	t.Helper()
 
-	res, body := a.send(t, http.MethodGet, "/api/admins", nil, cookie)
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("list admins = %d %s, want 200", res.StatusCode, body)
-	}
 	var got struct {
 		Admins []adminItem `json:"admins"`
 	}
-	if err := json.Unmarshal([]byte(body), &got); err != nil {
-		t.Fatalf("decode admins %q: %v", body, err)
-	}
+	getJSON(t, a, cookie, "/api/admins", &got)
 	return got.Admins
 }
 

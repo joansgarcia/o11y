@@ -30,6 +30,7 @@ func (a *API) bindProjects(routes map[string]http.Handler) {
 	routes["POST /api/projects"] = a.authenticate(a.createProject)
 	routes["GET /api/projects/{id}"] = a.authenticate(a.serveProject)
 	routes["PUT /api/projects/{id}"] = a.authenticate(a.updateProject)
+	routes["DELETE /api/projects/{id}"] = a.authenticate(a.deleteProject)
 	routes["GET /api/projects/{id}/keys"] = a.authenticate(a.listKeys)
 	routes["POST /api/projects/{id}/keys"] = a.authenticate(a.createKey)
 	routes["DELETE /api/projects/{id}/keys/{key}"] = a.authenticate(a.revokeKey)
@@ -90,6 +91,14 @@ func (a *API) updateProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]projectItem{"project": toProjectItem(project)})
+}
+
+func (a *API) deleteProject(w http.ResponseWriter, r *http.Request) {
+	if err := a.Projects.Delete(r.Context(), r.PathValue("id"), a.Now()); err != nil {
+		a.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (a *API) listKeys(w http.ResponseWriter, r *http.Request) {

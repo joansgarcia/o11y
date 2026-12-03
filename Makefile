@@ -4,58 +4,24 @@ BINARY := trace
 LDFLAGS := -s -w -X main.version=$(VERSION)
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
 
-.PHONY: dev build test lint bench go-dev go-build go-test go-lint ui-dev ui-build ui-test ui-lint
+# TAGS=ui embeds the Vite build in ui/build/, which pnpm build must produce
+# first. Without it the binary serves a placeholder page.
+TAGS ?=
 
-# Each main target covers the Go server and the JS workspace. The go-*
-# targets need no Node, so the server builds and tests without it; the ui-*
-# targets need Node and pnpm (see engines and packageManager in package.json).
+.PHONY: dev build test lint bench
 
 dev:
-	$(MAKE) -j2 go-dev ui-dev
-
-# build embeds the web UI: the Vite build first, then go build -tags ui.
-build: ui-build
-	CGO_ENABLED=0 go build -tags ui -trimpath -ldflags "$(LDFLAGS)" -o bin/$(BINARY) .
-
-test: go-test ui-test
-
-lint: go-lint ui-lint
-
-go-dev:
 	go run . serve --log-level=debug
 
-# go-build builds the binary without the web UI; it serves a placeholder page.
-go-build:
-	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$(BINARY) .
+build:
+	CGO_ENABLED=0 go build -tags "$(TAGS)" -trimpath -ldflags "$(LDFLAGS)" -o bin/$(BINARY) .
 
-go-test:
+test:
 	go test -race ./...
 
-go-lint:
+lint:
 	test -z "$$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w on the files above"; exit 1; }
-	$(GOLANGCI_LINT) run
-
-# ui-dev serves the UI with hot reload on the Vite port, proxying /api/ to
-# the server of go-dev.
-ui-dev: node_modules/.modules.yaml
-	pnpm --filter ./ui dev
-
-ui-build: node_modules/.modules.yaml
-	pnpm build
-
-# ui-test also runs the Go tests against the embedded Vite build.
-ui-test: ui-build
-	pnpm test
-	go test -race -tags ui ./apis ./cmd ./ui
-
-ui-lint: ui-build
-	pnpm lint
-	pnpm typecheck
-	$(GOLANGCI_LINT) run --build-tags ui
-
-node_modules/.modules.yaml: package.json pnpm-lock.yaml pnpm-workspace.yaml ui/package.json
-	pnpm install --frozen-lockfile
-	touch $@
+	$(GOLANGCI_LINT) run --build-tags "$(TAGS)"
 
 # bench verifies ADR 0001 against a real server, through its ingest endpoint.
 # BENCH_SERVER wraps the binary, such as to limit its CPUs and memory;
@@ -66,5 +32,5 @@ BENCH_SERVER ?=
 BENCH_FLAGS ?=
 export BENCH_FLAGS
 
-bench: go-build
+bench: build
 	go run ./bench -server "$(strip $(BENCH_SERVER) bin/$(BINARY))" $$BENCH_FLAGS

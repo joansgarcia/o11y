@@ -113,7 +113,7 @@ func Record(ctx context.Context, data *DB, projectID string, receivedAt time.Tim
 	defer func() { _ = tx.Rollback() }()
 
 	var projectCount, stored int
-	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM projects WHERE id = ?", projectID).Scan(&projectCount); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM live_projects WHERE id = ?", projectID).Scan(&projectCount); err != nil {
 		return Change{}, fmt.Errorf("find Project: %w", err)
 	}
 	if projectCount == 0 {
@@ -194,7 +194,7 @@ func SetStatus(ctx context.Context, data *DB, issueID string, status Status, now
 func ListIssues(ctx context.Context, data *DB, projectID string) ([]Issue, error) {
 	// rowid follows the order of insertion, which ids within one
 	// millisecond do not.
-	rows, err := data.Read.QueryContext(ctx, selectIssues+" WHERE ? = '' OR project_id = ? ORDER BY rowid", projectID, projectID)
+	rows, err := data.Read.QueryContext(ctx, selectIssues+" WHERE (? = '' OR project_id = ?) AND project_id IN (SELECT id FROM live_projects) ORDER BY rowid", projectID, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list Issues: %w", err)
 	}

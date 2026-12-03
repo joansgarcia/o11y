@@ -2,24 +2,28 @@ import type { RouterHistory } from '@solidjs/router'
 import { browserHistory, createRouter } from '@solidjs/router'
 import { untrack } from 'solid-js'
 import { Bootstrap } from './pages/Bootstrap'
+import { Home } from './pages/Home'
 import { Issues } from './pages/Issues'
 import { Login } from './pages/Login'
 import { Password } from './pages/Password'
+import { Project } from './pages/Project'
+import { Projects } from './pages/Projects'
 
 export interface AppProps {
-  // history is the browser history, or a memory history in tests.
   history?: RouterHistory
 }
 
 export function App(props: AppProps) {
   const Router = createRouter({
     routes: [
-      { path: '/', component: Issues },
+      { path: '/', component: Home },
+      { path: '/issues', component: Issues },
+      { path: '/projects', component: Projects },
+      { path: '/projects/:id', component: Project },
       { path: '/login', component: Login },
       { path: '/bootstrap', component: Bootstrap },
       { path: '/password', component: Password },
     ],
-    // The router reads its history once; a later one would be ignored.
     history: untrack(() => props.history) ?? browserHistory(),
   })
 

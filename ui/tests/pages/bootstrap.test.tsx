@@ -11,6 +11,16 @@ it('creates the first Admin with the token of the installation URL, then signs i
       return { status: 201 }
     },
     'POST /api/login': () => ({ status: 204 }),
+    'GET /api/session': () => ({
+      status: 200,
+      body: {
+        admin: { id: 'a1', email: 'ana@example.com' },
+      },
+    }),
+    'GET /api/projects': () => ({
+      status: 200,
+      body: { projects: [] },
+    }),
     'GET /api/issues': () => ({
       status: 200,
       body: { issues: [] },
@@ -30,7 +40,7 @@ it('creates the first Admin with the token of the installation URL, then signs i
   fill('Password', 'correct horse battery')
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
-  expect(await screen.findByText('No Issues yet.')).toBeTruthy()
+  expect(await screen.findByText('Signed in as ana@example.com')).toBeTruthy()
   expect(await screen.findByText('Version v1.4.0')).toBeTruthy()
   expect(sent).toEqual({ token: 'abc123', email: 'ana@example.com', password: 'correct horse battery' })
 })

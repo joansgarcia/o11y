@@ -4,10 +4,12 @@ export interface FieldProps {
   // name is the key of the value in the FormData of the form.
   name: string
   label: string
-  type: 'email' | 'password' | 'text'
+  type: 'email' | 'password' | 'text' | 'number'
   autocomplete: string
   // error is the translated message of the field, shown next to it.
   error: string | undefined
+  value?: string
+  optional?: boolean
 }
 
 export function Field(props: FieldProps) {
@@ -22,7 +24,11 @@ export function Field(props: FieldProps) {
         name={props.name}
         type={props.type}
         autocomplete={props.autocomplete}
-        required
+        value={props.value ?? ''}
+        step={props.type === 'number'
+          ? 'any'
+          : undefined}
+        required={!props.optional}
         aria-invalid={props.error ? 'true' : undefined}
         aria-describedby={props.error ? errorId : undefined}
       />

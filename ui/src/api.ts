@@ -11,6 +11,25 @@ export interface IssueItem {
   last_seen: string
 }
 
+export interface ProjectItem {
+  id: string
+  name: string
+  slug: string
+  redaction_terms: string[]
+  // rate_limit is the override in Events/s, or null for the default.
+  rate_limit: number | null
+}
+
+export interface KeyItem {
+  id: string
+  label: string
+  // key comes only in the response that creates the key.
+  key?: string
+  last_digits: string
+  created_at: string
+  last_used_at: string | null
+}
+
 export interface FieldError {
   field: string
   code: string

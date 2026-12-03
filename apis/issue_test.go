@@ -26,7 +26,7 @@ func TestIssuesListsTheIssuesOfEveryProject(t *testing.T) {
 	a := startAppWithAdmin(t, "ana@example.com")
 	cookie := signIn(t, a, "ana@example.com")
 	for _, name := range []string{"shop", "billing"} {
-		project, _, err := a.Projects().Create(t.Context(), name)
+		project, _, err := a.Projects().Create(t.Context(), name, name)
 		if err != nil {
 			t.Fatalf("create project: %v", err)
 		}

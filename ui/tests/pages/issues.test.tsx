@@ -8,7 +8,7 @@ it('sends a visitor without a session to the login', async () => {
     'GET /api/issues': () => apiError(401, 'unauthenticated'),
     'GET /api/version': () => apiError(401, 'unauthenticated'),
   })
-  mount('/')
+  mount('/issues')
 
   expect(await screen.findByRole('heading', { name: 'Sign in to Trace' })).toBeTruthy()
 })
@@ -29,7 +29,7 @@ it('signs out and returns to the login', async () => {
       return { status: 204 }
     },
   })
-  mount('/')
+  mount('/issues')
 
   fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 

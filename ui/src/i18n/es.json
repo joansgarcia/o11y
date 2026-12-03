@@ -8,6 +8,54 @@
   "header": {
     "version": "Versión {{ version }}"
   },
+  "nav": {
+    "home": "Inicio",
+    "issues": "Issues",
+    "projects": "Projects"
+  },
+  "home": {
+    "title": "Inicio",
+    "signed_in": "Sesión iniciada como {{ email }}",
+    "projects_one": "{{ count }} Project",
+    "projects_other": "{{ count }} Projects",
+    "open_issues_one": "{{ count }} Issue abierto",
+    "open_issues_other": "{{ count }} Issues abiertos",
+    "first_project": "Crea tu primer Project"
+  },
+  "projects": {
+    "title": "Projects",
+    "empty": "Todavía no hay Projects.",
+    "new": "Nuevo Project",
+    "name": "Nombre",
+    "slug": "Slug (a-z, 0-9 y -)",
+    "create": "Crear Project"
+  },
+  "project": {
+    "back": "Todos los Projects",
+    "settings": "Ajustes",
+    "slug_warning": "Cambiar el slug puede romper tus scripts de build. Procede con cuidado.",
+    "redaction_terms": "Términos extra de Redaction, separados por comas",
+    "rate_limit": "Rate limit en Events/s (vacío para el predeterminado)",
+    "save": "Guardar",
+    "saved": "Guardado."
+  },
+  "keys": {
+    "title": "Ingest Keys",
+    "empty": "No hay Ingest Keys activas.",
+    "label": "Etiqueta",
+    "create": "Crear Ingest Key",
+    "revoke": "Revocar",
+    "revoke_label": "Revocar {{ label }}",
+    "last_used": "Último uso",
+    "never_used": "Nunca",
+    "revoke_warning": "Los SDKs que usen esta key dejarán de poder enviar Events.",
+    "revoke_last_warning": "Es la última Ingest Key: el Project dejará de recibir Events hasta que crees otra.",
+    "revoke_confirm": "Sí, revocar",
+    "cancel": "Cancelar",
+    "key": "Key",
+    "created": "Creada",
+    "new_key": "Nueva Ingest Key \"{{ label }}\". Cópiala ahora: la lista solo muestra sus últimos dígitos."
+  },
   "auth": {
     "email": "Email",
     "password": "Contraseña",
@@ -48,9 +96,12 @@
     "csrf_rejected": "La petición se bloqueó porque no venía de Trace.",
     "internal_error": "El servidor falló. Inténtalo de nuevo.",
     "too_many_attempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+    "not_found": "No existe, o ya no existe.",
     "field": {
       "invalid": "Introduce un valor válido.",
-      "too_short": "Demasiado corto."
+      "too_short": "Demasiado corto.",
+      "required": "Obligatorio.",
+      "taken": "Ya está en uso."
     }
   }
 }

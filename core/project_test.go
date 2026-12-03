@@ -13,7 +13,7 @@ func TestCreatedKeyResolvesToItsProject(t *testing.T) {
 	p := core.NewProjects(openDatabase(t, t.TempDir()).Data)
 	project, key := create(t, p)
 
-	got, ok, err := p.Resolve(t.Context(), key)
+	got, ok, err := p.Resolve(t.Context(), key.Key)
 
 	if err != nil || !ok || !reflect.DeepEqual(got, project) {
 		t.Errorf("resolve = %+v %t %v, want %+v true nil", got, ok, err, project)
@@ -38,11 +38,11 @@ func TestUnknownOrRevokedKeyDoesNotResolve(t *testing.T) {
 		{
 			name: "revoked key",
 			key: func(t *testing.T, p *core.Projects) string {
-				_, key := create(t, p)
-				if err := p.Revoke(t.Context(), key); err != nil {
+				project, key := create(t, p)
+				if err := p.Revoke(t.Context(), project.ID, key.ID); err != nil {
 					t.Fatalf("revoke key: %v", err)
 				}
-				return key
+				return key.Key
 			},
 		},
 	}
@@ -60,10 +60,10 @@ func TestUnknownOrRevokedKeyDoesNotResolve(t *testing.T) {
 	}
 }
 
-func create(t *testing.T, p *core.Projects) (core.Project, string) {
+func create(t *testing.T, p *core.Projects) (core.Project, core.IngestKey) {
 	t.Helper()
 
-	project, key, err := p.Create(t.Context(), "checkout")
+	project, key, err := p.Create(t.Context(), "checkout", "checkout")
 	if err != nil {
 		t.Fatalf("create project: %v", err)
 	}

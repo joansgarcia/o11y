@@ -1,0 +1,252 @@
+import type { Reply, Routes } from '../helpers/api'
+import { fireEvent, screen } from '@solidjs/testing-library'
+import { expect, it, vi } from 'vitest'
+import { apiError, fakeAPI } from '../helpers/api'
+import { fill, mount, readDescription } from '../helpers/app'
+
+const checkout = {
+  id: 'p1',
+  name: 'Checkout',
+  slug: 'checkout',
+  redaction_terms: [],
+  rate_limit: null,
+}
+const defaultKey = {
+  id: 'k1',
+  label: 'default',
+  last_digits: 'GHIJ',
+  created_at: '2026-12-01T10:00:00Z',
+  last_used_at: null,
+}
+const createdDefaultKey = {
+  ...defaultKey,
+  key: 'trace_0123456789abcdefghijABCDEFGHIJ',
+}
+
+it('creates a Project and shows its default Ingest Key at once', async () => {
+  let sent: unknown
+  fakeAPI(signedIn({
+    'GET /api/projects': () => ok({ projects: [] }),
+    'POST /api/projects': (body) => {
+      sent = body
+      return {
+        status: 201,
+        body: { project: checkout, key: createdDefaultKey },
+      }
+    },
+    'GET /api/projects/p1': () => ok({ project: checkout }),
+    'GET /api/projects/p1/keys': () => ok({
+      keys: [defaultKey],
+    }),
+  }))
+  mount('/projects')
+
+  await screen.findByText('No Projects yet.')
+  fill('Name', 'Checkout')
+  fill('Slug (a-z, 0-9 and -)', 'checkout')
+  fireEvent.click(screen.getByRole('button', { name: 'Create Project' }))
+
+  expect(await screen.findByText(createdDefaultKey.key)).toBeTruthy()
+  expect(screen.getByRole('cell', { name: 'trace_****GHIJ' })).toBeTruthy()
+  expect(sent).toEqual({ name: 'Checkout', slug: 'checkout' })
+})
+
+it('shows a taken slug next to its field', async () => {
+  fakeAPI(signedIn({
+    'GET /api/projects': () => ok({
+      projects: [checkout],
+    }),
+    'POST /api/projects': () => apiError(400, 'validation_failed', [
+      { field: 'slug', code: 'taken' },
+    ]),
+  }))
+  mount('/projects')
+
+  await screen.findByRole('link', { name: 'Checkout' })
+  fill('Name', 'Checkout again')
+  fill('Slug (a-z, 0-9 and -)', 'checkout')
+  fireEvent.click(screen.getByRole('button', { name: 'Create Project' }))
+
+  await screen.findByText('Some fields are not valid.')
+  expect(readDescription(screen.getByLabelText('Slug (a-z, 0-9 and -)'))).toBe('Already in use.')
+})
+
+it('revokes an Ingest Key and drops it from the list', async () => {
+  const staging = {
+    ...defaultKey,
+    id: 'k2',
+    label: 'staging',
+    last_digits: 'ing0',
+    last_used_at: '2026-12-01T11:00:00Z',
+  }
+  let revoked = false
+  fakeAPI(signedIn({
+    'GET /api/projects/p1': () => ok({ project: checkout }),
+    'GET /api/projects/p1/keys': () => ok({
+      keys: [defaultKey, staging],
+    }),
+    'DELETE /api/projects/p1/keys/k2': () => {
+      revoked = true
+      return { status: 204 }
+    },
+  }))
+  mount('/projects/p1')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Revoke staging' }))
+  expect(await screen.findByText('SDKs that use this key will stop sending Events.')).toBeTruthy()
+  expect(revoked).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, revoke' }))
+
+  await expect.poll(() => screen.queryByText('trace_****ing0')).toBeNull()
+  expect(screen.getByText('trace_****GHIJ')).toBeTruthy()
+  expect(revoked).toBe(true)
+})
+
+it('warns before revoking the last Ingest Key', async () => {
+  fakeAPI(signedIn({
+    'GET /api/projects/p1': () => ok({ project: checkout }),
+    'GET /api/projects/p1/keys': () => ok({
+      keys: [defaultKey],
+    }),
+  }))
+  mount('/projects/p1')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Revoke default' }))
+
+  expect(await screen.findByText('This is the last Ingest Key: the Project stops receiving Events until you create another one.')).toBeTruthy()
+})
+
+it('adds an Ingest Key with a label', async () => {
+  const added = {
+    ...defaultKey,
+    id: 'k3',
+    label: 'mobile',
+    key: 'trace_mobilemobilemobilemobilemobil',
+    last_digits: 'obil',
+  }
+  let sent: unknown
+  fakeAPI(signedIn({
+    'GET /api/projects/p1': () => ok({ project: checkout }),
+    'GET /api/projects/p1/keys': () => ok({
+      keys: [defaultKey],
+    }),
+    'POST /api/projects/p1/keys': (body) => {
+      sent = body
+      return {
+        status: 201,
+        body: { key: added },
+      }
+    },
+  }))
+  mount('/projects/p1')
+
+  await screen.findByText('trace_****GHIJ')
+  fill('Label', 'mobile')
+  fireEvent.click(screen.getByRole('button', { name: 'Create Ingest Key' }))
+
+  expect(await screen.findByText(added.key)).toBeTruthy()
+  expect(screen.getByRole('cell', { name: 'trace_****obil' })).toBeTruthy()
+  expect(sent).toEqual({ label: 'mobile' })
+})
+
+it('warns that changing the slug can break build scripts', async () => {
+  fakeAPI(signedIn({
+    'GET /api/projects/p1': () => ok({ project: checkout }),
+    'GET /api/projects/p1/keys': () => ok({
+      keys: [defaultKey],
+    }),
+  }))
+  mount('/projects/p1')
+  await screen.findByRole('heading', { name: 'Checkout' })
+  const warning = 'Changing the slug can break your build scripts. Proceed carefully.'
+  expect(screen.queryByText(warning)).toBeNull()
+
+  fill('Slug (a-z, 0-9 and -)', 'payments')
+
+  expect(await screen.findByText(warning)).toBeTruthy()
+})
+
+it('saves the Redaction terms and the rate limit', async () => {
+  let sent: unknown
+  fakeAPI(signedIn({
+    'GET /api/projects/p1': () => ok({ project: checkout }),
+    'GET /api/projects/p1/keys': () => ok({
+      keys: [defaultKey],
+    }),
+    'PUT /api/projects/p1': (body) => {
+      sent = body
+      return ok({
+        project: {
+          ...checkout,
+          redaction_terms: ['orderref', 'iban'],
+          rate_limit: 50,
+        },
+      })
+    },
+  }))
+  mount('/projects/p1')
+
+  await screen.findByRole('heading', { name: 'Checkout' })
+  fill('Extra Redaction terms, comma-separated', 'orderref, iban')
+  fill('Rate limit in Events/s (empty for the default)', '50')
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByText('Saved.')).toBeTruthy()
+  expect(sent).toEqual({
+    name: 'Checkout',
+    slug: 'checkout',
+    redaction_terms: ['orderref', 'iban'],
+    rate_limit: 50,
+  })
+})
+
+it('lists the Ingest Keys masked, with when they were created and last used', async () => {
+  vi.useFakeTimers({
+    toFake: ['Date'],
+  })
+  vi.setSystemTime(new Date('2026-12-02T11:00:00Z'))
+  const used = {
+    ...defaultKey,
+    id: 'k2',
+    label: 'staging',
+    last_digits: 'ing0',
+    last_used_at: '2026-12-01T10:00:00Z',
+  }
+  fakeAPI(signedIn({
+    'GET /api/projects/p1': () => ok({ project: checkout }),
+    'GET /api/projects/p1/keys': () => ok({
+      keys: [defaultKey, used],
+    }),
+  }))
+  mount('/projects/p1')
+
+  const rows = await screen.findAllByRole('row')
+
+  expect(rows.slice(1).map(row => [
+    ...row.querySelectorAll('td'),
+  ].slice(0, 4).map(cell => cell.textContent))).toEqual([
+    [
+      'default',
+      'trace_****GHIJ',
+      'Dec 1, 2026',
+      'Never',
+    ],
+    [
+      'staging',
+      'trace_****ing0',
+      'Dec 1, 2026',
+      'yesterday',
+    ],
+  ])
+})
+
+function ok(body: unknown): Reply {
+  return { status: 200, body }
+}
+
+function signedIn(routes: Routes): Routes {
+  return {
+    'GET /api/version': () => ok({ version: '1.0.0' }),
+    ...routes,
+  }
+}

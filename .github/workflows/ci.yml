@@ -1,39 +1,35 @@
 name: ci
 
-# The server part, built and tested without Node. Changes to the protocol
-# contract in docs/raw/ trigger every workflow.
 on:
   push:
     branches: [main]
-    paths: &paths
-      - "**.go"
-      - go.mod
-      - go.sum
-      - Makefile
-      - .golangci.yml
-      - ui/headless/**
-      - docs/raw/**
-      - .github/workflows/ci.yml
   pull_request:
-    paths: *paths
 
 permissions:
   contents: read
 
 jobs:
-  server:
+  ci:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - run: pnpm install --frozen-lockfile
       - run: make lint
       - run: make test
       - run: make build
-      - name: Check that GET / serves the placeholder
+      - name: Check that GET / serves the embedded UI
         run: |
           bin/trace serve --http=127.0.0.1:8090 --dir="$RUNNER_TEMP/data" &
           curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8090/api/health
-          curl -fsS http://127.0.0.1:8090/ | grep -F "The web UI is not included in this build"
-          bin/trace --version | grep -F "without the web UI"
+          curl -fsS http://127.0.0.1:8090/ | grep -F '<div id="app">'
+          curl -fsS http://127.0.0.1:8090/issues/123 | grep -F '<div id="app">'
+          curl -sS http://127.0.0.1:8090/api/missing | grep -F '{"error":"not_found"}'
+          bin/trace --version | grep -F "with the web UI embedded"

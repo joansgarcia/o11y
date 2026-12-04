@@ -4,24 +4,31 @@ BINARY := trace
 LDFLAGS := -s -w -X main.version=$(VERSION)
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
 
-# TAGS=ui embeds the Vite build in ui/build/, which pnpm build must produce
-# first. Without it the binary serves a placeholder page.
-TAGS ?=
+.PHONY: dev ui build test lint bench
 
-.PHONY: dev build test lint bench
-
+# dev serves the API on :8090 and the UI through Vite, which proxies /api to
+# it. Stopping either stops both.
 dev:
-	go run . serve --log-level=debug
+	@trap 'kill 0' EXIT; pnpm --dir ui dev & go run . serve --log-level=debug
 
-build:
-	CGO_ENABLED=0 go build -tags "$(TAGS)" -trimpath -ldflags "$(LDFLAGS)" -o bin/$(BINARY) .
+ui:
+	pnpm build
 
-test:
+build: ui
+	CGO_ENABLED=0 go build -tags ui -trimpath -ldflags "$(LDFLAGS)" -o bin/$(BINARY) .
+
+# test runs the server twice: with the placeholder page and with the UI
+# embedded.
+test: ui
+	pnpm test
 	go test -race ./...
+	go test -race -tags ui ./apis ./cmd ./ui
 
 lint:
 	test -z "$$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w on the files above"; exit 1; }
-	$(GOLANGCI_LINT) run --build-tags "$(TAGS)"
+	$(GOLANGCI_LINT) run
+	pnpm lint
+	pnpm typecheck
 
 # bench verifies ADR 0001 against a real server, through its ingest endpoint.
 # BENCH_SERVER wraps the binary, such as to limit its CPUs and memory;

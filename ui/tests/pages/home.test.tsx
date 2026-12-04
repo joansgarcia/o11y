@@ -15,11 +15,7 @@ it('greets the Admin and counts the Projects and open Issues', async () => {
         rate_limit: null,
       },
     ],
-    issues: [
-      { status: 'open' },
-      { status: 'open' },
-      { status: 'resolved' },
-    ],
+    openIssues: 2,
   }))
   mount('/')
 
@@ -29,7 +25,7 @@ it('greets the Admin and counts the Projects and open Issues', async () => {
 })
 
 it('leads an instance without Projects to create the first one', async () => {
-  fakeAPI(signedIn({ projects: [], issues: [] }))
+  fakeAPI(signedIn({ projects: [], openIssues: 0 }))
   mount('/')
 
   fireEvent.click(await screen.findByRole('link', { name: 'Create your first Project' }))
@@ -37,7 +33,7 @@ it('leads an instance without Projects to create the first one', async () => {
   expect(await screen.findByRole('heading', { name: 'Projects' })).toBeTruthy()
 })
 
-function signedIn(data: { projects: unknown[], issues: unknown[] }): Routes {
+function signedIn(data: { projects: unknown[], openIssues: number }): Routes {
   return {
     'GET /api/session': () => ({
       status: 200,
@@ -53,9 +49,17 @@ function signedIn(data: { projects: unknown[], issues: unknown[] }): Routes {
       status: 200,
       body: { projects: data.projects },
     }),
-    'GET /api/issues': () => ({
+    'GET /api/issues?status=open': () => ({
       status: 200,
-      body: { issues: data.issues },
+      body: {
+        issues: [],
+        counts: {
+          open: data.openIssues,
+          resolved: 0,
+          ignored: 0,
+          all: data.openIssues,
+        },
+      },
     }),
   }
 }

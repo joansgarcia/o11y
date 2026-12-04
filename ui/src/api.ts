@@ -1,7 +1,11 @@
+export type IssueStatus = 'open' | 'resolved' | 'ignored'
+
+export type IssueSort = 'last_seen' | 'first_seen' | 'events' | 'users'
+
 export interface IssueItem {
   id: string
   project_id: string
-  status: 'open' | 'resolved' | 'ignored'
+  status: IssueStatus
   title: string
   culprit: string
   level: 'fatal' | 'error' | 'warning'
@@ -9,6 +13,13 @@ export interface IssueItem {
   user_count: number
   first_seen: string
   last_seen: string
+  // regressed_at is the time of the last Regression, or null if none.
+  regressed_at: string | null
+}
+
+export interface IssuePage {
+  issues: IssueItem[]
+  counts: Record<IssueStatus | 'all', number>
 }
 
 export interface ProjectItem {

@@ -25,12 +25,29 @@ const (
 	StatusIgnored  Status = "ignored"
 )
 
+// The orders of FindIssues, most first. Ties go by last_seen, most recent
+// first.
+const (
+	SortLastSeen  IssueSort = "last_seen"
+	SortFirstSeen IssueSort = "first_seen"
+	SortEvents    IssueSort = "events"
+	SortUsers     IssueSort = "users"
+)
+
 var (
 	// ErrIssueNotFound is returned by SetStatus for an Issue that does not exist.
 	ErrIssueNotFound = errors.New("issue not found")
 	// ErrInvalidStatus is returned by SetStatus for an unknown status.
 	ErrInvalidStatus = errors.New("invalid issue status")
+	ErrInvalidSort   = errors.New("invalid issue sort")
 )
+
+var orders = map[IssueSort]string{
+	SortLastSeen:  "last_seen DESC",
+	SortFirstSeen: "first_seen DESC, last_seen DESC",
+	SortEvents:    "event_count DESC, last_seen DESC",
+	SortUsers:     "user_count DESC, last_seen DESC",
+}
 
 // severity orders the Levels from the least to the most severe.
 var severity = []Level{LevelWarning, LevelError, LevelFatal}
@@ -66,6 +83,22 @@ type Issue struct {
 	// last Regression; zero if none.
 	ResolvedAt  time.Time
 	RegressedAt time.Time
+}
+
+type IssueSort string
+
+// IssueQuery selects Issues. An empty ProjectID selects every Project, an
+// empty Status every status, and an empty Sort means SortLastSeen.
+type IssueQuery struct {
+	ProjectID string
+	Status    Status
+	Sort      IssueSort
+}
+
+type IssueCounts struct {
+	Open     int
+	Resolved int
+	Ignored  int
 }
 
 type Event struct {
@@ -209,6 +242,58 @@ func ListIssues(ctx context.Context, data *DB, projectID string) ([]Issue, error
 		issues = append(issues, issue)
 	}
 	return issues, rows.Err()
+}
+
+// FindIssues returns the Issues of the live Projects that match query, in
+// its order. It fails with ErrInvalidStatus or ErrInvalidSort for an
+// unknown status or order.
+func FindIssues(ctx context.Context, data *DB, query IssueQuery) ([]Issue, error) {
+	if query.Status != "" && !slices.Contains([]Status{StatusOpen, StatusResolved, StatusIgnored}, query.Status) {
+		return nil, fmt.Errorf("%w: %q", ErrInvalidStatus, query.Status)
+	}
+	if query.Sort == "" {
+		query.Sort = SortLastSeen
+	}
+	order, ok := orders[query.Sort]
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrInvalidSort, query.Sort)
+	}
+	// rowid breaks the last ties by the order of insertion, newest first.
+	rows, err := data.Read.QueryContext(ctx, selectIssues+`
+		WHERE (?1 = '' OR project_id = ?1) AND (?2 = '' OR status = ?2) AND project_id IN (SELECT id FROM live_projects)
+		ORDER BY `+order+`, rowid DESC`, query.ProjectID, query.Status)
+	if err != nil {
+		return nil, fmt.Errorf("find Issues: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	issues := []Issue{}
+	for rows.Next() {
+		issue, err := scanIssue(rows)
+		if err != nil {
+			return nil, fmt.Errorf("find Issues: %w", err)
+		}
+		issues = append(issues, issue)
+	}
+	return issues, rows.Err()
+}
+
+// CountIssues counts the Issues of the Project projectID by status, or of
+// every live Project if projectID is empty.
+func CountIssues(ctx context.Context, data *DB, projectID string) (IssueCounts, error) {
+	var counts IssueCounts
+	err := data.Read.QueryRowContext(ctx, `
+		SELECT
+			count(*) FILTER (WHERE status = 'open'),
+			count(*) FILTER (WHERE status = 'resolved'),
+			count(*) FILTER (WHERE status = 'ignored')
+		FROM issues
+		WHERE (?1 = '' OR project_id = ?1) AND project_id IN (SELECT id FROM live_projects)`, projectID).
+		Scan(&counts.Open, &counts.Resolved, &counts.Ignored)
+	if err != nil {
+		return IssueCounts{}, fmt.Errorf("count Issues: %w", err)
+	}
+	return counts, nil
 }
 
 // ListEvents returns the Events of the Project projectID, oldest first.

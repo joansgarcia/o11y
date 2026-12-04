@@ -18,5 +18,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
+    // Tests format dates in UTC, whatever the zone of the machine.
+    env: { TZ: 'UTC' },
   },
 })

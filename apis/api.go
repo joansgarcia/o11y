@@ -131,6 +131,8 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, apiError{Code: codeNotFound, Message: "the project does not exist"})
 	case errors.Is(err, core.ErrKeyNotFound):
 		writeError(w, http.StatusNotFound, apiError{Code: codeNotFound, Message: "the ingest key does not exist or is revoked"})
+	case errors.Is(err, core.ErrInvalidStatus), errors.Is(err, core.ErrInvalidSort):
+		writeError(w, http.StatusBadRequest, apiError{Code: codeInvalidRequest, Message: "the status or the sort is not valid"})
 	case errors.Is(err, core.ErrInvalidBootstrapToken):
 		writeError(w, http.StatusForbidden, apiError{Code: codeInvalidBootstrapToken, Message: "the installation URL is no longer valid"})
 	default:

@@ -114,7 +114,33 @@
     "title": "Issues",
     "count_one": "{{ count }} Issue",
     "count_other": "{{ count }} Issues",
-    "empty": "No Issues yet."
+    "empty": "No Issues here.",
+    "status": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "ignored": "Ignored",
+      "all": "All"
+    },
+    "project": "Project",
+    "all_projects": "All Projects",
+    "sort": {
+      "label": "Sort by",
+      "last_seen": "Last seen",
+      "first_seen": "Newest",
+      "events": "Most Events",
+      "users": "Most Users"
+    },
+    "column": {
+      "level": "Level",
+      "issue": "Issue",
+      "project": "Project",
+      "events": "Events",
+      "users": "Users",
+      "last_seen": "Last seen",
+      "first_seen": "First seen"
+    },
+    "regression": "Regression",
+    "new": "New"
   },
   "errors": {
     "unknown": "Something went wrong ({{ code }}).",

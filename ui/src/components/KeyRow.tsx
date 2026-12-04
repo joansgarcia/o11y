@@ -1,6 +1,7 @@
 import type { KeyItem } from '../api'
 import { createSignal, Show } from 'solid-js'
-import { locale, t } from '../i18n'
+import { formatAgo, formatDate } from '../format'
+import { t } from '../i18n'
 
 export interface KeyRowProps {
   key: KeyItem
@@ -10,14 +11,6 @@ export interface KeyRowProps {
 }
 
 const prefix = 'trace_'
-const units: [Intl.RelativeTimeFormatUnit, number][] = [
-  ['year', 365 * 24 * 3600],
-  ['month', 30 * 24 * 3600],
-  ['day', 24 * 3600],
-  ['hour', 3600],
-  ['minute', 60],
-]
-
 export function KeyRow(props: KeyRowProps) {
   const [confirming, setConfirming] = createSignal(false)
 
@@ -25,7 +18,7 @@ export function KeyRow(props: KeyRowProps) {
     <tr>
       <td>{props.key.label}</td>
       <td><code>{`${prefix}****${props.key.last_digits}`}</code></td>
-      <td>{new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(new Date(props.key.created_at))}</td>
+      <td>{formatDate(props.key.created_at, { dateStyle: 'medium' })}</td>
       <td>
         {props.key.last_used_at
           ? formatAgo(props.key.last_used_at)
@@ -51,14 +44,4 @@ export function KeyRow(props: KeyRowProps) {
       </td>
     </tr>
   )
-}
-
-function formatAgo(time: string): string {
-  const seconds = Math.round((new Date(time).getTime() - Date.now()) / 1000)
-  const format = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' })
-  for (const [unit, size] of units) {
-    if (Math.abs(seconds) >= size)
-      return format.format(Math.trunc(seconds / size), unit)
-  }
-  return format.format(0, 'minute')
 }

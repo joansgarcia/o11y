@@ -21,9 +21,17 @@ it('creates the first Admin with the token of the installation URL, then signs i
       status: 200,
       body: { projects: [] },
     }),
-    'GET /api/issues': () => ({
+    'GET /api/issues?status=open': () => ({
       status: 200,
-      body: { issues: [] },
+      body: {
+        issues: [],
+        counts: {
+          open: 0,
+          resolved: 0,
+          ignored: 0,
+          all: 0,
+        },
+      },
     }),
     'GET /api/version': () => ({
       status: 200,

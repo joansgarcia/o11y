@@ -1,4 +1,4 @@
-import type { APIError, IssueItem, ProjectItem } from '../api'
+import type { APIError, IssuePage, ProjectItem } from '../api'
 import { createSignal, onSettled, Show } from 'solid-js'
 import { request } from '../api'
 import { Layout } from '../components/Layout'
@@ -20,12 +20,12 @@ export function Home() {
     Promise.all([
       request<{ admin: { email: string } }>('GET', '/api/session'),
       request<{ projects: ProjectItem[] }>('GET', '/api/projects'),
-      request<{ issues: IssueItem[] }>('GET', '/api/issues'),
+      request<IssuePage>('GET', '/api/issues?status=open'),
     ])
       .then(([session, list, issues]) => setSummary({
         email: session.admin.email,
         projects: list.projects.length,
-        openIssues: issues.issues.filter(issue => issue.status === 'open').length,
+        openIssues: issues.counts.open,
       }))
       .catch(fail)
   })

@@ -4,6 +4,7 @@ import { untrack } from 'solid-js'
 import { Admins } from './pages/Admins'
 import { Bootstrap } from './pages/Bootstrap'
 import { Home } from './pages/Home'
+import { Issue } from './pages/Issue'
 import { Issues } from './pages/Issues'
 import { Login } from './pages/Login'
 import { Password } from './pages/Password'
@@ -19,6 +20,7 @@ export function App(props: AppProps) {
     routes: [
       { path: '/', component: Home },
       { path: '/issues', component: Issues },
+      { path: '/issues/:id', component: Issue },
       { path: '/projects', component: Projects },
       { path: '/projects/:id', component: Project },
       { path: '/admins', component: Admins },

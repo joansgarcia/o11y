@@ -19,6 +19,15 @@ type issueList struct {
 	Counts map[string]int `json:"counts"`
 }
 
+type eventDetail struct {
+	ID         string `json:"id"`
+	PreviousID string `json:"previous_id"`
+	NextID     string `json:"next_id"`
+	Payload    struct {
+		Release string `json:"release"`
+	} `json:"payload"`
+}
+
 func TestIssuesOfAnEmptyInstanceAreAnEmptyList(t *testing.T) {
 	a := startAppWithAdmin(t, "ana@example.com")
 	cookie := signIn(t, a, "ana@example.com")
@@ -116,6 +125,151 @@ func TestIssuesRejectsAnUnknownStatusOrSort(t *testing.T) {
 	}
 }
 
+func TestIssueReturnsItsHeaderFields(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	cookie := signIn(t, a, "ana@example.com")
+	project := addProject(t, a, "shop")
+	issue := recordEvent(t, a, project, "cart", time.Now(), "u1")
+
+	res, body := a.send(t, http.MethodGet, "/api/issues/"+issue, nil, cookie)
+
+	var got struct {
+		Issue struct {
+			ProjectID  string `json:"project_id"`
+			Status     string `json:"status"`
+			Title      string `json:"title"`
+			EventCount int    `json:"event_count"`
+			UserCount  int    `json:"user_count"`
+		} `json:"issue"`
+	}
+	if err := json.Unmarshal([]byte(body), &got); err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("response = %d %s, want 200 with the Issue", res.StatusCode, body)
+	}
+	if i := got.Issue; i.ProjectID != project || i.Status != "open" || i.Title != "Error: cart" || i.EventCount != 1 || i.UserCount != 1 {
+		t.Errorf("issue = %+v, want the open Issue of one Event and one User", i)
+	}
+}
+
+func TestEventsOfAnIssueAreNavigatedByTheTimeTheyWereReceived(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	cookie := signIn(t, a, "ana@example.com")
+	project := addProject(t, a, "shop")
+	start := time.Now()
+	issue := recordRelease(t, a, project, "2", start.Add(time.Second))
+	recordRelease(t, a, project, "3", start.Add(2*time.Second))
+	// Workers may record an Event after a later one.
+	recordRelease(t, a, project, "1", start)
+
+	latest := queryEvent(t, a, cookie, issue, "latest")
+	middle := queryEvent(t, a, cookie, issue, latest.PreviousID)
+	oldest := queryEvent(t, a, cookie, issue, middle.PreviousID)
+	back := queryEvent(t, a, cookie, issue, oldest.NextID)
+
+	got := []string{latest.Payload.Release, middle.Payload.Release, oldest.Payload.Release, back.Payload.Release}
+	if want := []string{"3", "2", "1", "2"}; !slices.Equal(got, want) {
+		t.Errorf("releases = %v, want %v", got, want)
+	}
+	if latest.NextID != "" || oldest.PreviousID != "" {
+		t.Errorf("ends = next %q, previous %q, want none", latest.NextID, oldest.PreviousID)
+	}
+}
+
+func TestIssueAndItsEventsThatDoNotExistAreNotFound(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	cookie := signIn(t, a, "ana@example.com")
+	shop, gone := addProject(t, a, "shop"), addProject(t, a, "gone")
+	issue := recordEvent(t, a, shop, "cart", time.Now(), "")
+	other := recordEvent(t, a, shop, "invoice", time.Now(), "")
+	deleted := recordEvent(t, a, gone, "refund", time.Now(), "")
+	if err := a.Projects().Delete(t.Context(), gone, time.Now()); err != nil {
+		t.Fatalf("delete project: %v", err)
+	}
+	foreign := queryEvent(t, a, cookie, other, "latest").ID
+
+	for name, path := range map[string]string{
+		"unknown Issue":               "/api/issues/" + core.NewID(),
+		"Events of an unknown Issue":  "/api/issues/" + core.NewID() + "/events/latest",
+		"unknown Event":               "/api/issues/" + issue + "/events/" + core.NewID(),
+		"Event of another Issue":      "/api/issues/" + issue + "/events/" + foreign,
+		"Issue of a deleted Project":  "/api/issues/" + deleted,
+		"Events of a deleted Project": "/api/issues/" + deleted + "/events/latest",
+	} {
+		t.Run(name, func(t *testing.T) {
+			res, body := a.send(t, http.MethodGet, path, nil, cookie)
+
+			assertError(t, res, body, http.StatusNotFound, "not_found")
+		})
+	}
+}
+
+func TestIssueStatusChangesByHandInEveryDirection(t *testing.T) {
+	a, session := startAppSignedIn(t)
+	issue := recordEvent(t, a, addProject(t, a, "shop"), "cart", time.Now(), "")
+
+	for _, status := range []string{"ignored", "resolved", "open", "resolved"} {
+		res, body := a.send(t, http.MethodPut, "/api/issues/"+issue+"/status", map[string]string{"status": status}, session)
+
+		if res.StatusCode != http.StatusOK || !strings.Contains(body, `"status":"`+status+`"`) {
+			t.Fatalf("response = %d %s, want 200 with the %s Issue", res.StatusCode, body, status)
+		}
+	}
+	if got := queryIssues(t, a, session, "?status=resolved"); !slices.Equal(titles(got), []string{"Error: cart"}) {
+		t.Errorf("resolved titles = %v, want the Issue", titles(got))
+	}
+}
+
+// The UI marks a Regression only while both times match.
+func TestIssueStatusChangedByHandNoLongerMatchesItsRegression(t *testing.T) {
+	a, session := startAppSignedIn(t)
+	project := addProject(t, a, "shop")
+	start := time.Now()
+	issue := recordEvent(t, a, project, "cart", start, "")
+	setStatus(t, a, issue, core.StatusResolved)
+	recordEvent(t, a, project, "cart", start.Add(time.Second), "")
+	times := func(body string) (changed, regressed string) {
+		var got struct {
+			Issue struct {
+				StatusChangedAt string `json:"status_changed_at"`
+				RegressedAt     string `json:"regressed_at"`
+			} `json:"issue"`
+		}
+		if err := json.Unmarshal([]byte(body), &got); err != nil || got.Issue.RegressedAt == "" {
+			t.Fatalf("body = %s, want a regressed Issue", body)
+		}
+		return got.Issue.StatusChangedAt, got.Issue.RegressedAt
+	}
+	_, body := a.send(t, http.MethodGet, "/api/issues/"+issue, nil, session)
+	if changed, regressed := times(body); changed != regressed {
+		t.Errorf("after the Regression: status_changed_at = %s, regressed_at = %s, want equal", changed, regressed)
+	}
+
+	for _, status := range []string{"resolved", "open"} {
+		_, body = a.send(t, http.MethodPut, "/api/issues/"+issue+"/status", map[string]string{"status": status}, session)
+	}
+
+	if changed, regressed := times(body); changed == regressed {
+		t.Errorf("after reopening by hand: status_changed_at = regressed_at = %s, want different", changed)
+	}
+}
+
+func TestIssueStatusChangeRejectsAnUnknownStatusOrIssue(t *testing.T) {
+	a, session := startAppSignedIn(t)
+	issue := recordEvent(t, a, addProject(t, a, "shop"), "cart", time.Now(), "")
+	gone := addProject(t, a, "gone")
+	deleted := recordEvent(t, a, gone, "refund", time.Now(), "")
+	if err := a.Projects().Delete(t.Context(), gone, time.Now()); err != nil {
+		t.Fatalf("delete project: %v", err)
+	}
+
+	res, body := a.send(t, http.MethodPut, "/api/issues/"+issue+"/status", map[string]string{"status": "closed"}, session)
+	assertError(t, res, body, http.StatusBadRequest, "invalid_request")
+
+	for _, id := range []string{core.NewID(), deleted} {
+		res, body = a.send(t, http.MethodPut, "/api/issues/"+id+"/status", map[string]string{"status": "resolved"}, session)
+		assertError(t, res, body, http.StatusNotFound, "not_found")
+	}
+}
+
 func addProject(t *testing.T, a *App, name string) string {
 	t.Helper()
 
@@ -135,11 +289,39 @@ func recordEvent(t *testing.T, a *App, projectID, message string, at time.Time, 
 	if user != "" {
 		event.User = &core.User{ID: user}
 	}
+	return record(t, a, projectID, at, event)
+}
+
+// recordRelease records an Event of one Issue per Project, told apart by its
+// release, and returns the id of that Issue.
+func recordRelease(t *testing.T, a *App, projectID, release string, at time.Time) string {
+	t.Helper()
+
+	event := core.RawEvent{EventID: core.NewID(), Level: core.LevelError, Release: release, Exceptions: []core.Exception{{Type: "Error", Message: "cart"}}}
+	return record(t, a, projectID, at, event)
+}
+
+func record(t *testing.T, a *App, projectID string, at time.Time, event core.RawEvent) string {
+	t.Helper()
+
 	change, err := core.Record(t.Context(), a.Database().Data, projectID, at, event)
 	if err != nil {
 		t.Fatalf("record event: %v", err)
 	}
 	return change.Issue.ID
+}
+
+func queryEvent(t *testing.T, a *App, cookie map[string]string, issueID, eventID string) eventDetail {
+	t.Helper()
+
+	res, body := a.send(t, http.MethodGet, "/api/issues/"+issueID+"/events/"+eventID, nil, cookie)
+	var got struct {
+		Event eventDetail `json:"event"`
+	}
+	if err := json.Unmarshal([]byte(body), &got); err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("response = %d %s, want 200 with an Event", res.StatusCode, body)
+	}
+	return got.Event
 }
 
 func queryIssues(t *testing.T, a *App, cookie map[string]string, query string) issueList {

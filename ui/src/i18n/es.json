@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Trace · Seguimiento de errores"
+    "title": "Trace · Seguimiento de errores",
+    "loading": "Cargando…"
   },
   "locale": {
     "label": "Idioma"
@@ -141,6 +142,35 @@
     },
     "regression": "Regresión",
     "new": "Nuevo"
+  },
+  "issue": {
+    "back": "Todos los Issues",
+    "status": "Estado",
+    "resolve": "Resolver",
+    "ignore": "Ignorar",
+    "reopen": "Reabrir"
+  },
+  "event": {
+    "navigation": "Events del Issue",
+    "older": "Anterior",
+    "newer": "Siguiente",
+    "latest": "Más reciente",
+    "context": "Contexto",
+    "environment": "Environment",
+    "release": "Release",
+    "handled": "Capturado",
+    "yes": "Sí",
+    "no": "No",
+    "mechanism": "Mecanismo",
+    "request": "Petición",
+    "user": "User",
+    "runtime": "Runtime",
+    "browser": "Navegador",
+    "os": "Sistema operativo",
+    "sdk": "SDK",
+    "event_id": "ID del Event",
+    "tags": "Tags",
+    "extra": "Extra"
   },
   "errors": {
     "unknown": "Algo salió mal ({{ code }}).",

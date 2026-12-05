@@ -2,7 +2,7 @@ import type { ExceptionItem, Frame } from '../api'
 import { createSignal, For, Show } from 'solid-js'
 import { t, tp } from '../i18n'
 
-interface Run {
+interface FrameRun {
   inApp: boolean
   frames: Frame[]
 }
@@ -12,30 +12,30 @@ export function EventExceptions(props: { exceptions: ExceptionItem[] }) {
     <section>
       <h2>{t('event.exception')}</h2>
       <For each={props.exceptions}>
-        {(exception, index) => <ExceptionBlock exception={exception} cause={index() > 0} />}
+        {(exception, index) => <ExceptionBlock exception={exception} isCause={index() > 0} />}
       </For>
     </section>
   )
 }
 
-function ExceptionBlock(props: { exception: ExceptionItem, cause: boolean }) {
-  const [raw, setRaw] = createSignal(false)
+function ExceptionBlock(props: { exception: ExceptionItem, isCause: boolean }) {
+  const [showRaw, setShowRaw] = createSignal(false)
   const title = () => [props.exception.type, props.exception.message].filter(Boolean).join(': ')
 
   return (
     <>
       <h3>
-        {props.cause
+        {props.isCause
           ? `${t('event.caused_by')} ${title()}`
           : title()}
       </h3>
       <Show when={props.exception.raw_stack}>
         <label>
-          <input type="checkbox" checked={raw()} onChange={event => setRaw(event.currentTarget.checked)} />
+          <input type="checkbox" checked={showRaw()} onChange={event => setShowRaw(event.currentTarget.checked)} />
           {t('event.raw_stack')}
         </label>
       </Show>
-      <Show when={raw()} fallback={<Frames frames={props.exception.frames ?? []} />}>
+      <Show when={showRaw()} fallback={<Frames frames={props.exception.frames ?? []} />}>
         <pre>{props.exception.raw_stack}</pre>
       </Show>
     </>
@@ -67,10 +67,9 @@ function FrameList(props: { frames: Frame[] }) {
   )
 }
 
-// splitRuns groups the consecutive frames of the same kind, so the vendor
-// frames fold where they are and the order of the stack stays.
-function splitRuns(frames: Frame[]): Run[] {
-  const runs: Run[] = []
+// Vendor frames fold where they are, to keep the order of the stack.
+function splitRuns(frames: Frame[]): FrameRun[] {
+  const runs: FrameRun[] = []
   for (const frame of frames) {
     const inApp = frame.in_app === true
     const last = runs.at(-1)
@@ -88,6 +87,6 @@ function splitRuns(frames: Frame[]): Run[] {
 }
 
 function formatFrame(frame: Frame): string {
-  const position = [frame.filename, frame.lineno, frame.lineno && frame.colno].filter(Boolean).join(':')
+  const position = frame.filename && [frame.filename, frame.lineno, frame.lineno && frame.colno].filter(Boolean).join(':')
   return [frame.function, position].filter(Boolean).join(' @ ')
 }

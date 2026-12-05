@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -151,4 +152,13 @@ func formatEnvName(f *pflag.Flag) string {
 func lookupEnv(name string) (string, bool) {
 	value, ok := os.LookupEnv(name)
 	return value, ok && value != ""
+}
+
+func printTable(w io.Writer, headers []string, rows [][]string) error {
+	table := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	_, _ = fmt.Fprintln(table, strings.Join(headers, "\t"))
+	for _, row := range rows {
+		_, _ = fmt.Fprintln(table, strings.Join(row, "\t"))
+	}
+	return table.Flush()
 }

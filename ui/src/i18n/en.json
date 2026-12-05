@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Trace · Error tracking"
+    "title": "Trace · Error tracking",
+    "loading": "Loading…"
   },
   "locale": {
     "label": "Language"
@@ -141,6 +142,35 @@
     },
     "regression": "Regression",
     "new": "New"
+  },
+  "issue": {
+    "back": "All Issues",
+    "status": "Status",
+    "resolve": "Resolve",
+    "ignore": "Ignore",
+    "reopen": "Reopen"
+  },
+  "event": {
+    "navigation": "Events of the Issue",
+    "older": "Older",
+    "newer": "Newer",
+    "latest": "Latest",
+    "context": "Context",
+    "environment": "Environment",
+    "release": "Release",
+    "handled": "Handled",
+    "yes": "Yes",
+    "no": "No",
+    "mechanism": "Mechanism",
+    "request": "Request",
+    "user": "User",
+    "runtime": "Runtime",
+    "browser": "Browser",
+    "os": "Operating system",
+    "sdk": "SDK",
+    "event_id": "Event ID",
+    "tags": "Tags",
+    "extra": "Extra"
   },
   "errors": {
     "unknown": "Something went wrong ({{ code }}).",

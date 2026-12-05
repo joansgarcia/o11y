@@ -128,13 +128,25 @@ it('marks a regressed Issue while it is open, and a new one for its first hour',
     'GET /api/issues?status=open&sort=last_seen': [
       issue({ id: 'i1', title: 'Error: fresh', first_seen: '2026-12-03T09:31:00Z' }),
       issue({ id: 'i2', title: 'Error: old', first_seen: '2026-12-03T09:29:00Z' }),
-      issue({ id: 'i3', title: 'Error: back', regressed_at: '2026-12-03T10:00:00Z' }),
+      issue({
+        id: 'i3',
+        title: 'Error: back',
+        status_changed_at: '2026-12-03T10:00:00Z',
+        regressed_at: '2026-12-03T10:00:00Z',
+      }),
+      issue({
+        id: 'i5',
+        title: 'Error: reopened by hand',
+        status_changed_at: '2026-12-03T10:05:00Z',
+        regressed_at: '2026-12-03T10:00:00Z',
+      }),
     ],
     'GET /api/issues?status=resolved&sort=last_seen': [
       issue({
         id: 'i4',
         title: 'Error: fixed again',
         status: 'resolved',
+        status_changed_at: '2026-12-03T10:00:00Z',
         regressed_at: '2026-12-03T10:00:00Z',
       }),
     ],
@@ -151,6 +163,7 @@ it('marks a regressed Issue while it is open, and a new one for its first hour',
   expect(await marks('Error: fresh')).toEqual(['New'])
   expect(await marks('Error: old')).toEqual([])
   expect(await marks('Error: back')).toEqual(['Regression'])
+  expect(await marks('Error: reopened by hand')).toEqual([])
   fireEvent.click(screen.getByRole('tab', { name: 'Resolved 1' }))
   expect(await marks('Error: fixed again')).toEqual([])
 })
@@ -185,6 +198,7 @@ function issue(fields: Record<string, unknown> = {}) {
     user_count: 0,
     first_seen: '2026-12-01T09:00:00Z',
     last_seen: '2026-12-03T10:00:00Z',
+    status_changed_at: '2026-12-01T09:00:00Z',
     regressed_at: null,
     ...fields,
   }

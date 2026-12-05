@@ -1,8 +1,9 @@
 import type { APIError, IssueItem, IssuePage, IssueSort, IssueStatus, ProjectItem } from '../api'
 import { createSignal, For, onSettled, Show } from 'solid-js'
-import { request } from '../api'
+import { isRegressed, request } from '../api'
 import { Layout } from '../components/Layout'
-import { formatDate, formatISO, formatNumber } from '../format'
+import { Time } from '../components/Time'
+import { formatNumber } from '../format'
 import { errorMessage, t, tp } from '../i18n'
 import { useFail } from '../session'
 
@@ -129,15 +130,14 @@ export function Issues() {
 }
 
 function IssueRow(props: { issue: IssueItem, project: string }) {
-  const regressed = () => props.issue.status === 'open' && props.issue.regressed_at !== null
   const isNew = () => Date.now() - new Date(props.issue.first_seen).getTime() < newFor
 
   return (
     <tr>
       <td class={`level ${props.issue.level}`}>{props.issue.level}</td>
       <td>
-        <span class="title">{props.issue.title}</span>
-        <Show when={regressed()}>
+        <a class="title" href={`/issues/${props.issue.id}`}>{props.issue.title}</a>
+        <Show when={isRegressed(props.issue)}>
           {' '}
           <span class="mark regression">{t('issues.regression')}</span>
         </Show>
@@ -156,8 +156,4 @@ function IssueRow(props: { issue: IssueItem, project: string }) {
       <td><Time value={props.issue.first_seen} /></td>
     </tr>
   )
-}
-
-function Time(props: { value: string }) {
-  return <time datetime={props.value} title={formatISO(props.value)}>{formatDate(props.value)}</time>
 }

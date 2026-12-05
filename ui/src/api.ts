@@ -13,8 +13,34 @@ export interface IssueItem {
   user_count: number
   first_seen: string
   last_seen: string
+  status_changed_at: string
   // regressed_at is the time of the last Regression, or null if none.
   regressed_at: string | null
+}
+
+export interface EventPayload {
+  event_id: string
+  environment: string
+  release?: string
+  // handled is absent if the SDK did not tell.
+  handled?: boolean
+  mechanism?: string
+  request?: { url?: string, method?: string }
+  user?: { id: string }
+  contexts?: Partial<Record<'runtime' | 'browser' | 'os', Record<string, string>>>
+  sdk: { name: string, version: string }
+  tags?: Record<string, string>
+  extra?: Record<string, unknown>
+}
+
+export interface EventItem {
+  id: string
+  received_at: string
+  // previous_id is the next older Event of the Issue, and next_id the next
+  // newer one.
+  previous_id: string | null
+  next_id: string | null
+  payload: EventPayload
 }
 
 export interface IssuePage {
@@ -58,6 +84,11 @@ export class APIError extends Error {
   constructor(readonly status: number, readonly code: string, readonly details: FieldError[] = []) {
     super(code)
   }
+}
+
+export function isRegressed(issue: IssueItem): boolean {
+  // A later change of status by hand moves status_changed_at.
+  return issue.status === 'open' && issue.regressed_at === issue.status_changed_at
 }
 
 export async function request<T = undefined>(method: string, path: string, body?: unknown): Promise<T> {

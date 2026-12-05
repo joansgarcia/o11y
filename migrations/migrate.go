@@ -6,18 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/joansgarcia/trace/core"
-)
-
-const (
-	backupDir = "backups"
-	dirMode   = 0o750
 )
 
 // ErrPending reports a file older than the binary, which only the migrate
@@ -131,8 +125,8 @@ func (p *plan) check(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("read %s schema version: %w", p.name, err)
 	}
-	if to := len(p.migrations); from > to {
-		return fmt.Errorf("%s schema version %d is newer than this binary supports (%d): run a newer trace", p.name, from, to)
+	if err := core.CheckVersion(p.name, from, len(p.migrations)); err != nil {
+		return err
 	}
 	p.from = from
 
@@ -220,22 +214,13 @@ func loadSequence(fsys fs.FS, dir string) ([]Migration, error) {
 
 // backupData snapshots data.db of s to backups/pre-migrate-<from>-<to>.db.
 func backupData(ctx context.Context, s *core.Database, from, to int) error {
-	dir := filepath.Join(s.Dir(), backupDir)
-	if err := os.MkdirAll(dir, dirMode); err != nil {
-		return fmt.Errorf("create backups directory: %w", err)
+	dir, err := core.CreateBackupDir(s.Dir())
+	if err != nil {
+		return err
 	}
 
 	path := filepath.Join(dir, fmt.Sprintf("pre-migrate-%d-%d.db", from, to))
-	// VACUUM INTO refuses an existing file, and a crash mid-copy must not
-	// leave a partial backup under the final name.
-	tmp := path + ".tmp"
-	if err := os.Remove(tmp); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("remove stale backup: %w", err)
-	}
-	if _, err := s.Data.Write.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
-		return fmt.Errorf("back up %s: %w", core.DataFile, err)
-	}
-	if err := os.Rename(tmp, path); err != nil {
+	if err := core.Snapshot(ctx, s.Data.Write, path, nil); err != nil {
 		return fmt.Errorf("back up %s: %w", core.DataFile, err)
 	}
 

@@ -76,7 +76,7 @@ The port binds to `127.0.0.1`, so only the host reaches Trace. Trace has no buil
 ├── .lock          held by the running process
 ├── ingest.db      queue of accepted Events (+ -wal, -shm)
 ├── data.db        processed data: Projects, Issues, Events (+ -wal, -shm)
-└── backups/       pre-migrate-<from>-<to>.db snapshots of data.db
+└── backups/       snapshots of data.db: trace-*, pre-restore-* and pre-migrate-*
 ```
 
 An Event is durable in `ingest.db` once Trace answers `202`. Background workers move it to `data.db`. On shutdown, Events still in `ingest.db` stay there and are processed on the next start, so both files matter for a backup.
@@ -84,6 +84,40 @@ An Event is durable in `ingest.db` once Trace answers `202`. Background workers 
 The image has no shell, so the commands below reach the volume through a throwaway `alpine` container.
 
 ## Backup and restore
+
+There are two ways to back up Trace:
+
+| | `trace backup` | Offline copy |
+|---|---|---|
+| Trace keeps running | yes | no |
+| Contains | `data.db`: Admins, Projects, Ingest Keys, Issues and processed Events | the whole volume, with the Events still in `ingest.db` |
+
+### Back up a running instance
+
+```sh
+docker compose exec trace /trace backup --dir=/data
+# backup written to /data/backups/trace-20261204T093000Z.db
+docker compose cp trace:/data/backups/trace-20261204T093000Z.db .
+```
+
+Without Compose, it is `docker exec <container> /trace backup --dir=/data`. The command only reads `data.db`, and checks the integrity of the copy before it reports it. `--out` writes the copy to another path inside the container; it never overwrites a file. Keep a copy outside the volume. Trace never deletes the files in `backups/`, so remove the old ones.
+
+### Restore a backup
+
+`trace restore` replaces `data.db`, so stop Trace first. With Trace running it exits with code `3` and changes nothing.
+
+```sh
+docker compose stop trace
+docker compose run --rm -v "$PWD":/restore:ro trace \
+  restore /restore/trace-20261204T093000Z.db --dir=/data
+docker compose start trace
+```
+
+For a backup that is still in the volume, drop `-v` and pass its path, `/data/backups/<file>`. The file must be readable by uid 65532.
+
+Before it changes anything, the command checks the integrity of the backup and refuses one with a newer schema than the image; an older one is migrated on the next start. It moves the current `data.db` to `backups/pre-restore-<UTC>.db`, so restoring that file undoes the restore. The exception is a `data.db` too damaged to take its WAL into it: the WAL is then kept as `pre-restore-<UTC>.db-wal`, and `trace restore` refuses the pair, which is only good for recovery with SQLite tools.
+
+`ingest.db` is kept: the Events still queued in it are processed into the restored data on the next start.
 
 ### Offline copy
 
@@ -96,11 +130,9 @@ docker run --rm -v trace_data:/data:ro -v "$PWD":/backup alpine \
 docker compose start trace
 ```
 
-Do not copy the `.db` files of a running instance: the copy can mix two moments and miss the WAL.
+Do not copy the `.db` files of a running instance: the copy can mix two moments and miss the WAL. Use `trace backup` instead.
 
-### Restore
-
-Stop Trace, replace the contents of the volume with the copy, and start it:
+To restore it, replace the contents of the volume with the copy:
 
 ```sh
 docker compose stop trace

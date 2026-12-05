@@ -1,0 +1,313 @@
+package core
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+const (
+	backupDir        = "backups"
+	backupTimeFormat = "20060102T150405Z"
+	backupMode       = 0o640
+	snapshotMode     = 0o644
+)
+
+type SchemaVersions struct {
+	Ingest int
+	Data   int
+}
+
+// Backup writes a verified snapshot of data.db to out, which must not exist,
+// and returns its path. An empty out means backups/trace-<UTC>.db. It only
+// reads s, so it works while a server holds the data directory.
+func Backup(ctx context.Context, s *Database, out string, now time.Time) (string, error) {
+	if out == "" {
+		if _, err := CreateBackupDir(s.dir); err != nil {
+			return "", err
+		}
+		out = formatBackupPath(s.dir, "trace", now)
+	}
+	if err := requireAbsent(out); err != nil {
+		return "", err
+	}
+	if err := Snapshot(ctx, s.Data.Read, out, checkIntegrity); err != nil {
+		return "", fmt.Errorf("back up %s: %w", DataFile, err)
+	}
+	return out, nil
+}
+
+// Snapshot writes a consistent copy of the database of pool to path,
+// replacing it. A verify that is not nil must accept the copy first.
+func Snapshot(ctx context.Context, pool *sql.DB, path string, verify func(ctx context.Context, path string) error) (err error) {
+	// A crash mid-copy must not leave a partial backup under the final name,
+	// and concurrent copies must not share a temporary file. VACUUM INTO
+	// accepts the empty one.
+	file, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmp := file.Name()
+	defer func() { err = errors.Join(err, removeIfPresent(tmp)) }()
+	if err := errors.Join(file.Chmod(snapshotMode), file.Close()); err != nil {
+		return err
+	}
+
+	if _, err := pool.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
+		return err
+	}
+	if verify != nil {
+		if err := verify(ctx, tmp); err != nil {
+			return err
+		}
+	}
+	return os.Rename(tmp, path)
+}
+
+// Restore replaces data.db of dir with a copy of the backup source, keeping
+// ingest.db. It takes the directory lock, and changes nothing unless source
+// is sound and no newer than latest. It returns where it moved the previous
+// data.db, empty if there was none.
+func Restore(ctx context.Context, dir, source string, latest SchemaVersions, now time.Time) (previous string, err error) {
+	lock, err := lockDir(dir)
+	if err != nil {
+		return "", err
+	}
+	defer func() { err = errors.Join(err, lock.Close()) }()
+
+	data := filepath.Join(dir, DataFile)
+	if err := refuseNewer(ctx, data, DataFile, latest.Data); err != nil {
+		return "", err
+	}
+	if err := refuseNewer(ctx, filepath.Join(dir, IngestFile), IngestFile, latest.Ingest); err != nil {
+		return "", err
+	}
+
+	// The checks run on the copy, so source cannot change between them and
+	// the swap.
+	tmp := data + ".restore.tmp"
+	defer func() { err = errors.Join(err, removeIfPresent(tmp)) }()
+	if err := copyBackup(source, tmp); err != nil {
+		return "", err
+	}
+	if err := checkBackup(ctx, tmp, source, latest.Data); err != nil {
+		return "", err
+	}
+
+	if previous, err = keepPrevious(ctx, dir, now); err != nil {
+		return "", err
+	}
+	// SQLite would apply a WAL left behind to the restored file.
+	if err := errors.Join(removeIfPresent(data+"-wal"), removeIfPresent(data+"-shm")); err != nil {
+		return "", err
+	}
+	// The rename replaces data.db at once, so a crash never leaves dir
+	// without it, which the next start would take for a new instance.
+	if err := os.Rename(tmp, data); err != nil {
+		return "", fmt.Errorf("restore %s: %w", DataFile, err)
+	}
+	syncDir(dir)
+	return previous, nil
+}
+
+// CreateBackupDir creates the directory of dir that holds the snapshots of
+// data.db, if missing, and returns its path.
+func CreateBackupDir(dir string) (string, error) {
+	path := filepath.Join(dir, backupDir)
+	if err := os.MkdirAll(path, dirMode); err != nil {
+		return "", fmt.Errorf("create backups directory: %w", err)
+	}
+	return path, nil
+}
+
+func CheckVersion(name string, version, supported int) error {
+	if version > supported {
+		return fmt.Errorf("%s schema version %d is newer than this binary supports (%d): run a newer trace", name, version, supported)
+	}
+	return nil
+}
+
+func formatBackupPath(dir, prefix string, now time.Time) string {
+	return filepath.Join(dir, backupDir, prefix+"-"+now.UTC().Format(backupTimeFormat)+".db")
+}
+
+// refuseNewer lets an unreadable or missing file pass, because replacing a
+// damaged data.db is what a restore is for.
+func refuseNewer(ctx context.Context, path, name string, supported int) (err error) {
+	db, openErr := openReadOnlyDB(path)
+	if openErr != nil {
+		return nil
+	}
+	defer func() { err = errors.Join(err, db.Close()) }()
+
+	var version int
+	if db.Read.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version) != nil {
+		return nil
+	}
+	return CheckVersion(name, version, supported)
+}
+
+func copyBackup(source, dest string) (err error) {
+	// A copy of the file alone would silently drop what its WAL holds.
+	if hasWAL(source) {
+		return fmt.Errorf("%s has a WAL beside it, so it is not a backup: take one with 'trace backup'", source)
+	}
+
+	return copyFile(source, dest)
+}
+
+func copyFile(source, dest string) (err error) {
+	in, err := os.Open(source)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", source, err)
+	}
+	defer func() { err = errors.Join(err, in.Close()) }()
+
+	out, err := os.OpenFile(dest, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, backupMode)
+	if err != nil {
+		return fmt.Errorf("copy %s: %w", source, err)
+	}
+	defer func() { err = errors.Join(err, out.Close()) }()
+
+	if _, err := io.Copy(out, in); err != nil {
+		return fmt.Errorf("copy %s: %w", source, err)
+	}
+	return out.Sync()
+}
+
+func checkBackup(ctx context.Context, path, name string, supported int) (err error) {
+	if err := checkIntegrity(ctx, path); err != nil {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+
+	db, err := openImmutable(path)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, db.Close()) }()
+
+	var version, projects int
+	err = db.QueryRowContext(ctx, `
+		SELECT user_version, (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'projects')
+		FROM pragma_user_version`).Scan(&version, &projects)
+	if err != nil {
+		return fmt.Errorf("read schema of %s: %w", name, err)
+	}
+	if err := CheckVersion(name, version, supported); err != nil {
+		return err
+	}
+	// A sound database may still be another one, such as ingest.db.
+	if projects == 0 {
+		return fmt.Errorf("%s is not a backup of %s", name, DataFile)
+	}
+	return nil
+}
+
+func checkIntegrity(ctx context.Context, path string) (err error) {
+	db, err := openImmutable(path)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, db.Close()) }()
+
+	var result string
+	if err := db.QueryRowContext(ctx, "PRAGMA integrity_check(1)").Scan(&result); err != nil {
+		return fmt.Errorf("integrity check: %w", err)
+	}
+	if result != "ok" {
+		return fmt.Errorf("integrity check failed: %s", result)
+	}
+	return nil
+}
+
+// openImmutable opens a file nothing else writes, without creating a WAL or
+// any other file beside it.
+func openImmutable(path string) (*sql.DB, error) {
+	uri, err := buildFileURI(path, "immutable=1")
+	if err != nil {
+		return nil, err
+	}
+	return sql.Open("sqlite", uri)
+}
+
+// keepPrevious gives data.db of dir a second name, leaving it in place, and
+// returns that name, or empty if there is no data.db.
+func keepPrevious(ctx context.Context, dir string, now time.Time) (string, error) {
+	data := filepath.Join(dir, DataFile)
+	if _, err := os.Stat(data); errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	} else if err != nil {
+		return "", err
+	}
+	if _, err := CreateBackupDir(dir); err != nil {
+		return "", err
+	}
+	previous := formatBackupPath(dir, "pre-restore", now)
+	if err := requireAbsent(previous); err != nil {
+		return "", err
+	}
+
+	foldWAL(ctx, data)
+	// A WAL that could not be folded, as of a damaged file, holds commits,
+	// so it is kept too.
+	if hasWAL(data) {
+		if err := copyFile(data+"-wal", previous+"-wal"); err != nil {
+			return "", err
+		}
+	}
+	if err := os.Link(data, previous); err != nil {
+		return "", fmt.Errorf("keep %s: %w", DataFile, err)
+	}
+	return previous, nil
+}
+
+// foldWAL is best effort: it copies the WAL into the file, so that the file
+// alone is complete.
+func foldWAL(ctx context.Context, path string) {
+	db, err := openDB(path)
+	if err != nil {
+		return
+	}
+	_ = checkpoint(ctx, db.Write)
+	_ = db.Close()
+}
+
+func hasWAL(path string) bool {
+	info, err := os.Stat(path + "-wal")
+	return err == nil && info.Size() > 0
+}
+
+// syncDir is best effort, because not every platform can sync a directory.
+func syncDir(dir string) {
+	f, err := os.Open(dir)
+	if err != nil {
+		return
+	}
+	_ = f.Sync()
+	_ = f.Close()
+}
+
+func requireAbsent(path string) error {
+	_, err := os.Stat(path)
+	if err == nil {
+		return fmt.Errorf("%s already exists", path)
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+func removeIfPresent(path string) error {
+	err := os.Remove(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}

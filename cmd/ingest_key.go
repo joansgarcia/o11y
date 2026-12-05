@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"text/tabwriter"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -176,16 +175,15 @@ func toKeyOutputWithoutKey(key core.IngestKey) keyOutput {
 }
 
 func printKeys(w io.Writer, rows []keyRow) error {
-	table := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	_, _ = fmt.Fprintln(table, "PROJECT\tID\tLABEL\tKEY\tCREATED\tLAST USED")
+	cells := make([][]string, 0, len(rows))
 	for _, row := range rows {
 		lastUsed := "never"
 		if row.LastUsedAt != nil {
 			lastUsed = row.LastUsedAt.Format(time.RFC3339)
 		}
-		_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s%s\t%s\t%s\n", row.Project, row.ID, row.Label, core.KeyPrefix, "****"+row.LastDigits, row.CreatedAt.Format(time.RFC3339), lastUsed)
+		cells = append(cells, []string{row.Project, row.ID, row.Label, core.KeyPrefix + "****" + row.LastDigits, row.CreatedAt.Format(time.RFC3339), lastUsed})
 	}
-	return table.Flush()
+	return printTable(w, []string{"PROJECT", "ID", "LABEL", "KEY", "CREATED", "LAST USED"}, cells)
 }
 
 func listKeyRows(ctx context.Context, projects *core.Projects, args []string) ([]keyRow, error) {

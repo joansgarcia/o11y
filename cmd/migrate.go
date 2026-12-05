@@ -6,7 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"text/tabwriter"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -155,10 +155,9 @@ func printMigrated(w io.Writer, files []migratedFile) error {
 }
 
 func printStatus(w io.Writer, versions []migrations.Version) error {
-	table := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	_, _ = fmt.Fprintln(table, "FILE\tCURRENT\tEXPECTED")
+	rows := make([][]string, 0, len(versions))
 	for _, v := range versions {
-		_, _ = fmt.Fprintf(table, "%s\t%d\t%d\n", v.File, v.Current, v.Expected)
+		rows = append(rows, []string{v.File, strconv.Itoa(v.Current), strconv.Itoa(v.Expected)})
 	}
-	return table.Flush()
+	return printTable(w, []string{"FILE", "CURRENT", "EXPECTED"}, rows)
 }

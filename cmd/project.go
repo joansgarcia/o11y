@@ -7,7 +7,6 @@ import (
 	"io"
 	"regexp"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
@@ -139,12 +138,11 @@ func slugFrom(name string) string {
 }
 
 func printProjects(w io.Writer, projects []core.Project) error {
-	table := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	_, _ = fmt.Fprintln(table, "SLUG\tNAME")
+	rows := make([][]string, 0, len(projects))
 	for _, p := range projects {
-		_, _ = fmt.Fprintf(table, "%s\t%s\n", p.Slug, p.Name)
+		rows = append(rows, []string{p.Slug, p.Name})
 	}
-	return table.Flush()
+	return printTable(w, []string{"SLUG", "NAME"}, rows)
 }
 
 func toProjectOutput(project core.Project) projectOutput {

@@ -38,8 +38,15 @@ func (w *listenWriter) Write(p []byte) (int, error) {
 func execute(t *testing.T, args ...string) result {
 	t.Helper()
 
+	return executeWithInput(t, "", args...)
+}
+
+func executeWithInput(t *testing.T, stdin string, args ...string) result {
+	t.Helper()
+
 	var stdout, stderr bytes.Buffer
 	root := cmd.NewRoot("test")
+	root.SetIn(strings.NewReader(stdin))
 	root.SetOut(&stdout)
 	root.SetErr(&stderr)
 	root.SetArgs(args)
@@ -132,7 +139,7 @@ func assertFailure(t *testing.T, res result, want string) {
 }
 
 // serve runs the server on dir until it listens, then stops it.
-func serve(t *testing.T, dir string) {
+func serve(t *testing.T, dir string) string {
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -148,6 +155,7 @@ func serve(t *testing.T, dir string) {
 	if code != 0 || !stdout.listened {
 		t.Fatalf("serve: code = %d, listened = %t; output:\n%s", code, stdout.listened, stdout.output.String())
 	}
+	return stdout.output.String()
 }
 
 func decodeJSON(t *testing.T, res result, v any) {

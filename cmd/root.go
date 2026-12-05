@@ -56,7 +56,7 @@ func NewRoot(version string) *cobra.Command {
 		},
 	}
 
-	root.AddCommand(newServe(version), newMigrate(), newBackup(), newRestore())
+	root.AddCommand(newServe(version), newMigrate(), newBackup(), newRestore(), newAdmin())
 	describeEnv(root)
 
 	return root
@@ -73,6 +73,15 @@ func Execute(ctx context.Context, root *cobra.Command) int {
 		return exitError
 	}
 	return 0
+}
+
+// requireOneArg also shows the usage, which SilenceUsage hides.
+func requireOneArg(cmd *cobra.Command, args []string) error {
+	err := cobra.ExactArgs(1)(cmd, args)
+	if err != nil {
+		cmd.PrintErrln(cmd.UsageString())
+	}
+	return err
 }
 
 func formatVersion(version string) string {

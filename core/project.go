@@ -503,3 +503,7 @@ func newIngestKey(label string) (IngestKey, error) {
 	key := KeyPrefix + strings.Repeat("0", keyDigits-len(digits)) + digits
 	return IngestKey{ID: NewID(), Label: label, Key: key, LastDigits: key[len(key)-lastDigits:], CreatedAt: time.Now().UTC()}, nil
 }
+
+func MaskKey(lastDigits string) string {
+	return KeyPrefix + "****" + lastDigits
+}

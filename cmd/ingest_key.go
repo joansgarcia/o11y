@@ -181,7 +181,7 @@ func printKeys(w io.Writer, rows []keyRow) error {
 		if row.LastUsedAt != nil {
 			lastUsed = row.LastUsedAt.Format(time.RFC3339)
 		}
-		cells = append(cells, []string{row.Project, row.ID, row.Label, core.KeyPrefix + "****" + row.LastDigits, row.CreatedAt.Format(time.RFC3339), lastUsed})
+		cells = append(cells, []string{row.Project, row.ID, row.Label, core.MaskKey(row.LastDigits), row.CreatedAt.Format(time.RFC3339), lastUsed})
 	}
 	return printTable(w, []string{"PROJECT", "ID", "LABEL", "KEY", "CREATED", "LAST USED"}, cells)
 }

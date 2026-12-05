@@ -170,7 +170,20 @@
     "sdk": "SDK",
     "event_id": "ID del Event",
     "tags": "Tags",
-    "extra": "Extra"
+    "extra": "Extra",
+    "exception": "Excepción",
+    "caused_by": "Causada por",
+    "raw_stack": "Stack sin procesar",
+    "vendor_frames_one": "{{ count }} frame de vendor",
+    "vendor_frames_other": "{{ count }} frames de vendor",
+    "breadcrumbs": "Breadcrumbs",
+    "time": "Hora",
+    "offset": "Desfase",
+    "type": "Tipo",
+    "message": "Mensaje",
+    "data": "Datos",
+    "grouping": "Agrupado",
+    "components": "Componentes del Group Key"
   },
   "errors": {
     "unknown": "Algo salió mal ({{ code }}).",

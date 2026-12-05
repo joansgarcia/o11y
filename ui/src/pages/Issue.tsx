@@ -2,7 +2,10 @@ import type { EventItem, IssueItem, IssueStatus, ProjectItem } from '../api'
 import { useNavigate, useParams } from '@solidjs/router'
 import { createMemo, createSignal, Errored, For, Loading, refresh, Show } from 'solid-js'
 import { APIError, isRegressed, request } from '../api'
+import { EventBreadcrumbs } from '../components/EventBreadcrumbs'
 import { EventContext } from '../components/EventContext'
+import { EventExceptions } from '../components/EventExceptions'
+import { EventGrouping } from '../components/EventGrouping'
 import { Layout } from '../components/Layout'
 import { Time } from '../components/Time'
 import { formatNumber } from '../format'
@@ -132,7 +135,10 @@ function IssueEvents(props: { path: string }) {
           {' '}
           <Time value={event().received_at} />
         </nav>
+        <EventExceptions exceptions={event().payload.exceptions} />
+        <EventBreadcrumbs breadcrumbs={event().payload.breadcrumbs ?? []} since={event().payload.timestamp} />
         <EventContext payload={event().payload} />
+        <EventGrouping version={event().grouping_version} components={event().group_components ?? []} />
       </Loading>
     </Errored>
   )

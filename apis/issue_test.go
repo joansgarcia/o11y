@@ -20,10 +20,12 @@ type issueList struct {
 }
 
 type eventDetail struct {
-	ID         string `json:"id"`
-	PreviousID string `json:"previous_id"`
-	NextID     string `json:"next_id"`
-	Payload    struct {
+	ID              string   `json:"id"`
+	PreviousID      string   `json:"previous_id"`
+	NextID          string   `json:"next_id"`
+	GroupingVersion int      `json:"grouping_version"`
+	GroupComponents []string `json:"group_components"`
+	Payload         struct {
 		Release string `json:"release"`
 	} `json:"payload"`
 }
@@ -171,6 +173,17 @@ func TestEventsOfAnIssueAreNavigatedByTheTimeTheyWereReceived(t *testing.T) {
 	}
 	if latest.NextID != "" || oldest.PreviousID != "" {
 		t.Errorf("ends = next %q, previous %q, want none", latest.NextID, oldest.PreviousID)
+	}
+}
+
+func TestEventOfAnIssueReturnsHowItWasGrouped(t *testing.T) {
+	a, session := startAppSignedIn(t)
+	issue := recordEvent(t, a, addProject(t, a, "shop"), "cart", time.Now(), "")
+
+	got := queryEvent(t, a, session, issue, "latest")
+
+	if want := []string{"type: Error", "message: cart"}; got.GroupingVersion != 1 || !slices.Equal(got.GroupComponents, want) {
+		t.Errorf("grouping = %d %q, want 1 %q", got.GroupingVersion, got.GroupComponents, want)
 	}
 }
 

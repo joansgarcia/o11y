@@ -27,6 +27,16 @@ export function formatAgo(time: string): string {
   return format.format(0, 'minute')
 }
 
+export function formatOffset(time: string, since: string): string {
+  const seconds = (new Date(time).getTime() - new Date(since).getTime()) / 1000
+  return new Intl.NumberFormat(locale(), {
+    style: 'unit',
+    unit: 'second',
+    signDisplay: 'exceptZero',
+    maximumFractionDigits: 3,
+  }).format(seconds)
+}
+
 // formatISO is the unambiguous form of time, in UTC, for a tooltip.
 export function formatISO(time: string): string {
   return new Date(time).toISOString()

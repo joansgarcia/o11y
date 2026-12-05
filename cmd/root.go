@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -56,7 +57,7 @@ func NewRoot(version string) *cobra.Command {
 		},
 	}
 
-	root.AddCommand(newServe(version), newMigrate(), newBackup(), newRestore(), newAdmin())
+	root.AddCommand(newServe(version), newMigrate(), newBackup(), newRestore(), newAdmin(), newProject(), newIngestKey())
 	describeEnv(root)
 
 	return root
@@ -75,13 +76,26 @@ func Execute(ctx context.Context, root *cobra.Command) int {
 	return 0
 }
 
-// requireOneArg also shows the usage, which SilenceUsage hides.
-func requireOneArg(cmd *cobra.Command, args []string) error {
-	err := cobra.ExactArgs(1)(cmd, args)
-	if err != nil {
-		cmd.PrintErrln(cmd.UsageString())
+func requireArgs(n int) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, args []string) error {
+		err := cobra.ExactArgs(n)(cmd, args)
+		if err != nil {
+			cmd.PrintErrln(cmd.UsageString())
+		}
+		return err
 	}
-	return err
+}
+
+func requireOneArg(cmd *cobra.Command, args []string) error {
+	return requireArgs(1)(cmd, args)
+}
+
+func requireFlag(cmd *cobra.Command, flag, value string) error {
+	if value != "" {
+		return nil
+	}
+	cmd.PrintErrln(cmd.UsageString())
+	return fmt.Errorf("--%s is required", flag)
 }
 
 func formatVersion(version string) string {
@@ -138,4 +152,13 @@ func formatEnvName(f *pflag.Flag) string {
 func lookupEnv(name string) (string, bool) {
 	value, ok := os.LookupEnv(name)
 	return value, ok && value != ""
+}
+
+func printTable(w io.Writer, headers []string, rows [][]string) error {
+	table := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	_, _ = fmt.Fprintln(table, strings.Join(headers, "\t"))
+	for _, row := range rows {
+		_, _ = fmt.Fprintln(table, strings.Join(row, "\t"))
+	}
+	return table.Flush()
 }

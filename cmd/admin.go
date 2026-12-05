@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"strings"
-	"text/tabwriter"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -247,16 +246,15 @@ func toAdminOutput(admin core.Admin) adminOutput {
 }
 
 func printAdmins(w io.Writer, admins []adminOutput) error {
-	table := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	_, _ = fmt.Fprintln(table, "EMAIL\tNAME\tCREATED\tTEMPORARY PASSWORD")
+	rows := make([][]string, 0, len(admins))
 	for _, a := range admins {
 		temporary := "no"
 		if a.TemporaryPassword {
 			temporary = "yes"
 		}
-		_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", a.Email, a.Name, a.CreatedAt.Format(time.RFC3339), temporary)
+		rows = append(rows, []string{a.Email, a.Name, a.CreatedAt.Format(time.RFC3339), temporary})
 	}
-	return table.Flush()
+	return printTable(w, []string{"EMAIL", "NAME", "CREATED", "TEMPORARY PASSWORD"}, rows)
 }
 
 func addPasswordStdinFlag(flags *pflag.FlagSet, fromStdin *bool) {

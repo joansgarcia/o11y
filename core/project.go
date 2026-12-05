@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	keyPrefix = "trace_"
+	KeyPrefix = "trace_"
 	keySize   = 24
 	// keyDigits is the length of keySize bytes in base62, so every key has
 	// the same length.
@@ -482,6 +482,6 @@ func newIngestKey(label string) (IngestKey, error) {
 		return IngestKey{}, fmt.Errorf("generate ingest key: %w", err)
 	}
 	digits := new(big.Int).SetBytes(raw).Text(62)
-	key := keyPrefix + strings.Repeat("0", keyDigits-len(digits)) + digits
+	key := KeyPrefix + strings.Repeat("0", keyDigits-len(digits)) + digits
 	return IngestKey{ID: NewID(), Label: label, Key: key, LastDigits: key[len(key)-lastDigits:], CreatedAt: time.Now().UTC()}, nil
 }

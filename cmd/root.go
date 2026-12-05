@@ -56,7 +56,7 @@ func NewRoot(version string) *cobra.Command {
 		},
 	}
 
-	root.AddCommand(newServe(version), newMigrate(), newBackup(), newRestore(), newAdmin())
+	root.AddCommand(newServe(version), newMigrate(), newBackup(), newRestore(), newAdmin(), newProject(), newIngestKey())
 	describeEnv(root)
 
 	return root

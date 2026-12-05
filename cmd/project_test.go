@@ -100,3 +100,25 @@ func newMigratedDir(t *testing.T) string {
 	migrateTo(t, dir, len(schema.Ingest), len(schema.Data))
 	return dir
 }
+
+func TestProjectCreateRejectsShortOrLetterlessNameOrSlug(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"numeric name", []string{"--name=123", "--slug=shop"}, "name: invalid"},
+		{"short name", []string{"--name=ab", "--slug=shop"}, "name: invalid"},
+		{"numeric slug", []string{"--name=Shop", "--slug=123"}, "slug: invalid"},
+		{"short slug", []string{"--name=Shop", "--slug=ab"}, "slug: invalid"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := newMigratedDir(t)
+
+			res := execute(t, append([]string{"project", "create", "--dir=" + dir}, tc.args...)...)
+
+			assertFailure(t, res, tc.want)
+		})
+	}
+}

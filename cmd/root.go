@@ -75,13 +75,26 @@ func Execute(ctx context.Context, root *cobra.Command) int {
 	return 0
 }
 
-// requireOneArg also shows the usage, which SilenceUsage hides.
-func requireOneArg(cmd *cobra.Command, args []string) error {
-	err := cobra.ExactArgs(1)(cmd, args)
-	if err != nil {
-		cmd.PrintErrln(cmd.UsageString())
+func requireArgs(n int) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, args []string) error {
+		err := cobra.ExactArgs(n)(cmd, args)
+		if err != nil {
+			cmd.PrintErrln(cmd.UsageString())
+		}
+		return err
 	}
-	return err
+}
+
+func requireOneArg(cmd *cobra.Command, args []string) error {
+	return requireArgs(1)(cmd, args)
+}
+
+func requireFlag(cmd *cobra.Command, flag, value string) error {
+	if value != "" {
+		return nil
+	}
+	cmd.PrintErrln(cmd.UsageString())
+	return fmt.Errorf("--%s is required", flag)
 }
 
 func formatVersion(version string) string {

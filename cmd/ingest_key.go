@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -21,8 +22,13 @@ type keyOutput struct {
 	LastUsedAt *time.Time `json:"last_used_at"`
 }
 
+type keyRow struct {
+	Project string `json:"project"`
+	keyOutput
+}
+
 type keyListOutput struct {
-	Keys []keyOutput `json:"keys"`
+	Keys []keyRow `json:"keys"`
 }
 
 func newIngestKey() *cobra.Command {
@@ -46,8 +52,11 @@ func newIngestKeyCreate() *cobra.Command {
 	create := &cobra.Command{
 		Use:   "create <project-slug>",
 		Short: "Create an Ingest Key and print it, once",
-		Args:  requireOneArg,
+		Args:  requireArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
+			if err := requireFlag(cmd, "label", label); err != nil {
+				return err
+			}
 			s, err := openMigratedDir(cmd.Context(), dir)
 			if err != nil {
 				return err
@@ -74,7 +83,6 @@ func newIngestKeyCreate() *cobra.Command {
 	addDirFlag(create.Flags(), &dir)
 	create.Flags().StringVar(&label, "label", "", "label of the Ingest Key")
 	addJSONFlag(create.Flags(), &asJSON)
-	_ = create.MarkFlagRequired("label")
 
 	return create
 }
@@ -86,9 +94,9 @@ func newIngestKeyList() *cobra.Command {
 	)
 
 	list := &cobra.Command{
-		Use:   "list <project-slug>",
-		Short: "List the active Ingest Keys of a Project, with their last digits only",
-		Args:  requireOneArg,
+		Use:   "list [project-slug]",
+		Short: "List the active Ingest Keys, of every Project or of one, with their last digits only",
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
 			s, err := openMigratedDir(cmd.Context(), dir)
 			if err != nil {
@@ -96,19 +104,14 @@ func newIngestKeyList() *cobra.Command {
 			}
 			defer func() { err = errors.Join(err, s.Close()) }()
 
-			projects := core.NewProjects(s.Data)
-			project, err := findProject(cmd.Context(), projects, args[0])
-			if err != nil {
-				return err
-			}
-			keys, err := projects.ListKeys(cmd.Context(), project.ID)
+			rows, err := listKeyRows(cmd.Context(), core.NewProjects(s.Data), args)
 			if err != nil {
 				return err
 			}
 			if asJSON {
-				return printJSON(cmd.OutOrStdout(), keyListOutput{Keys: toKeyOutputs(keys)})
+				return printJSON(cmd.OutOrStdout(), keyListOutput{Keys: rows})
 			}
-			return printKeys(cmd.OutOrStdout(), keys)
+			return printKeys(cmd.OutOrStdout(), rows)
 		},
 	}
 
@@ -124,7 +127,7 @@ func newIngestKeyRevoke() *cobra.Command {
 	revoke := &cobra.Command{
 		Use:   "revoke <project-slug> <key-id>",
 		Short: "Revoke an Ingest Key by its ID, as listed by ingest-key list",
-		Args:  cobra.ExactArgs(2),
+		Args:  requireArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
 			s, err := openMigratedDir(cmd.Context(), dir)
 			if err != nil {
@@ -172,15 +175,44 @@ func toKeyOutputWithoutKey(key core.IngestKey) keyOutput {
 	return item
 }
 
-func printKeys(w io.Writer, keys []core.IngestKey) error {
+func printKeys(w io.Writer, rows []keyRow) error {
 	table := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	_, _ = fmt.Fprintln(table, "ID\tLABEL\tKEY\tCREATED\tLAST USED")
-	for _, key := range keys {
+	_, _ = fmt.Fprintln(table, "PROJECT\tID\tLABEL\tKEY\tCREATED\tLAST USED")
+	for _, row := range rows {
 		lastUsed := "never"
-		if !key.LastUsedAt.IsZero() {
-			lastUsed = key.LastUsedAt.Format(time.RFC3339)
+		if row.LastUsedAt != nil {
+			lastUsed = row.LastUsedAt.Format(time.RFC3339)
 		}
-		_, _ = fmt.Fprintf(table, "%s\t%s\t%s%s\t%s\t%s\n", key.ID, key.Label, core.KeyPrefix, "****"+key.LastDigits, key.CreatedAt.Format(time.RFC3339), lastUsed)
+		_, _ = fmt.Fprintf(table, "%s\t%s\t%s\t%s%s\t%s\t%s\n", row.Project, row.ID, row.Label, core.KeyPrefix, "****"+row.LastDigits, row.CreatedAt.Format(time.RFC3339), lastUsed)
 	}
 	return table.Flush()
+}
+
+func listKeyRows(ctx context.Context, projects *core.Projects, args []string) ([]keyRow, error) {
+	selected, err := selectProjects(ctx, projects, args)
+	if err != nil {
+		return nil, err
+	}
+	rows := []keyRow{}
+	for _, project := range selected {
+		keys, err := projects.ListKeys(ctx, project.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, key := range keys {
+			rows = append(rows, keyRow{Project: project.Slug, keyOutput: toKeyOutputWithoutKey(key)})
+		}
+	}
+	return rows, nil
+}
+
+func selectProjects(ctx context.Context, projects *core.Projects, args []string) ([]core.Project, error) {
+	if len(args) == 1 {
+		project, err := findProject(ctx, projects, args[0])
+		if err != nil {
+			return nil, err
+		}
+		return []core.Project{project}, nil
+	}
+	return projects.List(ctx)
 }

@@ -80,3 +80,18 @@ func createProjectWithKey(t *testing.T, dir, slug string) string {
 	decodeJSON(t, res, &got)
 	return got.Key.Key
 }
+
+func TestIngestKeyListWithoutProjectListsEveryProject(t *testing.T) {
+	dir := newMigratedDir(t)
+	createProjectWithKey(t, dir, "shop")
+	createProjectWithKey(t, dir, "blog")
+
+	res := execute(t, "ingest-key", "list", "--dir="+dir)
+
+	assertSuccess(t, res)
+	for _, slug := range []string{"shop", "blog"} {
+		if !strings.Contains(res.Stdout, slug) {
+			t.Errorf("list lacks project %s:\n%s", slug, res.Stdout)
+		}
+	}
+}

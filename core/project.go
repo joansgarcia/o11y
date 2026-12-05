@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -22,6 +24,7 @@ const (
 	// the same length.
 	keyDigits       = 33
 	lastDigits      = 4
+	minLabelLength  = 3
 	DefaultKeyLabel = "default"
 	// useResolution is how often, at most, a request that sends a key writes
 	// its last_used_at, so ingestion does not write data.db on every batch.
@@ -380,15 +383,30 @@ func (p *Projects) load(ctx context.Context) (map[string]Project, error) {
 	return keys, nil
 }
 
+func isLabel(s string, anyLetter bool) bool {
+	if utf8.RuneCountInString(s) < minLabelLength {
+		return false
+	}
+	for _, r := range s {
+		if (anyLetter && unicode.IsLetter(r)) || (!anyLetter && r >= 'a' && r <= 'z') {
+			return true
+		}
+	}
+	return false
+}
+
 func validateProject(project Project) error {
 	var fields []FieldError
-	if project.Name == "" {
+	switch {
+	case project.Name == "":
 		fields = append(fields, FieldError{Field: "name", Code: CodeRequired})
+	case !isLabel(project.Name, true):
+		fields = append(fields, FieldError{Field: "name", Code: CodeInvalid})
 	}
 	switch {
 	case project.Slug == "":
 		fields = append(fields, FieldError{Field: "slug", Code: CodeRequired})
-	case !slugPattern.MatchString(project.Slug):
+	case !isLabel(project.Slug, false) || !slugPattern.MatchString(project.Slug):
 		fields = append(fields, FieldError{Field: "slug", Code: CodeInvalid})
 	}
 	if project.RateLimit < 0 {

@@ -55,6 +55,9 @@ func newProjectCreate() *cobra.Command {
 		Short: "Create a Project and print its default Ingest Key",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) (err error) {
+			if err := requireFlag(cmd, "name", name); err != nil {
+				return err
+			}
 			if slug == "" {
 				slug = slugFrom(name)
 			}
@@ -80,7 +83,6 @@ func newProjectCreate() *cobra.Command {
 	create.Flags().StringVar(&name, "name", "", "name of the Project")
 	create.Flags().StringVar(&slug, "slug", "", "slug of the Project (default: the name in lowercase, with dashes)")
 	addJSONFlag(create.Flags(), &asJSON)
-	_ = create.MarkFlagRequired("name")
 
 	return create
 }

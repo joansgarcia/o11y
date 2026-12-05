@@ -43,7 +43,7 @@ export interface Breadcrumb {
 
 export interface EventPayload {
   event_id: string
-  // timestamp is when the Event happened, by the clock of the client.
+  // timestamp is by the clock of the host application, not of the server.
   timestamp: string
   // breadcrumbs go from the oldest to the newest.
   breadcrumbs?: Breadcrumb[]

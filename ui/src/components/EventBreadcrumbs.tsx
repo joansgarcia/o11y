@@ -4,7 +4,7 @@ import { formatOffset } from '../format'
 import { t } from '../i18n'
 import { Time } from './Time'
 
-const clock: Intl.DateTimeFormatOptions = {
+const timeFormat: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
@@ -30,7 +30,7 @@ export function EventBreadcrumbs(props: { breadcrumbs: Breadcrumb[], since: stri
             <For each={props.breadcrumbs.toReversed()}>
               {breadcrumb => (
                 <tr>
-                  <td><Time value={breadcrumb.timestamp} format={clock} /></td>
+                  <td><Time value={breadcrumb.timestamp} format={timeFormat} /></td>
                   <td>{formatOffset(breadcrumb.timestamp, props.since)}</td>
                   <td>{breadcrumb.type}</td>
                   <td>{breadcrumb.message}</td>

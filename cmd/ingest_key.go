@@ -158,14 +158,6 @@ func toKeyOutput(key core.IngestKey) keyOutput {
 	return item
 }
 
-func toKeyOutputs(keys []core.IngestKey) []keyOutput {
-	items := make([]keyOutput, len(keys))
-	for i, key := range keys {
-		items[i] = toKeyOutputWithoutKey(key)
-	}
-	return items
-}
-
 func toKeyOutputWithoutKey(key core.IngestKey) keyOutput {
 	item := keyOutput{ID: key.ID, Label: key.Label, LastDigits: key.LastDigits, CreatedAt: key.CreatedAt}
 	if !key.LastUsedAt.IsZero() {

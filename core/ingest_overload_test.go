@@ -37,15 +37,23 @@ func TestStalledWriterIsOverloadedAndAcceptedEventsAreProcessed(t *testing.T) {
 		body string
 	}
 	results := make([]result, batches)
+	answered := make(chan struct{}, batches)
 	var wg sync.WaitGroup
 	for i := range batches {
 		wg.Go(func() {
 			res, body := send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key}, Body: numberedBatch(i*10, 10)})
 			results[i] = result{res, body}
+			answered <- struct{}{}
 		})
 	}
-	// Release the writer once the requests it cannot admit have failed.
-	time.Sleep(500 * time.Millisecond)
+	// Nothing is accepted while the writer stalls, so the first answer is a
+	// refusal. Releasing the writer after a fixed delay would let a slow
+	// machine send every batch too late to be refused.
+	select {
+	case <-answered:
+	case <-time.After(timeout):
+		t.Error("no batch was refused while the writer stalled")
+	}
 	if err := stall.Rollback(); err != nil {
 		t.Fatalf("release writer: %v", err)
 	}

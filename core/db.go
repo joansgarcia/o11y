@@ -232,14 +232,12 @@ func openDB(path string) (*DB, error) {
 }
 
 func openReadOnlyDB(path string) (*DB, error) {
-	abs, err := filepath.Abs(path)
+	// mode=ro refuses a missing file instead of creating it.
+	uri, err := buildFileURI(path, "mode=ro")
 	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", path, err)
+		return nil, err
 	}
-	// A URI escapes ? and # in the path; mode=ro refuses a missing file
-	// instead of creating it.
-	uri := &url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(abs), "/"), RawQuery: "mode=ro"}
-	read := sql.OpenDB(connector{name: uri.String(), driver: &sqlite.Driver{}})
+	read := sql.OpenDB(connector{name: uri, driver: &sqlite.Driver{}})
 	read.SetMaxOpenConns(readConns)
 	read.SetMaxIdleConns(readConns)
 
@@ -248,4 +246,14 @@ func openReadOnlyDB(path string) (*DB, error) {
 	}
 
 	return &DB{Read: read}, nil
+}
+
+func buildFileURI(path, query string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("open %s: %w", path, err)
+	}
+	// A URI escapes ? and # in the path.
+	uri := &url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(abs), "/"), RawQuery: query}
+	return uri.String(), nil
 }

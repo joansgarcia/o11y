@@ -1,4 +1,7 @@
 # Trace
+
+> **Status: under active development.** Trace is not yet ready for production or general use. The ingest protocol, commands, and data format may change without notice until the first stable release. Do not deploy it with data you cannot afford to lose.
+
 It is an open-source, platform-agnostic engine for real-time error capture, grouping, and diagnosis, designed to be self-hosted on any server or cloud environment without heavy dependencies.
 
 ## Deployment

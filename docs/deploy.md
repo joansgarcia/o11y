@@ -43,13 +43,55 @@ curl -fsS http://127.0.0.1:8090/api/health
 docker compose logs -f trace
 ```
 
-While no Admin exists, every start logs an installation URL, `http://<address>/bootstrap?token=<token>`. Open it, with the host you reach Trace on in place of the listen address (`0.0.0.0:8090` in the container), to create the first Admin. The token changes on every start and stops working once that Admin exists.
+Then [create the first Admin](#create-the-first-admin).
 
 The image already passes `serve --http=0.0.0.0:8090 --dir=/data`. To change a setting, set its `TRACE_*` variable under `environment`.
 
 A new named volume takes the right owner from the image. To use a host directory instead, give it to uid 65532 first: `sudo chown 65532:65532 /srv/trace`.
 
 The port binds to `127.0.0.1`, so only the host reaches Trace. Trace has no built-in TLS, so do not publish the port on a public interface: the Ingest Keys would travel in plain text.
+
+## Create the first Admin
+
+There are two ways, and either one is enough.
+
+**With the installation URL.** While no Admin exists, every start logs an installation URL, `http://<address>/bootstrap?token=<token>`. Open it, with the host you reach Trace on in place of the listen address (`0.0.0.0:8090` in the container), to create the first Admin. The token changes on every start and stops working once that Admin exists.
+
+**With `trace admin create`**, without a browser. The command needs Trace stopped and a migrated data directory. A start of Trace migrates it, so `migrate apply` is only needed on a volume Trace never started on, or after an upgrade that has not started yet:
+
+```sh
+docker compose stop trace
+docker compose run --rm trace migrate apply --dir=/data
+docker compose run --rm trace admin create ana@example.com --name=Ana --dir=/data
+docker compose up -d
+```
+
+It asks for the password twice, without echoing it. In a script, pass `--password-stdin` and `-T`, so Compose allocates no terminal, and pipe the password from your secret manager, so it never reaches a file:
+
+```sh
+pass show trace/ana | head -n1 |
+  docker compose run --rm -T trace admin create ana@example.com --password-stdin --dir=/data
+```
+
+No flag takes the password. Once an Admin exists, `serve` logs no installation URL.
+
+## Admins from the command line
+
+If no Admin can sign in, replace the password of one. It ends every session of that Admin:
+
+```sh
+docker compose stop trace
+docker compose run --rm trace admin set-password ana@example.com --dir=/data
+docker compose start trace
+```
+
+`admin list` only reads, so it also works on a running instance:
+
+```sh
+docker compose exec trace /trace admin list --dir=/data
+```
+
+The commands apply the same rules as the web UI: a valid email that no other Admin has, and a password of at least 10 characters. Unlike an Admin added in the web UI, one created or given a password here does not have to change it at the first sign-in. With Trace running, `create` and `set-password` exit with code `3` and change nothing; with migrations pending, all three fail until you run `migrate apply`.
 
 ## Settings
 

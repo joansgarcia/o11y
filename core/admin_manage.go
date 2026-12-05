@@ -22,30 +22,13 @@ var (
 // change before signing in. It returns a *ValidationError for an invalid or
 // taken email, or a short password.
 func (a *Admins) Create(ctx context.Context, email, name, password string) (Admin, error) {
-	admin, hash, err := prepareAdmin(email, password)
-	if err != nil {
-		return Admin{}, err
-	}
-	admin.Name = strings.TrimSpace(name)
-	admin.CreatedAt = a.now().UTC()
-	admin.TemporaryPassword = true
+	return a.insert(ctx, email, name, password, true)
+}
 
-	tx, err := a.data.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return Admin{}, fmt.Errorf("begin create admin: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := checkEmail(ctx, tx, admin); err != nil {
-		return Admin{}, err
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO admins (id, email, name, password_hash, temporary_password, created_at)
-		VALUES (?, ?, ?, ?, 1, ?)`, admin.ID, admin.Email, admin.Name, hash, formatTime(admin.CreatedAt)); err != nil {
-		return Admin{}, fmt.Errorf("insert admin: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return Admin{}, fmt.Errorf("commit create admin: %w", err)
-	}
-	return admin, nil
+// Provision is Create for the Operator, who has no Admin to hand a temporary
+// password to: the password is final, so the Admin can sign in with it.
+func (a *Admins) Provision(ctx context.Context, email, name, password string) (Admin, error) {
+	return a.insert(ctx, email, name, password, false)
 }
 
 // List returns every Admin, the oldest first.
@@ -116,33 +99,29 @@ func (a *Admins) ResetPassword(ctx context.Context, requester, id, password stri
 	if requester == id {
 		return ErrOwnPassword
 	}
-	if err := checkPassword(password); err != nil {
-		return err
-	}
-	hash, err := hashPassword(password)
-	if err != nil {
-		return err
-	}
+	return a.replacePassword(ctx, id, password, true)
+}
 
-	tx, err := a.data.Write.BeginTx(ctx, nil)
+// SetPassword is ResetPassword for the Operator, who names the Admin by its
+// email: the password is final, and every session of that Admin ends.
+func (a *Admins) SetPassword(ctx context.Context, email, password string) (Admin, error) {
+	admin := Admin{Email: normalizeEmail(email)}
+	var created string
+	err := a.data.Read.QueryRowContext(ctx, "SELECT id, name, created_at FROM admins WHERE email = ?",
+		admin.Email).Scan(&admin.ID, &admin.Name, &created)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Admin{}, ErrAdminNotFound
+	}
 	if err != nil {
-		return fmt.Errorf("begin reset password: %w", err)
+		return Admin{}, fmt.Errorf("find admin: %w", err)
 	}
-	defer func() { _ = tx.Rollback() }()
-	result, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ?, temporary_password = 1 WHERE id = ?", hash, id)
-	if err != nil {
-		return fmt.Errorf("reset password: %w", err)
+	if admin.CreatedAt, err = parseTime(created); err != nil {
+		return Admin{}, err
 	}
-	if err := requireAffected(result); err != nil {
-		return err
+	if err := a.replacePassword(ctx, admin.ID, password, false); err != nil {
+		return Admin{}, err
 	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM admin_sessions WHERE admin_id = ?", id); err != nil {
-		return fmt.Errorf("delete sessions: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit reset password: %w", err)
-	}
-	return nil
+	return admin, nil
 }
 
 // Delete removes the Admin id with its sessions.
@@ -171,6 +150,63 @@ func (a *Admins) Delete(ctx context.Context, id string) error {
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit delete admin: %w", err)
+	}
+	return nil
+}
+
+func (a *Admins) insert(ctx context.Context, email, name, password string, temporary bool) (Admin, error) {
+	admin, hash, err := prepareAdmin(email, password)
+	if err != nil {
+		return Admin{}, err
+	}
+	admin.Name = strings.TrimSpace(name)
+	admin.CreatedAt = a.now().UTC()
+	admin.TemporaryPassword = temporary
+
+	tx, err := a.data.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return Admin{}, fmt.Errorf("begin create admin: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := checkEmail(ctx, tx, admin); err != nil {
+		return Admin{}, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO admins (id, email, name, password_hash, temporary_password, created_at)
+		VALUES (?, ?, ?, ?, ?, ?)`, admin.ID, admin.Email, admin.Name, hash, temporary, formatTime(admin.CreatedAt)); err != nil {
+		return Admin{}, fmt.Errorf("insert admin: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return Admin{}, fmt.Errorf("commit create admin: %w", err)
+	}
+	return admin, nil
+}
+
+func (a *Admins) replacePassword(ctx context.Context, id, password string, temporary bool) error {
+	if err := checkPassword(password); err != nil {
+		return err
+	}
+	hash, err := hashPassword(password)
+	if err != nil {
+		return err
+	}
+
+	tx, err := a.data.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin replace password: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	result, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ?, temporary_password = ? WHERE id = ?", hash, temporary, id)
+	if err != nil {
+		return fmt.Errorf("replace password: %w", err)
+	}
+	if err := requireAffected(result); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM admin_sessions WHERE admin_id = ?", id); err != nil {
+		return fmt.Errorf("delete sessions: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit replace password: %w", err)
 	}
 	return nil
 }

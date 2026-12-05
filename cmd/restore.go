@@ -24,13 +24,7 @@ func newRestore() *cobra.Command {
 	restore := &cobra.Command{
 		Use:   "restore <file>",
 		Short: "Replace data.db with a backup, keeping the previous one",
-		Args: func(cmd *cobra.Command, args []string) error {
-			err := cobra.ExactArgs(1)(cmd, args)
-			if err != nil {
-				cmd.PrintErrln(cmd.UsageString())
-			}
-			return err
-		},
+		Args:  requireOneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireDir(dir); err != nil {
 				return err

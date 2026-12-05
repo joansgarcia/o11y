@@ -35,8 +35,8 @@ const (
 )
 
 var (
-	// ErrIssueNotFound is returned by SetStatus for an Issue that does not exist.
 	ErrIssueNotFound = errors.New("issue not found")
+	ErrEventNotFound = errors.New("event not found")
 	// ErrInvalidStatus is returned by SetStatus for an unknown status.
 	ErrInvalidStatus = errors.New("invalid issue status")
 	ErrInvalidSort   = errors.New("invalid issue sort")
@@ -112,6 +112,16 @@ type Event struct {
 	GroupingVersion int
 	GroupComponents []string
 	Event           RawEvent
+}
+
+// IssueEvent is an Event with its neighbors among those of its Issue, by the
+// time the server received them. An empty id means there is none.
+type IssueEvent struct {
+	Event
+	// PreviousID is the id of the next older Event, and NextID of the next
+	// newer one.
+	PreviousID string
+	NextID     string
 }
 
 type scanner interface {
@@ -201,7 +211,7 @@ func SetStatus(ctx context.Context, data *DB, issueID string, status Status, now
 			status = ?1,
 			status_changed_at = ?2,
 			resolved_at = CASE WHEN ?1 = 'resolved' THEN ?2 ELSE resolved_at END
-		WHERE id = ?3 AND status != ?1`,
+		WHERE id = ?3 AND status != ?1 AND project_id IN (SELECT id FROM live_projects)`,
 		status, at, issueID)
 	if err != nil {
 		return fmt.Errorf("set issue status: %w", err)
@@ -213,7 +223,7 @@ func SetStatus(ctx context.Context, data *DB, issueID string, status Status, now
 	}
 
 	var exists int
-	if err := data.Write.QueryRowContext(ctx, "SELECT count(*) FROM issues WHERE id = ?", issueID).Scan(&exists); err != nil {
+	if err := data.Write.QueryRowContext(ctx, "SELECT count(*) FROM issues WHERE id = ? AND project_id IN (SELECT id FROM live_projects)", issueID).Scan(&exists); err != nil {
 		return fmt.Errorf("find issue: %w", err)
 	}
 	if exists == 0 {
@@ -296,6 +306,54 @@ func CountIssues(ctx context.Context, data *DB, projectID string) (IssueCounts, 
 	return counts, nil
 }
 
+func GetIssue(ctx context.Context, data *DB, issueID string) (Issue, error) {
+	issue, err := scanIssue(data.Read.QueryRowContext(ctx, selectIssues+" WHERE id = ? AND project_id IN (SELECT id FROM live_projects)", issueID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Issue{}, ErrIssueNotFound
+	}
+	if err != nil {
+		return Issue{}, fmt.Errorf("get Issue: %w", err)
+	}
+	return issue, nil
+}
+
+func GetEvent(ctx context.Context, data *DB, issueID, eventID string) (IssueEvent, error) {
+	if _, err := GetIssue(ctx, data, issueID); err != nil {
+		return IssueEvent{}, err
+	}
+
+	var rowid int64
+	event, err := scanEvent(data.Read.QueryRowContext(ctx, `
+		SELECT id, issue_id, received_at, grouping_version, group_components, payload, rowid
+		FROM events
+		WHERE issue_id = ?1 AND (?2 = '' OR id = ?2)
+		ORDER BY received_at DESC, rowid DESC
+		LIMIT 1`, issueID, eventID), &rowid)
+	if errors.Is(err, sql.ErrNoRows) {
+		return IssueEvent{}, ErrEventNotFound
+	}
+	if err != nil {
+		return IssueEvent{}, fmt.Errorf("get Event: %w", err)
+	}
+
+	found := IssueEvent{Event: event}
+	neighbors := []struct {
+		query string
+		to    *string
+	}{
+		{"SELECT id FROM events WHERE issue_id = ? AND (received_at, rowid) < (?, ?) ORDER BY received_at DESC, rowid DESC LIMIT 1", &found.PreviousID},
+		{"SELECT id FROM events WHERE issue_id = ? AND (received_at, rowid) > (?, ?) ORDER BY received_at, rowid LIMIT 1", &found.NextID},
+	}
+	at := event.ReceivedAt.Format(timeLayout)
+	for _, n := range neighbors {
+		err := data.Read.QueryRowContext(ctx, n.query, issueID, at, rowid).Scan(n.to)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return IssueEvent{}, fmt.Errorf("find neighbor Event: %w", err)
+		}
+	}
+	return found, nil
+}
+
 // ListEvents returns the Events of the Project projectID, oldest first.
 func ListEvents(ctx context.Context, data *DB, projectID string) ([]Event, error) {
 	rows, err := data.Read.QueryContext(ctx, "SELECT id, issue_id, received_at, grouping_version, group_components, payload FROM events WHERE project_id = ? ORDER BY rowid", projectID)
@@ -306,20 +364,9 @@ func ListEvents(ctx context.Context, data *DB, projectID string) ([]Event, error
 
 	var events []Event
 	for rows.Next() {
-		var e Event
-		var receivedAt, components string
-		var payload []byte
-		if err := rows.Scan(&e.ID, &e.IssueID, &receivedAt, &e.GroupingVersion, &components, &payload); err != nil {
+		e, err := scanEvent(rows)
+		if err != nil {
 			return nil, fmt.Errorf("list Events: %w", err)
-		}
-		if e.ReceivedAt, err = parseTime(receivedAt); err != nil {
-			return nil, fmt.Errorf("list Events: %w", err)
-		}
-		if err := json.Unmarshal([]byte(components), &e.GroupComponents); err != nil {
-			return nil, fmt.Errorf("decode group components: %w", err)
-		}
-		if err := json.Unmarshal(payload, &e.Event); err != nil {
-			return nil, fmt.Errorf("decode Event: %w", err)
 		}
 		events = append(events, e)
 	}
@@ -411,6 +458,26 @@ func scanIssue(row scanner) (Issue, error) {
 		}
 	}
 	return issue, nil
+}
+
+func scanEvent(row scanner, extra ...any) (Event, error) {
+	var e Event
+	var receivedAt, components string
+	var payload []byte
+	if err := row.Scan(append([]any{&e.ID, &e.IssueID, &receivedAt, &e.GroupingVersion, &components, &payload}, extra...)...); err != nil {
+		return Event{}, err
+	}
+	var err error
+	if e.ReceivedAt, err = parseTime(receivedAt); err != nil {
+		return Event{}, err
+	}
+	if err := json.Unmarshal([]byte(components), &e.GroupComponents); err != nil {
+		return Event{}, fmt.Errorf("decode group components: %w", err)
+	}
+	if err := json.Unmarshal(payload, &e.Event); err != nil {
+		return Event{}, fmt.Errorf("decode Event: %w", err)
+	}
+	return e, nil
 }
 
 func raiseLevel(level, incoming Level) Level {

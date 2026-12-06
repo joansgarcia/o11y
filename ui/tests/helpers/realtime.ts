@@ -1,8 +1,6 @@
 import { flush } from 'solid-js'
 import { vi } from 'vitest'
 
-// FakeEventSource replaces EventSource, the boundary of the UI with the
-// Realtime stream. A test plays the server through its methods.
 export class FakeEventSource extends EventTarget {
   static readonly CONNECTING = 0
   static readonly OPEN = 1
@@ -28,15 +26,14 @@ export class FakeEventSource extends EventTarget {
     flush()
   }
 
-  // drop loses the connection: the browser retries by itself.
+  // The browser retries by itself.
   drop() {
     this.readyState = FakeEventSource.CONNECTING
     this.dispatchEvent(new Event('error'))
     flush()
   }
 
-  // refuse answers a connection with an error status, after which the
-  // browser gives up.
+  // After an error status the browser gives up.
   refuse() {
     this.readyState = FakeEventSource.CLOSED
     this.dispatchEvent(new Event('error'))

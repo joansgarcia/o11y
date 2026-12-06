@@ -1,16 +1,14 @@
 import type { IssueItem } from './api'
 import { APIError, request } from './api'
 
-// retryDelay is how long to wait to open the stream again once the browser
-// gives up, in ms: the retry of the server.
-const retryDelay = 3000
+const retryDelayMs = 3000
 const issueKinds = ['issue.created', 'issue.updated', 'issue.regressed'] as const
 
 export type SignalKind = typeof issueKinds[number]
 
 export interface Listener {
   receive: (kind: SignalKind, issue: IssueItem) => void
-  // reload asks to load again what is shown: some changes may have been missed.
+  // Some changes may have been missed.
   reload: () => void
   setLive: (live: boolean) => void
   leave: () => void
@@ -20,7 +18,6 @@ const listeners = new Set<Listener>()
 let source: EventSource | undefined
 let retry: ReturnType<typeof setTimeout> | undefined
 
-// The UI has one Realtime stream, open while it has listeners.
 export function subscribe(listener: Listener): () => void {
   if (listeners.size === 0) {
     window.addEventListener('pagehide', pause)
@@ -89,7 +86,7 @@ async function recover(refused: EventSource): Promise<void> {
     notify(l => l.leave())
     return
   }
-  retry = setTimeout(open, retryDelay)
+  retry = setTimeout(open, retryDelayMs)
 }
 
 // A page kept in the back/forward cache must not hold the stream: it would

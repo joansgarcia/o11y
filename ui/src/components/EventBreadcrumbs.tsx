@@ -1,7 +1,7 @@
 import type { Breadcrumb } from '../api'
 import { For, Show } from 'solid-js'
-import { formatOffset } from '../format'
 import { t } from '../i18n'
+import { formatOffset } from '../lib/format'
 import { Time } from './Time'
 
 const timeFormat: Intl.DateTimeFormatOptions = {

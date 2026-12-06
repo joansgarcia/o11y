@@ -8,8 +8,8 @@ import { EventExceptions } from '../components/EventExceptions'
 import { EventGrouping } from '../components/EventGrouping'
 import { Layout } from '../components/Layout'
 import { Time } from '../components/Time'
-import { formatNumber } from '../format'
 import { errorMessage, t } from '../i18n'
+import { formatNumber } from '../lib/format'
 import { useFail } from '../session'
 
 const actions: Record<IssueStatus, 'issue.reopen' | 'issue.resolve' | 'issue.ignore'> = {

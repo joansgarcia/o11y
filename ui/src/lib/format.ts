@@ -1,4 +1,4 @@
-import { locale } from './i18n'
+import { locale } from '../i18n'
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 365 * 24 * 3600],

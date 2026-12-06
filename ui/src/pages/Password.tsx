@@ -4,8 +4,8 @@ import { createSignal, Show } from 'solid-js'
 import { request } from '../api'
 import { Field } from '../components/Field'
 import { LocaleSelect } from '../components/LocaleSelect'
-import { takeSignIn } from '../handover'
 import { errorMessage, fieldErrorMessage, t } from '../i18n'
+import { takeSignIn } from '../lib/handover'
 
 // Password changes the password of an Admin from the login, without a
 // session: it asks for the email and the current password, as the login

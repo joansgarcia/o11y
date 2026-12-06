@@ -113,6 +113,8 @@
   },
   "issues": {
     "title": "Issues",
+    "live": "Live",
+    "reconnecting": "Reconnecting…",
     "count_one": "{{ count }} Issue",
     "count_other": "{{ count }} Issues",
     "empty": "No Issues here.",

@@ -5,8 +5,8 @@ import { request } from '../api'
 import { Field } from '../components/Field'
 import { KeyRow } from '../components/KeyRow'
 import { Layout } from '../components/Layout'
-import { takeKey } from '../handover'
 import { errorMessage, fieldErrorMessage, t } from '../i18n'
+import { takeKey } from '../lib/handover'
 import { useFail } from '../session'
 
 export function Project() {

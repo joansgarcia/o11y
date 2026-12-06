@@ -1,13 +1,15 @@
-import type { APIError, IssueItem, IssuePage, IssueSort, IssueStatus, ProjectItem } from '../api'
-import { createSignal, For, onSettled, Show } from 'solid-js'
+import type { APIError, IssueItem, IssueSort, ProjectItem } from '../api'
+import type { Tab } from '../stores/issues'
+import { useNavigate } from '@solidjs/router'
+import { createEffect, createSignal, For, onSettled, Show } from 'solid-js'
 import { isRegressed, request } from '../api'
 import { Layout } from '../components/Layout'
 import { Time } from '../components/Time'
-import { formatNumber } from '../format'
 import { errorMessage, t, tp } from '../i18n'
+import { formatNumber } from '../lib/format'
+import { subscribe } from '../realtime'
 import { useFail } from '../session'
-
-type Tab = IssueStatus | 'all'
+import { createIssuesStore } from '../stores/issues'
 
 const tabs: Tab[] = ['open', 'resolved', 'ignored', 'all']
 const sorts: IssueSort[] = [
@@ -16,48 +18,49 @@ const sorts: IssueSort[] = [
   'events',
   'users',
 ]
-// newFor is how long an Issue counts as new after its first Event, in ms.
-const newFor = 3600 * 1000
+const newForMs = 3600 * 1000
+
+interface IssueRowProps {
+  issue: IssueItem
+  project: string
+  flashes: number
+}
+
+interface ProjectList {
+  projects: ProjectItem[]
+}
 
 export function Issues() {
-  const [page, setPage] = createSignal<IssuePage>()
   const [projects, setProjects] = createSignal<ProjectItem[]>([])
-  const [tab, setTab] = createSignal<Tab>('open')
-  const [project, setProject] = createSignal('')
-  const [sort, setSort] = createSignal<IssueSort>('last_seen')
   const [error, setError] = createSignal<APIError>()
   const fail = useFail(setError)
-  // latest drops the response of a load that a newer one replaced.
-  let latest = 0
+  const store = createIssuesStore(fail, () => setError(undefined))
+  const navigate = useNavigate()
+  // live is undefined until the stream connects or fails.
+  const [live, setLive] = createSignal<boolean>()
 
-  // A plain async load writes the list, never a createMemo(async): the
-  // Realtime stream will upsert into it too (ADR 0003).
-  const load = (next: { tab: Tab, project: string, sort: IssueSort }) => {
-    const id = ++latest
-    const query = new URLSearchParams({ status: next.tab, sort: next.sort })
-    if (next.project)
-      query.set('project', next.project)
-    request<IssuePage>('GET', `/api/issues?${query}`)
-      .then((loaded) => {
-        if (id === latest)
-          setPage(loaded)
-      })
+  const loadProjects = () => {
+    request<ProjectList>('GET', '/api/projects')
+      .then(answer => setProjects(answer.projects))
       .catch(fail)
-  }
-
-  const change = (next: Partial<{ tab: Tab, project: string, sort: IssueSort }>) => {
-    const query = { tab: next.tab ?? tab(), project: next.project ?? project(), sort: next.sort ?? sort() }
-    setTab(query.tab)
-    setProject(query.project)
-    setSort(query.sort)
-    load(query)
   }
 
   onSettled(() => {
-    request<{ projects: ProjectItem[] }>('GET', '/api/projects')
-      .then(list => setProjects(list.projects))
-      .catch(fail)
-    load({ tab: 'open', project: '', sort: 'last_seen' })
+    loadProjects()
+    store.load()
+    return subscribe({
+      receive: (kind, issue) => {
+        if (!projects().some(p => p.id === issue.project_id))
+          loadProjects()
+        store.receive(kind, issue)
+      },
+      reload: () => {
+        loadProjects()
+        store.load()
+      },
+      setLive,
+      leave: () => navigate('/login', { replace: true }),
+    })
   })
 
   const projectName = (id: string) => projects().find(p => p.id === id)?.name ?? ''
@@ -65,13 +68,20 @@ export function Issues() {
   return (
     <Layout>
       <h1>{t('issues.title')}</h1>
+      <p role="status" class="connection">
+        <Show when={live() !== undefined}>
+          {t(live()
+            ? 'issues.live'
+            : 'issues.reconnecting')}
+        </Show>
+      </p>
       <Show when={error()}>
         {err => <p role="alert">{errorMessage(err().code)}</p>}
       </Show>
       <div class="filters">
         <label>
           {t('issues.project')}
-          <select value={project()} onChange={event => change({ project: event.currentTarget.value })}>
+          <select value={store.view().project} onChange={event => store.show({ project: event.currentTarget.value })}>
             <option value="">{t('issues.all_projects')}</option>
             <For each={projects()}>
               {p => <option value={p.id}>{p.name}</option>}
@@ -80,29 +90,29 @@ export function Issues() {
         </label>
         <label>
           {t('issues.sort.label')}
-          <select value={sort()} onChange={event => change({ sort: event.currentTarget.value as IssueSort })}>
+          <select value={store.view().sort} onChange={event => store.show({ sort: event.currentTarget.value as IssueSort })}>
             <For each={sorts}>
               {s => <option value={s}>{t(`issues.sort.${s}`)}</option>}
             </For>
           </select>
         </label>
       </div>
-      <Show when={page()}>
-        {p => (
+      <Show when={store.counts()}>
+        {counts => (
           <>
             <div role="tablist" class="tabs">
               <For each={tabs}>
                 {status => (
-                  <button type="button" role="tab" aria-selected={String(tab() === status) as 'true' | 'false'} onClick={() => change({ tab: status })}>
+                  <button type="button" role="tab" aria-selected={String(store.view().tab === status) as 'true' | 'false'} onClick={() => store.show({ tab: status })}>
                     {t(`issues.status.${status}`)}
                     {' '}
-                    <span class="count">{formatNumber(p().counts[status])}</span>
+                    <span class="count">{formatNumber(counts()[status])}</span>
                   </button>
                 )}
               </For>
             </div>
-            <p>{tp('issues.count', p().issues.length)}</p>
-            <Show when={p().issues.length > 0} fallback={<p class="empty">{t('issues.empty')}</p>}>
+            <p>{tp('issues.count', store.issues().length)}</p>
+            <Show when={store.issues().length > 0} fallback={<p class="empty">{t('issues.empty')}</p>}>
               <table class="issues">
                 <thead>
                   <tr>
@@ -116,8 +126,8 @@ export function Issues() {
                   </tr>
                 </thead>
                 <tbody>
-                  <For each={p().issues}>
-                    {issue => <IssueRow issue={issue} project={projectName(issue.project_id)} />}
+                  <For each={store.issues()}>
+                    {issue => <IssueRow issue={issue} project={projectName(issue.project_id)} flashes={store.countFlashes(issue.id)} />}
                   </For>
                 </tbody>
               </table>
@@ -129,11 +139,21 @@ export function Issues() {
   )
 }
 
-function IssueRow(props: { issue: IssueItem, project: string }) {
-  const isNew = () => Date.now() - new Date(props.issue.first_seen).getTime() < newFor
+function IssueRow(props: IssueRowProps) {
+  let row!: HTMLTableRowElement
+  const isNew = (): boolean => Date.now() - new Date(props.issue.first_seen).getTime() < newForMs
+
+  createEffect(() => props.flashes, (flashes) => {
+    if (!flashes)
+      return
+    row.classList.remove('flash')
+    // Reading the layout restarts the animation of a row already flashed.
+    void row.offsetWidth
+    row.classList.add('flash')
+  })
 
   return (
-    <tr>
+    <tr ref={row} onAnimationEnd={() => row.classList.remove('flash')}>
       <td class={`level ${props.issue.level}`}>{props.issue.level}</td>
       <td>
         <a class="title" href={`/issues/${props.issue.id}`}>{props.issue.title}</a>

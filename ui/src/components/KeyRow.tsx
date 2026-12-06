@@ -1,7 +1,7 @@
 import type { KeyItem } from '../api'
 import { createSignal, Show } from 'solid-js'
-import { formatAgo, formatDate } from '../format'
 import { t } from '../i18n'
+import { formatAgo, formatDate } from '../lib/format'
 
 export interface KeyRowProps {
   key: KeyItem

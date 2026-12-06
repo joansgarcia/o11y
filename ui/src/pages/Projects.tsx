@@ -4,8 +4,8 @@ import { createSignal, For, onSettled, Show } from 'solid-js'
 import { request } from '../api'
 import { Field } from '../components/Field'
 import { Layout } from '../components/Layout'
-import { handOverKey } from '../handover'
 import { errorMessage, fieldErrorMessage, t } from '../i18n'
+import { handOverKey } from '../lib/handover'
 import { useFail } from '../session'
 
 export function Projects() {

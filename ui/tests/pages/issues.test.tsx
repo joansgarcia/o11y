@@ -1,8 +1,10 @@
 import type { Routes } from '../helpers/api'
 import { fireEvent, screen, within } from '@solidjs/testing-library'
+import { flush } from 'solid-js'
 import { expect, it, vi } from 'vitest'
 import { apiError, fakeAPI, ok, signedIn } from '../helpers/api'
 import { mount } from '../helpers/app'
+import { FakeEventSource, stream } from '../helpers/realtime'
 
 const counts = {
   open: 2,
@@ -184,6 +186,239 @@ it('formats numbers and dates in the locale, with ISO 8601 in UTC in the tooltip
   expect(screen.getByText('1 Issue')).toBeTruthy()
   const lastSeen = within(row).getByText('3 dic 2026, 10:00')
   expect(lastSeen.getAttribute('title')).toBe('2026-12-03T10:00:00.000Z')
+})
+
+it('adds the row of a new Issue that matches the view, and ignores one that does not', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [
+      issue(),
+    ],
+    'GET /api/issues?status=open&sort=last_seen&project=p1': [
+      issue(),
+    ],
+  }))
+  mount('/issues')
+  await screen.findByText('TypeError: x is undefined')
+  fireEvent.change(screen.getByLabelText('Project'), {
+    target: { value: 'p1' },
+  })
+  await screen.findByText('TypeError: x is undefined')
+
+  stream().send('issue.created', issue({ id: 'i2', project_id: 'p2', title: 'Error: of Billing' }))
+  stream().send('issue.created', issue({ id: 'i3', title: 'Error: of Checkout', last_seen: '2026-12-03T11:00:00Z' }))
+
+  expect(await screen.findByText('Error: of Checkout')).toBeTruthy()
+  expect(screen.queryByText('Error: of Billing')).toBeNull()
+})
+
+it('updates the row of an Issue, moves it to its place and flashes it', async () => {
+  const older = issue({ id: 'i2', title: 'Error: older', last_seen: '2026-12-03T09:00:00Z' })
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [
+      issue(),
+      older,
+    ],
+  }))
+  mount('/issues')
+  const row = await screen.findByRole('row', { name: /Error: older/ })
+
+  stream().send('issue.updated', { ...older, event_count: 20000, last_seen: '2026-12-03T11:00:00Z' })
+
+  const [, first, second] = screen.getAllByRole('row')
+  expect(first).toBe(row)
+  expect(within(row).getByText('20,000')).toBeTruthy()
+  expect(row.classList.contains('flash')).toBe(true)
+  expect(second!.classList.contains('flash')).toBe(false)
+})
+
+it('removes an Issue that leaves the status of the tab and loads the counts again', async () => {
+  let loads = 0
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=resolved&sort=last_seen': () => ok(loads++ === 0
+      ? {
+          issues: [
+            issue({ status: 'resolved' }),
+          ],
+          counts,
+        }
+      : {
+          issues: [],
+          counts: { ...counts, open: 3, resolved: 0 },
+        }),
+    'GET /api/issues?status=open&sort=last_seen': [],
+  }))
+  mount('/issues')
+  fireEvent.click(await screen.findByRole('tab', { name: 'Resolved 1' }))
+  await screen.findByText('TypeError: x is undefined')
+
+  stream().send('issue.regressed', issue({ event_count: 12346 }))
+
+  expect(await screen.findByRole('tab', { name: 'Open 3' })).toBeTruthy()
+  expect(screen.queryByText('TypeError: x is undefined')).toBeNull()
+})
+
+it.each(['ready', 'resync'])('loads the view again on %s', async (kind) => {
+  let title = 'Error: before'
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': () => ok({
+      issues: [
+        issue({ title }),
+      ],
+      counts,
+    }),
+  }))
+  mount('/issues')
+  const row = await screen.findByRole('row', { name: /Error: before/ })
+  title = 'Error: after'
+
+  stream().send(kind)
+
+  expect(await screen.findByText('Error: after')).toBeTruthy()
+  expect(screen.getAllByRole('row')[1]).toBe(row)
+})
+
+it('keeps a Signal that arrives while an older answer is on its way', async () => {
+  let release = () => {}
+  const released = new Promise<void>(resolve => release = resolve)
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [
+      issue(),
+    ],
+  }))
+  const fetchNow = fetch
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    const response = await fetchNow(input, init)
+    if (input.startsWith('/api/issues'))
+      await released
+    return response
+  })
+  mount('/issues')
+  await screen.findByRole('heading', { name: 'Issues' })
+
+  stream().send('issue.updated', issue({ event_count: 20000 }))
+  release()
+
+  expect(await screen.findByText('20,000')).toBeTruthy()
+})
+
+it('says whether the list is live or reconnecting', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [],
+  }))
+  mount('/issues')
+  await screen.findByRole('tab', { name: 'Open 2' })
+
+  stream().send('ready')
+  expect(screen.getByRole('status').textContent).toBe('Live')
+  stream().drop()
+  expect(screen.getByRole('status').textContent).toBe('Reconnecting…')
+  stream().send('ready')
+  expect(screen.getByRole('status').textContent).toBe('Live')
+})
+
+it('closes the stream on pagehide, and loads again when the page is restored', async () => {
+  let title = 'Error: before'
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': () => ok({
+      issues: [
+        issue({ title }),
+      ],
+      counts,
+    }),
+  }))
+  mount('/issues')
+  await screen.findByText('Error: before')
+  const first = stream()
+  first.send('ready')
+
+  window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+  flush()
+  expect(first.readyState).toBe(FakeEventSource.CLOSED)
+  expect(screen.getByRole('status').textContent).toBe('Reconnecting…')
+
+  title = 'Error: after'
+  window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+
+  expect(await screen.findByText('Error: after')).toBeTruthy()
+  expect(stream()).not.toBe(first)
+  expect(stream().readyState).not.toBe(FakeEventSource.CLOSED)
+})
+
+it('sends the Admin to the login when the stream is refused for lack of a session', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [],
+    'GET /api/session': () => apiError(401, 'unauthenticated'),
+  }))
+  mount('/issues')
+  await screen.findByRole('tab', { name: 'Open 2' })
+
+  stream().drop()
+  stream().refuse()
+
+  expect(await screen.findByRole('heading', { name: 'Sign in to Trace' })).toBeTruthy()
+})
+
+it('opens the stream again after a refusal that keeps the session', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [],
+    'GET /api/session': () => ok({}),
+  }))
+  mount('/issues')
+  await screen.findByRole('tab', { name: 'Open 2' })
+  const refused = stream()
+  vi.useFakeTimers()
+
+  refused.refuse()
+  await vi.advanceTimersByTimeAsync(3000)
+
+  expect(stream()).not.toBe(refused)
+})
+
+it('names the Project of an Issue whose Project is newer than the page', async () => {
+  const projects = [
+    { id: 'p1', name: 'Checkout' },
+  ]
+  const issues: unknown[] = []
+  fakeAPI(issueRoutes({
+    'GET /api/projects': () => ok({
+      projects: [...projects],
+    }),
+    'GET /api/issues?status=open&sort=last_seen': () => ok({ issues, counts }),
+  }))
+  mount('/issues')
+  await screen.findByRole('tab', { name: 'Open 2' })
+  projects.push({ id: 'p3', name: 'Search' })
+  issues.push(issue({ project_id: 'p3' }))
+
+  stream().send('issue.created', issues[0])
+
+  expect(await screen.findByRole('cell', { name: 'Search' })).toBeTruthy()
+})
+
+it('loads the view again, instead of writing a Signal into rows of another view, after a failed load', async () => {
+  let loads = 0
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [
+      issue(),
+    ],
+    'GET /api/issues?status=all&sort=last_seen': () => loads++ === 0
+      ? apiError(500, 'internal_error')
+      : ok({
+          issues: [
+            issue({ title: 'Error: of All' }),
+          ],
+          counts,
+        }),
+  }))
+  mount('/issues')
+  await screen.findByText('TypeError: x is undefined')
+  fireEvent.click(screen.getByRole('tab', { name: 'All 3' }))
+  await screen.findByRole('alert')
+
+  stream().send('issue.updated', issue({ event_count: 20000 }))
+
+  expect(await screen.findByText('Error: of All')).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 function issue(fields: Record<string, unknown> = {}) {

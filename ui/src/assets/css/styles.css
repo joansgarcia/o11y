@@ -1,0 +1,15 @@
+.issues tr.flash {
+  animation: flash 1.5s ease-out;
+}
+
+@keyframes flash {
+  from {
+    background-color: rgb(250 204 21 / 45%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .issues tr.flash {
+    animation-timing-function: step-end;
+  }
+}

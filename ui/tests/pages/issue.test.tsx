@@ -1,5 +1,5 @@
 import type { Routes } from '../helpers/api'
-import { fireEvent, screen } from '@solidjs/testing-library'
+import { fireEvent, screen, within } from '@solidjs/testing-library'
 import { expect, it } from 'vitest'
 import { apiError, fakeAPI, ok, signedIn } from '../helpers/api'
 import { mount } from '../helpers/app'
@@ -153,6 +153,106 @@ it('shows the translated error of an Issue that does not exist', async () => {
   expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
 })
 
+it('shows the cause chain with only In-app frames until the vendor ones are unfolded', async () => {
+  fakeAPI(issueRoutes({
+    exceptions: [
+      {
+        type: 'CheckoutError',
+        message: 'payment failed',
+        frames: [
+          {
+            function: 'pay',
+            filename: 'src/pay.js',
+            lineno: 10,
+            colno: 4,
+            in_app: true,
+          },
+          { function: 'dispatch', filename: 'node_modules/redux.js', lineno: 7 },
+          { filename: 'node_modules/zone.js', in_app: false },
+        ],
+      },
+      { type: 'TypeError', message: 'card is undefined', frames: null },
+    ],
+  }))
+  mount('/issues/i1')
+
+  expect(await screen.findByRole('heading', { name: 'CheckoutError: payment failed' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Caused by TypeError: card is undefined' })).toBeTruthy()
+  expect(screen.getByText('pay @ src/pay.js:10:4').closest('details')).toBeNull()
+  const vendor = screen.getByText('dispatch @ node_modules/redux.js:7').closest('details')!
+  expect(vendor.open).toBe(false)
+  expect(screen.getByText('node_modules/zone.js').closest('details')).toBe(vendor)
+
+  fireEvent.click(screen.getByText('2 vendor frames'))
+
+  expect(vendor.open).toBe(true)
+})
+
+it('swaps the frames for the raw stack and back', async () => {
+  fakeAPI(issueRoutes({
+    exceptions: [
+      {
+        type: 'TypeError',
+        message: 'x is undefined',
+        frames: [
+          { function: 'render', filename: 'src/app.js', in_app: true },
+        ],
+        raw_stack: 'TypeError: x is undefined\n    at render (app.js:1:2)',
+      },
+    ],
+  }))
+  mount('/issues/i1')
+  const toggle = await screen.findByRole('checkbox', { name: 'Raw stack' })
+  expect(screen.queryByText(/at render/)).toBeNull()
+
+  fireEvent.click(toggle)
+
+  expect(await screen.findByText(/at render/)).toBeTruthy()
+  expect(screen.queryByText('render @ src/app.js')).toBeNull()
+
+  fireEvent.click(toggle)
+
+  expect(await screen.findByText('render @ src/app.js')).toBeTruthy()
+})
+
+it('lists the Breadcrumbs from the newest, with their offset from the Event', async () => {
+  fakeAPI(issueRoutes({
+    breadcrumbs: [
+      { timestamp: '2026-12-03T09:59:48.500Z', type: 'navigation', message: '/cart' },
+      {
+        timestamp: '2026-12-03T09:59:59.750Z',
+        type: 'http',
+        data: { status: 500 },
+      },
+    ],
+  }))
+  mount('/issues/i1')
+
+  const table = await screen.findByRole('table', { name: 'Breadcrumbs' })
+  const rows = within(table).getAllByRole('row').slice(1)
+  const cells = rows.map(row => within(row).getAllByRole('cell').slice(1).map(cell => cell.textContent))
+
+  expect(cells).toEqual([
+    [
+      '-0.25 sec',
+      'http',
+      '',
+      '{"status":500}',
+    ],
+    ['-11.5 sec', 'navigation', '/cart', ''],
+  ])
+})
+
+it('shows why the Event was grouped into the Issue', async () => {
+  fakeAPI(issueRoutes())
+  mount('/issues/i1')
+
+  expect(await screen.findByRole('heading', { name: 'Grouping' })).toBeTruthy()
+  expect(screen.getByText('type: TypeError')).toBeTruthy()
+  expect(screen.getByText('frame: render @ src/app.js')).toBeTruthy()
+  expect(screen.getByText('grouping_version').nextElementSibling?.textContent).toBe('7')
+})
+
 function issue(fields: Record<string, unknown> = {}) {
   return {
     id: 'i1',
@@ -176,14 +276,18 @@ function issueRoutes(payload: Record<string, unknown> = {}): Routes {
     event: {
       id,
       received_at: '2026-12-03T10:00:00Z',
-      grouping_version: 1,
-      group_components: [],
+      grouping_version: 7,
+      group_components: ['type: TypeError', 'frame: render @ src/app.js'],
       previous_id: previous,
       next_id: next,
       payload: {
         event_id: `event-${id.slice(1)}`,
         environment: 'production',
         sdk: { name: 'trace.js', version: '0.3.0' },
+        timestamp: '2026-12-03T10:00:00.000Z',
+        exceptions: [
+          { type: 'Error', message: 'boom', frames: [] },
+        ],
         ...payload,
       },
     },

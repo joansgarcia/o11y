@@ -18,8 +18,37 @@ export interface IssueItem {
   regressed_at: string | null
 }
 
+export interface Frame {
+  function?: string
+  filename?: string
+  // lineno and colno count from 1; absent means unknown.
+  lineno?: number
+  colno?: number
+  in_app?: boolean
+}
+
+export interface ExceptionItem {
+  type: string
+  message?: string
+  frames: Frame[] | null
+  raw_stack?: string
+}
+
+export interface Breadcrumb {
+  timestamp: string
+  type: string
+  message?: string
+  data?: Record<string, unknown>
+}
+
 export interface EventPayload {
   event_id: string
+  // timestamp is by the clock of the host application, not of the server.
+  timestamp: string
+  // breadcrumbs go from the oldest to the newest.
+  breadcrumbs?: Breadcrumb[]
+  // exceptions go from the outermost one to its last cause.
+  exceptions: ExceptionItem[]
   environment: string
   release?: string
   // handled is absent if the SDK did not tell.
@@ -36,6 +65,8 @@ export interface EventPayload {
 export interface EventItem {
   id: string
   received_at: string
+  grouping_version: number
+  group_components: string[] | null
   // previous_id is the next older Event of the Issue, and next_id the next
   // newer one.
   previous_id: string | null

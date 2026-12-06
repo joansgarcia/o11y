@@ -172,7 +172,20 @@
     "sdk": "SDK",
     "event_id": "Event ID",
     "tags": "Tags",
-    "extra": "Extra"
+    "extra": "Extra",
+    "exception": "Exception",
+    "caused_by": "Caused by",
+    "raw_stack": "Raw stack",
+    "vendor_frames_one": "{{ count }} vendor frame",
+    "vendor_frames_other": "{{ count }} vendor frames",
+    "breadcrumbs": "Breadcrumbs",
+    "time": "Time",
+    "offset": "Offset",
+    "type": "Type",
+    "message": "Message",
+    "data": "Data",
+    "grouping": "Grouping",
+    "components": "Group Key components"
   },
   "errors": {
     "unknown": "Something went wrong ({{ code }}).",

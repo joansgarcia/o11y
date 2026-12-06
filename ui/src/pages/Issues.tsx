@@ -1,15 +1,15 @@
 import type { APIError, IssueItem, IssueSort, ProjectItem } from '../api'
-import type { Tab } from '../issueList'
+import type { Tab } from '../stores/issues'
 import { useNavigate } from '@solidjs/router'
 import { createEffect, createSignal, For, onSettled, Show } from 'solid-js'
 import { isRegressed, request } from '../api'
 import { Layout } from '../components/Layout'
 import { Time } from '../components/Time'
-import { formatNumber } from '../format'
 import { errorMessage, t, tp } from '../i18n'
-import { createIssueList } from '../issueList'
+import { formatNumber } from '../lib/format'
 import { subscribe } from '../realtime'
 import { useFail } from '../session'
+import { createIssuesStore } from '../stores/issues'
 
 const tabs: Tab[] = ['open', 'resolved', 'ignored', 'all']
 const sorts: IssueSort[] = [
@@ -18,36 +18,45 @@ const sorts: IssueSort[] = [
   'events',
   'users',
 ]
-// newFor is how long an Issue counts as new after its first Event, in ms.
-const newFor = 3600 * 1000
+const newForMs = 3600 * 1000
+
+interface IssueRowProps {
+  issue: IssueItem
+  project: string
+  flashes: number
+}
+
+interface ProjectList {
+  projects: ProjectItem[]
+}
 
 export function Issues() {
   const [projects, setProjects] = createSignal<ProjectItem[]>([])
   const [error, setError] = createSignal<APIError>()
   const fail = useFail(setError)
-  const list = createIssueList(fail, () => setError(undefined))
+  const store = createIssuesStore(fail, () => setError(undefined))
   const navigate = useNavigate()
   // live is undefined until the stream connects or fails.
   const [live, setLive] = createSignal<boolean>()
 
   const loadProjects = () => {
-    request<{ projects: ProjectItem[] }>('GET', '/api/projects')
+    request<ProjectList>('GET', '/api/projects')
       .then(answer => setProjects(answer.projects))
       .catch(fail)
   }
 
   onSettled(() => {
     loadProjects()
-    list.load()
+    store.load()
     return subscribe({
       receive: (kind, issue) => {
         if (!projects().some(p => p.id === issue.project_id))
           loadProjects()
-        list.receive(kind, issue)
+        store.receive(kind, issue)
       },
       reload: () => {
         loadProjects()
-        list.load()
+        store.load()
       },
       setLive,
       leave: () => navigate('/login', { replace: true }),
@@ -72,7 +81,7 @@ export function Issues() {
       <div class="filters">
         <label>
           {t('issues.project')}
-          <select value={list.view().project} onChange={event => list.show({ project: event.currentTarget.value })}>
+          <select value={store.view().project} onChange={event => store.show({ project: event.currentTarget.value })}>
             <option value="">{t('issues.all_projects')}</option>
             <For each={projects()}>
               {p => <option value={p.id}>{p.name}</option>}
@@ -81,20 +90,20 @@ export function Issues() {
         </label>
         <label>
           {t('issues.sort.label')}
-          <select value={list.view().sort} onChange={event => list.show({ sort: event.currentTarget.value as IssueSort })}>
+          <select value={store.view().sort} onChange={event => store.show({ sort: event.currentTarget.value as IssueSort })}>
             <For each={sorts}>
               {s => <option value={s}>{t(`issues.sort.${s}`)}</option>}
             </For>
           </select>
         </label>
       </div>
-      <Show when={list.counts()}>
+      <Show when={store.counts()}>
         {counts => (
           <>
             <div role="tablist" class="tabs">
               <For each={tabs}>
                 {status => (
-                  <button type="button" role="tab" aria-selected={String(list.view().tab === status) as 'true' | 'false'} onClick={() => list.show({ tab: status })}>
+                  <button type="button" role="tab" aria-selected={String(store.view().tab === status) as 'true' | 'false'} onClick={() => store.show({ tab: status })}>
                     {t(`issues.status.${status}`)}
                     {' '}
                     <span class="count">{formatNumber(counts()[status])}</span>
@@ -102,8 +111,8 @@ export function Issues() {
                 )}
               </For>
             </div>
-            <p>{tp('issues.count', list.issues().length)}</p>
-            <Show when={list.issues().length > 0} fallback={<p class="empty">{t('issues.empty')}</p>}>
+            <p>{tp('issues.count', store.issues().length)}</p>
+            <Show when={store.issues().length > 0} fallback={<p class="empty">{t('issues.empty')}</p>}>
               <table class="issues">
                 <thead>
                   <tr>
@@ -117,8 +126,8 @@ export function Issues() {
                   </tr>
                 </thead>
                 <tbody>
-                  <For each={list.issues()}>
-                    {issue => <IssueRow issue={issue} project={projectName(issue.project_id)} flashes={list.countFlashes(issue.id)} />}
+                  <For each={store.issues()}>
+                    {issue => <IssueRow issue={issue} project={projectName(issue.project_id)} flashes={store.countFlashes(issue.id)} />}
                   </For>
                 </tbody>
               </table>
@@ -130,9 +139,9 @@ export function Issues() {
   )
 }
 
-function IssueRow(props: { issue: IssueItem, project: string, flashes: number }) {
+function IssueRow(props: IssueRowProps) {
   let row!: HTMLTableRowElement
-  const isNew = () => Date.now() - new Date(props.issue.first_seen).getTime() < newFor
+  const isNew = (): boolean => Date.now() - new Date(props.issue.first_seen).getTime() < newForMs
 
   createEffect(() => props.flashes, (flashes) => {
     if (!flashes)

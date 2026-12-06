@@ -1,7 +1,7 @@
-import type { IssueItem, IssuePage, IssueSort, IssueStatus } from './api'
-import type { SignalKind } from './realtime'
+import type { IssueItem, IssuePage, IssueSort, IssueStatus } from '../api'
+import type { SignalKind } from '../realtime'
 import { createSignal, createStore, reconcile } from 'solid-js'
-import { request } from './api'
+import { request } from '../api'
 
 const initialView: View = { tab: 'open', project: '', sort: 'last_seen' }
 // The order of the API for each sort: most first, ties by last_seen.
@@ -20,32 +20,36 @@ export interface View {
   sort: IssueSort
 }
 
+export interface IssuesStore {
+  view: () => View
+  issues: () => IssueItem[]
+  counts: () => IssuePage['counts'] | undefined
+  countFlashes: (id: string) => number
+  load: () => void
+  show: (change: Partial<View>) => void
+  receive: (kind: SignalKind, issue: IssueItem) => void
+}
+
 interface Signal {
   kind: SignalKind
   issue: IssueItem
 }
 
-// The list is a store written by plain async loads and by Signals, never by a
-// createMemo(async): see ADR 0003.
-export function createIssueList(fail: (err: unknown) => void, clearError: () => void) {
+interface Rows {
+  issues: IssueItem[]
+}
+
+export function createIssuesStore(fail: (err: unknown) => void, clearError: () => void): IssuesStore {
   const [view, setView] = createSignal<View>(initialView)
-  const [list, setList] = createStore<{ issues: IssueItem[] }>({ issues: [] })
+  const [list, setList] = createStore<Rows>({ issues: [] })
   const [counts, setCounts] = createSignal<IssuePage['counts']>()
   const [flashes, setFlashes] = createStore<Record<string, number>>({})
-  // current is the view of the latest load, which view() shows only after a
-  // flush.
+
   let current = initialView
-  // latest drops the response of a load that a newer one replaced.
   let latest = 0
-  // held keeps the Signals that arrive during a load, whose answer may be
-  // older than them. It is undefined while nothing loads.
   let held: Signal[] | undefined
-  // outdated is set while the rows may be of another view, after a failed
-  // load.
   let outdated = false
 
-  // apply writes a Signal into the list and tells whether the counts of the
-  // tabs may have changed with it, which only a load can tell.
   const apply = ({ kind, issue }: Signal): boolean => {
     if (current.project && issue.project_id !== current.project)
       return false
@@ -66,10 +70,12 @@ export function createIssueList(fail: (err: unknown) => void, clearError: () => 
           draft.issues.splice(at, 1)
         return
       }
-      if (shown)
+      if (shown) {
         Object.assign(shown, issue)
-      else
+      }
+      else {
         draft.issues.unshift(issue)
+      }
       draft.issues.sort((a, b) => rank(b) - rank(a) || Date.parse(b.last_seen) - Date.parse(a.last_seen))
     })
     if (stale)
@@ -100,7 +106,6 @@ export function createIssueList(fail: (err: unknown) => void, clearError: () => 
         const missed = held!
         held = undefined
         outdated = false
-        // The list applies them all before one load, if any asks for it.
         if (missed.map(apply).includes(true))
           load()
       })
@@ -116,7 +121,6 @@ export function createIssueList(fail: (err: unknown) => void, clearError: () => 
   return {
     view,
     issues: () => list.issues,
-    // counts is undefined until the first load.
     counts,
     countFlashes: (id: string) => flashes[id] ?? 0,
     load,
@@ -126,7 +130,6 @@ export function createIssueList(fail: (err: unknown) => void, clearError: () => 
         ...change,
       }
       setView(current)
-      // A row mounted again must not flash for a Signal of another view.
       setFlashes((draft) => {
         for (const id of Object.keys(draft))
           delete draft[id]

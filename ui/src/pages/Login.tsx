@@ -2,8 +2,8 @@ import { useNavigate } from '@solidjs/router'
 import { APIError, request } from '../api'
 import { Credentials } from '../components/Credentials'
 import { LocaleSelect } from '../components/LocaleSelect'
-import { handOverSignIn } from '../handover'
 import { t } from '../i18n'
+import { handOverSignIn } from '../lib/handover'
 
 export function Login() {
   const navigate = useNavigate()

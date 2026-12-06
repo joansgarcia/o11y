@@ -1,7 +1,7 @@
 import { render } from '@solidjs/web'
 import { App } from './App'
 import { detectLocale } from './i18n'
-import './styles.css'
+import './assets/css/styles.css'
 
 const root = document.getElementById('app')
 if (!root)

@@ -1,0 +1,108 @@
+import type { IncomingMessage, Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { Buffer } from 'node:buffer'
+import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import addFormats from 'ajv-formats'
+import { Ajv2020 } from 'ajv/dist/2020.js'
+
+const schema = JSON.parse(
+  readFileSync(new URL('../../../../../docs/raw/v1/event.schema.json', import.meta.url), 'utf8'),
+)
+
+const ajv = new Ajv2020({ allErrors: true, strict: false })
+addFormats(ajv)
+ajv.addSchema({ ...schema, $id: 'https://o11y.test/event.schema.json' })
+const validateBatch = ajv.getSchema('https://o11y.test/event.schema.json#/$defs/batch')!
+
+export type Reply = 202 | 400 | 'hang'
+
+export interface ReceivedRequest {
+  method: string
+  path: string
+  headers: IncomingMessage['headers']
+  body: unknown
+  events: Record<string, any>[]
+  schemaErrors: string[]
+}
+
+export interface IngestServer {
+  endpoint: string
+  reply: (...replies: Reply[]) => void
+  next: () => Promise<ReceivedRequest>
+  received: ReceivedRequest[]
+  close: () => Promise<void>
+}
+
+export async function startIngestServer(): Promise<IngestServer> {
+  const received: ReceivedRequest[] = []
+  const waiting: ((r: ReceivedRequest) => void)[] = []
+  const replies: Reply[] = []
+  const sockets = new Set<import('node:net').Socket>()
+
+  const server: Server = createServer(async (req, res) => {
+    const chunks: Buffer[] = []
+    for await (const chunk of req) chunks.push(chunk as Buffer)
+    const raw = Buffer.concat(chunks).toString('utf8')
+
+    let body: unknown
+    let schemaErrors: string[] = []
+    try {
+      body = JSON.parse(raw)
+      if (!validateBatch(body)) {
+        schemaErrors = (validateBatch.errors ?? []).map(e => `${e.instancePath} ${e.message}`)
+      }
+    }
+    catch {
+      schemaErrors = ['body is not JSON']
+    }
+
+    const request: ReceivedRequest = {
+      method: req.method ?? '',
+      path: req.url ?? '',
+      headers: req.headers,
+      body,
+      events: (body as { events?: Record<string, any>[] } | undefined)?.events ?? [],
+      schemaErrors,
+    }
+    received.push(request)
+    waiting.shift()?.(request)
+
+    const reply = replies.shift() ?? (schemaErrors.length > 0
+      ? 400
+      : 202)
+    if (reply === 'hang')
+      return
+    res.setHeader('Content-Type', 'application/json')
+    if (reply === 202) {
+      res.writeHead(202).end(JSON.stringify({ accepted: request.events.length }))
+      return
+    }
+    res.writeHead(400).end(JSON.stringify({
+      error: { code: 'invalid_event', message: 'the batch has invalid Events', details: [] },
+    }))
+  })
+  server.on('connection', (socket) => {
+    sockets.add(socket)
+    socket.on('close', () => sockets.delete(socket))
+  })
+
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+
+  return {
+    endpoint: `http://127.0.0.1:${port}`,
+    received,
+    reply: (...r) => { replies.push(...r) },
+    next: () => {
+      const seen = received.shift()
+      if (seen)
+        return Promise.resolve(seen)
+      return new Promise(resolve => waiting.push(resolve))
+    },
+    close: () => new Promise((resolve) => {
+      for (const s of sockets) s.destroy()
+      server.close(() => resolve())
+    }),
+  }
+}

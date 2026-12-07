@@ -8,7 +8,7 @@ on:
       flags:
         description: Flags for the load generator (go run ./bench -h)
         required: false
-        default: ""
+        default: ''
 
 permissions:
   contents: read

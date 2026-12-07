@@ -7,5 +7,5 @@
     "resolveJsonModule": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "tests", "vite.config.ts", "eslint.config.ts"]
+  "include": ["src", "tests", "vite.config.ts"]
 }

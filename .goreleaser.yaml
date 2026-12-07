@@ -43,25 +43,25 @@ dockers_v2:
     images:
       - ghcr.io/joansgarcia/o11y
     tags:
-      - "{{ .Version }}"
-      - "{{ if not .Prerelease }}{{ .Major }}.{{ .Minor }}{{ end }}"
-      - "{{ if not .Prerelease }}latest{{ end }}"
+      - '{{ .Version }}'
+      - '{{ if not .Prerelease }}{{ .Major }}.{{ .Minor }}{{ end }}'
+      - '{{ if not .Prerelease }}latest{{ end }}'
     platforms:
       - linux/amd64
       - linux/arm64
     labels:
-      org.opencontainers.image.source: "{{ .GitURL }}"
-      org.opencontainers.image.version: "{{ .Version }}"
-      org.opencontainers.image.revision: "{{ .FullCommit }}"
-      org.opencontainers.image.created: "{{ .Date }}"
+      org.opencontainers.image.source: '{{ .GitURL }}'
+      org.opencontainers.image.version: '{{ .Version }}'
+      org.opencontainers.image.revision: '{{ .FullCommit }}'
+      org.opencontainers.image.created: '{{ .Date }}'
 
 changelog:
   use: github
   sort: asc
   filters:
     exclude:
-      - "^docs(\\(.+\\))?!?:"
-      - "^test(\\(.+\\))?!?:"
+      - '^docs(\(.+\))?!?:'
+      - '^test(\(.+\))?!?:'
   groups:
     - title: Breaking changes
       regexp: '^\w+(\(.+\))?!:'

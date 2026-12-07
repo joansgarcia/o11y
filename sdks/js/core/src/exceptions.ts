@@ -1,0 +1,61 @@
+import type { O11YEvent } from './event.generated.ts'
+
+type Exception = O11YEvent['exceptions'][number]
+
+const MAX_EXCEPTIONS = 5
+const MAX_MESSAGE = 8192
+
+export function truncateCodePoints(text: string, max: number): string {
+  if (text.length <= max)
+    return text
+  return Array.from(text).slice(0, max).join('')
+}
+
+export function toExceptions(value: unknown): O11YEvent['exceptions'] {
+  const exceptions: Exception[] = []
+  const seen = new Set<unknown>()
+  let current = value
+
+  while (exceptions.length < MAX_EXCEPTIONS && !seen.has(current)) {
+    seen.add(current)
+    exceptions.push(toException(current))
+    if (!(current instanceof Error) || current.cause === undefined)
+      break
+    current = current.cause
+  }
+
+  return exceptions as O11YEvent['exceptions']
+}
+
+function toException(value: unknown): Exception {
+  if (!(value instanceof Error)) {
+    return {
+      type: 'Error',
+      message: truncateCodePoints(describe(value), MAX_MESSAGE),
+    }
+  }
+
+  const exception: Exception = {
+    type: typeof value.name === 'string' && value.name !== ''
+      ? value.name
+      : 'Error',
+    message: truncateCodePoints(describe(value.message), MAX_MESSAGE),
+  }
+  if (typeof value.stack === 'string' && value.stack !== '') {
+    exception.raw_stack = value.stack
+  }
+  return exception
+}
+
+function describe(value: unknown): string {
+  if (typeof value === 'string')
+    return value
+  try {
+    return typeof value === 'object' && value !== null
+      ? JSON.stringify(value) ?? String(value)
+      : String(value)
+  }
+  catch {
+    return Object.prototype.toString.call(value)
+  }
+}

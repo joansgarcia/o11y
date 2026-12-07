@@ -1,4 +1,4 @@
-{  
+{
   "private": true,
   "packageManager": "pnpm@11.2.2",
   "engines": {
@@ -7,9 +7,16 @@
   "scripts": {
     "build": "pnpm -r --if-present build",
     "dev": "pnpm -r --if-present dev",
-    "lint": "pnpm -r --if-present lint",
-    "fmt": "pnpm -r --if-present fmt",
+    "lint": "eslint --cache .",
+    "fmt": "eslint --cache . --fix",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "catalog:cli",
+    "eslint": "catalog:cli",
+    "eslint-plugin-format": "catalog:cli",
+    "eslint-plugin-solid": "catalog:cli",
+    "jiti": "catalog:cli"
   }
 }

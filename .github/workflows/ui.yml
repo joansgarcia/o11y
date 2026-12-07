@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths: &paths
       - ui/**
+      - sdks/**
+      - eslint.config.ts
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -14,7 +16,7 @@ on:
       - Makefile
       # Go changes can break the build with the ui tag, which only this
       # workflow builds.
-      - "**.go"
+      - '**.go'
       - go.mod
       - go.sum
       - docs/raw/**

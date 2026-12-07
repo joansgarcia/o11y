@@ -4,7 +4,7 @@ The rules a human or an agent holds in their head while writing and reviewing
 code here. Each rule's essence is here; the longer reasoning lives in the doc it
 links.
 
-### Code Organization
+## Code Organization
 
 - **Single responsibility**: Each source file should have a clear, focused scope/purpose
 - **Split large files**: Break files when they become large or handle too many concerns
@@ -41,6 +41,10 @@ Every test must be able to fail for a plausible real bug a user or caller would 
 
 For the commands, the seams and their helpers, worked examples, red flags and TDD, read [`docs/TESTING_STANDARD.md`](./docs/TESTING_STANDARD.md).
 
-## UI
+## TypeScript
 
-The code under `ui/` follows everything above plus the rules in [`ui/CODING_STANDARDS.md`](./ui/CODING_STANDARDS.md).
+Applies to `ui/` and `sdks/js/`.
+
+- **Prefer isomorphic code**: Write runtime-agnostic code that works in Node, browser, and workers whenever possible
+- **Explicit return types**: Declare return types explicitly when possible
+- **Avoid complex inline types**: Extract complex types into dedicated `type` or `interface` declarations

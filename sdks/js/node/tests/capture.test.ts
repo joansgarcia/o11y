@@ -1,0 +1,181 @@
+import type { IngestServer } from './support/ingest-server.ts'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import pkg from '../package.json' with { type: 'json' }
+import { captureException, init, O11yClient } from '../src/index.ts'
+import { startIngestServer } from './support/ingest-server.ts'
+
+const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+let server: IngestServer
+
+beforeEach(async () => {
+  server = await startIngestServer()
+})
+
+afterEach(async () => {
+  init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
+  await server.close()
+})
+
+describe('captureException', () => {
+  it('sends a protocol-valid Event and returns its UUID v7 synchronously', async () => {
+    init({
+      endpoint: server.endpoint,
+      ingestKey: 'key-1',
+      environment: 'staging',
+      release: 'shop@1.2.3',
+    })
+
+    const id = captureException(new TypeError('x is undefined'), {
+      tags: { region: 'eu' },
+      extra: { cart: 3 },
+      user: { id: 'u1' },
+      level: 'warning',
+    })
+    const request = await server.next()
+
+    expect(id).toMatch(UUID_V7)
+    expect(request.schemaErrors).toEqual([])
+    expect(request.method).toBe('POST')
+    expect(request.path).toBe('/api/ingest/v1/events')
+    expect(request.headers['x-o11y-ingest-key']).toBe('key-1')
+    expect(request.events).toHaveLength(1)
+    expect(request.events[0]).toMatchObject({
+      event_id: id,
+      platform: 'node',
+      sdk: { name: 'o11y.javascript.node', version: pkg.version },
+      level: 'warning',
+      environment: 'staging',
+      release: 'shop@1.2.3',
+      tags: { region: 'eu' },
+      extra: { cart: 3 },
+      user: { id: 'u1' },
+      exceptions: [
+        { type: 'TypeError', message: 'x is undefined' },
+      ],
+    })
+  })
+
+  it('wraps a thrown non-Error as the protocol says', async () => {
+    init({ endpoint: server.endpoint, ingestKey: 'k' })
+
+    captureException('x')
+    const request = await server.next()
+
+    expect(request.schemaErrors).toEqual([])
+    expect(request.events[0]!.exceptions).toEqual([
+      { type: 'Error', message: 'x' },
+    ])
+  })
+
+  it('sends each cause of the error, outermost first', async () => {
+    init({ endpoint: server.endpoint, ingestKey: 'k' })
+
+    captureException(new Error('outer', {
+      cause: new RangeError('inner'),
+    }))
+    const { events, schemaErrors } = await server.next()
+
+    expect(schemaErrors).toEqual([])
+    expect(events[0]!.exceptions.map((e: { type: string }) => e.type)).toEqual(['Error', 'RangeError'])
+  })
+
+  it('trims what the protocol limits instead of getting the Event rejected', async () => {
+    init({ endpoint: server.endpoint, ingestKey: 'k' })
+
+    captureException(new Error('m'.repeat(9000)), {
+      tags: {
+        long: 'v'.repeat(300),
+      },
+      extra: {
+        blob: 'x'.repeat(20000),
+      },
+    })
+    const request = await server.next()
+
+    expect(request.schemaErrors).toEqual([])
+    expect(request.events[0]!.exceptions[0].message).toHaveLength(8192)
+    expect(request.events[0]!.tags.long).toHaveLength(200)
+    expect(request.events[0]!.extra).toBeUndefined()
+  })
+
+  it('never throws on a circular extra and still reports the error', async () => {
+    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    const extra: Record<string, unknown> = {}
+    extra.self = extra
+
+    const id = captureException(new Error('boom'), { extra })
+    const request = await server.next()
+
+    expect(id).toMatch(UUID_V7)
+    expect(request.schemaErrors).toEqual([])
+    expect(request.events[0]!.extra).toBeUndefined()
+  })
+})
+
+describe('without a client', () => {
+  it('does nothing and returns undefined before init', async () => {
+    vi.resetModules()
+    const fresh = await import('../src/index.ts')
+
+    expect(fresh.captureException(new Error('x'))).toBeUndefined()
+  })
+
+  it('does nothing when enabled is false', async () => {
+    init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
+
+    const id = captureException(new Error('x'))
+    await new Promise(r => setTimeout(r, 50))
+
+    expect(id).toBeUndefined()
+    expect(server.received).toHaveLength(0)
+  })
+
+  it('stays a no-op when init gets an endpoint that is not a URL', () => {
+    expect(() => init({ endpoint: 'not a url', ingestKey: 'k' })).not.toThrow()
+    expect(captureException(new Error('x'))).toBeUndefined()
+  })
+})
+
+describe('endpoint with a path prefix', () => {
+  it('keeps the prefix when it posts', async () => {
+    const client = new O11yClient({ endpoint: `${server.endpoint}/o11y/`, ingestKey: 'k' })
+
+    client.captureException(new Error('x'))
+    const request = await server.next()
+
+    expect(request.path).toBe('/o11y/api/ingest/v1/events')
+  })
+})
+
+describe('transport failures', () => {
+  it('drops the Event after a 400 instead of sending it again', async () => {
+    server.reply(400)
+    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
+
+    client.captureException(new Error('x'))
+    await client.flush()
+
+    expect(server.received).toHaveLength(1)
+  })
+
+  it('gives up on a server that never answers once timeoutMs has passed', async () => {
+    server.reply('hang')
+    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', timeoutMs: 100 })
+    const started = Date.now()
+
+    client.captureException(new Error('x'))
+    await client.flush()
+
+    expect(Date.now() - started).toBeLessThan(1000)
+  })
+
+  it('does not crash when the server is unreachable', async () => {
+    const client = new O11yClient({ endpoint: 'http://127.0.0.1:1', ingestKey: 'k' })
+
+    const id = client.captureException(new Error('x'))
+
+    expect(id).toMatch(UUID_V7)
+    await expect(client.flush()).resolves.toBeUndefined()
+  })
+})

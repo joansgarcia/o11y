@@ -4,7 +4,7 @@ name: release
 # and the image ghcr.io/joansgarcia/o11y (see .goreleaser.yaml).
 on:
   push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
 
 permissions:
   contents: write
@@ -46,7 +46,7 @@ jobs:
       - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
-          version: "~> v2"
+          version: ~> v2
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

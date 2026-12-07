@@ -47,3 +47,8 @@ node_modules/
 
 # GoReleaser output
 /dist/
+
+# SDK JS
+/sdks/js/*/dist/
+/sdks/js/core/src/event.generated.ts
+.eslintcache

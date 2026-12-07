@@ -1,0 +1,41 @@
+{
+  "name": "@geto11y/core",
+  "type": "module",
+  "version": "0.1.0",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^24.15.0"
+  },
+  "scripts": {
+    "generate": "node scripts/generate-types.ts",
+    "build": "pnpm generate && tsdown",
+    "typecheck": "pnpm generate && tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "uuid": "catalog:runtime"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:types",
+    "json-schema-to-typescript": "catalog:cli",
+    "tsdown": "catalog:cli",
+    "typescript": "catalog:cli"
+  }
+}

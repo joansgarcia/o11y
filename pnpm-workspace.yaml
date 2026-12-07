@@ -1,9 +1,42 @@
-packages:
-  - ui
-  - sdks/js/*
+minimumReleaseAgeExcludePrune: true
+trustPolicy: no-downgrade
 
 peerDependencyRules:
   allowedVersions:
     # The solid option of @antfu/eslint-config pins Solid 1 rules; ui/ adds
     # the Solid 2 config of a newer eslint-plugin-solid by hand (ADR 0003).
     '@antfu/eslint-config>eslint-plugin-solid': '0.20'
+
+shellEmulator: true
+
+packages:
+  - ui
+  - sdks/js/*
+
+catalogs:
+  cli:
+    '@antfu/eslint-config': ^10.0.0
+    eslint: ^10.15.0
+    eslint-plugin-format: ^2.0.1
+    eslint-plugin-solid: ~0.20.1
+    jiti: ^2.7.0
+    json-schema-to-typescript: ^16.0.0
+    tsdown: ^0.23.8
+    typescript: ~6.0.3
+    vite: ^8.3.8
+  runtime:
+    uuid: ^14.0.0
+  solid:
+    '@solid-primitives/i18n': ^3.0.1
+    '@solidjs/router': ^2.0.1
+    '@solidjs/testing-library': 1.0.0-rc.2
+    '@solidjs/vite-plugin': ^3.0.1
+    '@solidjs/web': ^2.0.4
+    solid-js: ^2.0.4
+  testing:
+    ajv: ^8.20.0
+    ajv-formats: ^3.0.1
+    jsdom: ^31.0.1
+    vitest: ^5.1.2
+  types:
+    '@types/node': ^24.0.0

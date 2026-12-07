@@ -3,10 +3,10 @@ package apis
 import (
 	"net/http"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
-const sessionCookie = "trace_session"
+const sessionCookie = "o11y_session"
 
 type credentials struct {
 	Email    string `json:"email"`

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
 // redactionFixture is one Event of the Redaction contract with the Event it

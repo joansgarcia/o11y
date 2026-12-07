@@ -15,8 +15,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/joansgarcia/trace/apis"
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/apis"
+	"github.com/joansgarcia/o11y/core"
 )
 
 const (

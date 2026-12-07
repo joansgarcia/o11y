@@ -29,7 +29,7 @@ func TestDifferentKeysInHeaderAndQueryConflict(t *testing.T) {
 
 	res, body := send(t, e, request{
 		Query:   "ingest_key=" + other,
-		Headers: map[string]string{"X-Trace-Ingest-Key": key},
+		Headers: map[string]string{"X-O11y-Ingest-Key": key},
 		Body:    batchOf(1),
 	})
 
@@ -42,7 +42,7 @@ func TestSameKeyInHeaderAndQueryIsAccepted(t *testing.T) {
 
 	res, body := send(t, e, request{
 		Query:   "ingest_key=" + key,
-		Headers: map[string]string{"X-Trace-Ingest-Key": key},
+		Headers: map[string]string{"X-O11y-Ingest-Key": key},
 		Body:    batchOf(1),
 	})
 
@@ -70,7 +70,7 @@ func TestContentTypes(t *testing.T) {
 			_, key := createProject(t, e)
 
 			res, body := send(t, e, request{
-				Headers: map[string]string{"X-Trace-Ingest-Key": key, "Content-Type": c.contentType},
+				Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Type": c.contentType},
 				Body:    batchOf(1),
 			})
 
@@ -91,7 +91,7 @@ func TestGzipBodyIsAccepted(t *testing.T) {
 	raw, _ := io.ReadAll(batchOf(2))
 
 	res, body := send(t, e, request{
-		Headers: map[string]string{"X-Trace-Ingest-Key": key, "Content-Encoding": "gzip"},
+		Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": "gzip"},
 		Body:    bytes.NewReader(compress(t, raw)),
 	})
 
@@ -105,7 +105,7 @@ func TestUnsupportedContentEncodingIsRejected(t *testing.T) {
 	_, key := createProject(t, e)
 
 	res, body := send(t, e, request{
-		Headers: map[string]string{"X-Trace-Ingest-Key": key, "Content-Encoding": "br"},
+		Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": "br"},
 		Body:    batchOf(1),
 	})
 
@@ -120,7 +120,7 @@ func TestPreflightAllowsAnyOriginWithoutCredentials(t *testing.T) {
 		Headers: map[string]string{
 			"Origin":                         "https://shop.example.com",
 			"Access-Control-Request-Method":  "POST",
-			"Access-Control-Request-Headers": "content-type, x-trace-ingest-key",
+			"Access-Control-Request-Headers": "content-type, x-o11y-ingest-key",
 		},
 	})
 
@@ -134,7 +134,7 @@ func TestPreflightAllowsAnyOriginWithoutCredentials(t *testing.T) {
 		t.Errorf("Access-Control-Allow-Credentials = %q, want none", got)
 	}
 	allowed := strings.ToLower(res.Header.Get("Access-Control-Allow-Headers"))
-	for _, header := range []string{"content-type", "content-encoding", "x-trace-ingest-key"} {
+	for _, header := range []string{"content-type", "content-encoding", "x-o11y-ingest-key"} {
 		if !strings.Contains(allowed, header) {
 			t.Errorf("Access-Control-Allow-Headers = %q, want it to hold %s", allowed, header)
 		}
@@ -145,7 +145,7 @@ func TestEveryResponseAllowsAnyOrigin(t *testing.T) {
 	e := newEndpoint(t)
 	_, key := createProject(t, e)
 
-	accepted, _ := send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key}, Body: batchOf(1)})
+	accepted, _ := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(1)})
 	rejected, _ := send(t, e, request{Body: batchOf(1)})
 
 	for _, res := range []*http.Response{accepted, rejected} {
@@ -162,7 +162,7 @@ func TestGzipBombIsRejected(t *testing.T) {
 	bomb := compress(t, bytes.Repeat([]byte(" "), 64<<20))
 
 	res, body := send(t, e, request{
-		Headers: map[string]string{"X-Trace-Ingest-Key": key, "Content-Encoding": "gzip"},
+		Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": "gzip"},
 		Body:    bytes.NewReader(bomb),
 	})
 
@@ -186,7 +186,7 @@ func TestBodyOverTheSentLimitIsRejected(t *testing.T) {
 			_, key := createProject(t, e)
 
 			res, body := send(t, e, request{
-				Headers: map[string]string{"X-Trace-Ingest-Key": key, "Content-Encoding": c.encoding},
+				Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": c.encoding},
 				Body:    bytes.NewReader(c.body),
 			})
 
@@ -204,13 +204,13 @@ func TestEventOverTheSerializedLimitIsRejected(t *testing.T) {
 		"event_id": "0190b7a4-7c1e-7000-8000-000000000002",
 		"timestamp": "2026-11-27T10:00:00.000Z",
 		"platform": "javascript",
-		"sdk": {"name": "trace-js", "version": "0.1.0"},
+		"sdk": {"name": "o11y-js", "version": "0.1.0"},
 		"exceptions": [{"type": "TypeError", "raw_stack": "` + strings.Repeat("a", 130<<10) + `"}]
 	}`
 	raw := `{"events":[` + minimalEvent("0190b7a4-7c1e-7000-8000-000000000001") + `,` + large + `]}`
 
 	res, body := send(t, e, request{
-		Headers: map[string]string{"X-Trace-Ingest-Key": key, "Content-Encoding": "gzip"},
+		Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": "gzip"},
 		Body:    bytes.NewReader(compress(t, []byte(raw))),
 	})
 

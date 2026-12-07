@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
-const valid = `{"event_id":"0190b7a4-7c1e-7000-8000-000000000001","timestamp":"2026-11-27T10:00:00.000Z","platform":"javascript","sdk":{"name":"trace-js","version":"0.1.0"},"exceptions":[{"type":"TypeError"}]}`
+const valid = `{"event_id":"0190b7a4-7c1e-7000-8000-000000000001","timestamp":"2026-11-27T10:00:00.000Z","platform":"javascript","sdk":{"name":"o11y-js","version":"0.1.0"},"exceptions":[{"type":"TypeError"}]}`
 
 func TestDecodeBatchAppliesDefaults(t *testing.T) {
 	events, err := core.DecodeBatch([]byte(`{"events":[` + valid + `]}`))
@@ -25,7 +25,7 @@ func TestDecodeBatchAppliesDefaults(t *testing.T) {
 }
 
 func TestDecodeBatchKeepsTheTimestampAsSent(t *testing.T) {
-	sent := `{"event_id":"0190b7a4-7c1e-7000-8000-000000000001","timestamp":"2026-11-27T10:00:00.100+00:00","platform":"javascript","sdk":{"name":"trace-js","version":"0.1.0"},"exceptions":[{"type":"TypeError"}]}`
+	sent := `{"event_id":"0190b7a4-7c1e-7000-8000-000000000001","timestamp":"2026-11-27T10:00:00.100+00:00","platform":"javascript","sdk":{"name":"o11y-js","version":"0.1.0"},"exceptions":[{"type":"TypeError"}]}`
 
 	events, err := core.DecodeBatch([]byte(`{"events":[` + sent + `]}`))
 	if err != nil {

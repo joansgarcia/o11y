@@ -12,9 +12,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/migrations"
-	"github.com/joansgarcia/trace/ui"
+	"github.com/joansgarcia/o11y/core"
+	"github.com/joansgarcia/o11y/migrations"
+	"github.com/joansgarcia/o11y/ui"
 )
 
 const (

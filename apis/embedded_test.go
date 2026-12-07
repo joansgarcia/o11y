@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/joansgarcia/trace/ui"
+	"github.com/joansgarcia/o11y/ui"
 )
 
 // TestEmbeddedUI checks the web UI built into the binary it runs in: with

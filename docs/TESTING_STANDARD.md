@@ -37,7 +37,7 @@ Worth a test:
 
 Not worth a test:
 
-- **Tautologies**: a restated default (`--dir` is `./trace_data` in
+- **Tautologies**: a restated default (`--dir` is `./o11y_data` in
   `--help`), a pragma table, a constant, a lookup table.
 - **Implementation details**: pool sizes, cache hits, call counts, private
   helpers, internal state. Anything that breaks on a harmless refactor.
@@ -91,7 +91,7 @@ func TestRateLimitedBatchConsumesNoTokens(t *testing.T) {
 	_, key := createProject(t, e)
 	post(t, e, key, 60, http.StatusAccepted)
 
-	res, body := send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key}, Body: batchOf(50)})
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(50)})
 
 	assertError(t, res, body, http.StatusTooManyRequests, "rate_limited")
 	post(t, e, key, 40, http.StatusAccepted)

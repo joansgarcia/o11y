@@ -19,7 +19,7 @@ const defaultKey = {
 }
 const createdDefaultKey = {
   ...defaultKey,
-  key: 'trace_0123456789abcdefghijABCDEFGHIJ',
+  key: 'o11y_0123456789abcdefghijABCDEFGHIJ',
 }
 
 it('creates a Project and shows its default Ingest Key at once', async () => {
@@ -46,7 +46,7 @@ it('creates a Project and shows its default Ingest Key at once', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Create Project' }))
 
   expect(await screen.findByText(createdDefaultKey.key)).toBeTruthy()
-  expect(screen.getByRole('cell', { name: 'trace_****GHIJ' })).toBeTruthy()
+  expect(screen.getByRole('cell', { name: 'o11y_****GHIJ' })).toBeTruthy()
   expect(sent).toEqual({ name: 'Checkout', slug: 'checkout' })
 })
 
@@ -96,8 +96,8 @@ it('revokes an Ingest Key and drops it from the list', async () => {
   expect(revoked).toBe(false)
   fireEvent.click(screen.getByRole('button', { name: 'Yes, revoke' }))
 
-  await expect.poll(() => screen.queryByText('trace_****ing0')).toBeNull()
-  expect(screen.getByText('trace_****GHIJ')).toBeTruthy()
+  await expect.poll(() => screen.queryByText('o11y_****ing0')).toBeNull()
+  expect(screen.getByText('o11y_****GHIJ')).toBeTruthy()
   expect(revoked).toBe(true)
 })
 
@@ -120,7 +120,7 @@ it('adds an Ingest Key with a label', async () => {
     ...defaultKey,
     id: 'k3',
     label: 'mobile',
-    key: 'trace_mobilemobilemobilemobilemobil',
+    key: 'o11y_mobilemobilemobilemobilemobil',
     last_digits: 'obil',
   }
   let sent: unknown
@@ -139,12 +139,12 @@ it('adds an Ingest Key with a label', async () => {
   }))
   mount('/projects/p1')
 
-  await screen.findByText('trace_****GHIJ')
+  await screen.findByText('o11y_****GHIJ')
   fill('Label', 'mobile')
   fireEvent.click(screen.getByRole('button', { name: 'Create Ingest Key' }))
 
   expect(await screen.findByText(added.key)).toBeTruthy()
-  expect(screen.getByRole('cell', { name: 'trace_****obil' })).toBeTruthy()
+  expect(screen.getByRole('cell', { name: 'o11y_****obil' })).toBeTruthy()
   expect(sent).toEqual({ label: 'mobile' })
 })
 
@@ -226,13 +226,13 @@ it('lists the Ingest Keys masked, with when they were created and last used', as
   ].slice(0, 4).map(cell => cell.textContent))).toEqual([
     [
       'default',
-      'trace_****GHIJ',
+      'o11y_****GHIJ',
       'Dec 1, 2026',
       'Never',
     ],
     [
       'staging',
-      'trace_****ing0',
+      'o11y_****ing0',
       'Dec 1, 2026',
       'yesterday',
     ],

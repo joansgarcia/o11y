@@ -1,4 +1,4 @@
-module github.com/joansgarcia/trace
+module github.com/joansgarcia/o11y
 
 go 1.26.0
 

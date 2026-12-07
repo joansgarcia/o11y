@@ -13,8 +13,8 @@ import (
 	"github.com/spf13/pflag"
 	"golang.org/x/term"
 
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/migrations"
+	"github.com/joansgarcia/o11y/core"
+	"github.com/joansgarcia/o11y/migrations"
 )
 
 type adminOutput struct {

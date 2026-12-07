@@ -116,7 +116,7 @@ it('shows every context field the Event has', async () => {
       browser: { name: 'Firefox' },
       os: { name: 'Linux' },
     },
-    sdk: { name: 'trace.js', version: '0.3.0' },
+    sdk: { name: 'o11y.js', version: '0.3.0' },
     tags: { region: 'eu' },
     extra: { cart: 7 },
   }))
@@ -133,7 +133,7 @@ it('shows every context field the Event has', async () => {
     'name: node, version: 24',
     'name: Firefox',
     'name: Linux',
-    'trace.js 0.3.0',
+    'o11y.js 0.3.0',
     'region',
     'eu',
     /"cart": 7/,
@@ -142,7 +142,7 @@ it('shows every context field the Event has', async () => {
 })
 
 it('shows the translated error of an Issue that does not exist', async () => {
-  localStorage.setItem('trace.locale', 'es')
+  localStorage.setItem('o11y.locale', 'es')
   fakeAPI(signedIn({
     'GET /api/projects': () => ok({ projects: [] }),
     'GET /api/issues/nope': () => apiError(404, 'not_found'),
@@ -283,7 +283,7 @@ function issueRoutes(payload: Record<string, unknown> = {}): Routes {
       payload: {
         event_id: `event-${id.slice(1)}`,
         environment: 'production',
-        sdk: { name: 'trace.js', version: '0.3.0' },
+        sdk: { name: 'o11y.js', version: '0.3.0' },
         timestamp: '2026-12-03T10:00:00.000Z',
         exceptions: [
           { type: 'Error', message: 'boom', frames: [] },

@@ -11,12 +11,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
 // ErrPending reports a file older than the binary, which only the migrate
 // apply command may change.
-var ErrPending = errors.New("migrations pending: run 'trace migrate apply'")
+var ErrPending = errors.New("migrations pending: run 'o11y migrate apply'")
 
 // Migration is one forward step of the schema of a file. Version n is
 // applied on top of version n-1; version 0 is an empty file.

@@ -1,6 +1,6 @@
-# Trace ingest protocol v1
+# o11y ingest protocol v1
 
-This is the normative contract between an SDK and a Trace server for sending Events. The server and every SDK implement this document. [`event.schema.json`](event.schema.json) is its JSON Schema (2020-12), and [`fixtures/`](fixtures/) holds the conformance fixtures that the server's tests and the SDKs' tests both load.
+This is the normative contract between an SDK and an o11y server for sending Events. The server and every SDK implement this document. [`event.schema.json`](event.schema.json) is its JSON Schema (2020-12), and [`fixtures/`](fixtures/) holds the conformance fixtures that the server's tests and the SDKs' tests both load.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
@@ -23,7 +23,7 @@ The Project is the one that owns the Ingest Key. The URL holds no Project id.
 
 ## Authentication
 
-The SDK sends the Ingest Key of its Project in the `X-Trace-Ingest-Key` header. When it cannot set headers, as with `navigator.sendBeacon`, it MAY send it in the `ingest_key` query parameter instead. The key MUST NOT go in the body. An Ingest Key is not a secret: it ships inside the host application.
+The SDK sends the Ingest Key of its Project in the `X-O11y-Ingest-Key` header. When it cannot set headers, as with `navigator.sendBeacon`, it MAY send it in the `ingest_key` query parameter instead. The key MUST NOT go in the body. An Ingest Key is not a secret: it ships inside the host application.
 
 - If both the header and the query parameter are present with different values, the server responds `400 ingest_key_conflict`.
 - If the key is absent, the server responds `401 ingest_key_missing`; if it is unknown or revoked, `401 ingest_key_invalid`. In both cases the server responds without reading the body.

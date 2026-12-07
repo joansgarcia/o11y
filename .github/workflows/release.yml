@@ -1,7 +1,7 @@
 name: release
 
 # A tag vX.Y.Z on main publishes the binaries, checksums.txt, the changelog
-# and the image ghcr.io/joansgarcia/trace (see .goreleaser.yaml).
+# and the image ghcr.io/joansgarcia/o11y (see .goreleaser.yaml).
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
@@ -33,10 +33,10 @@ jobs:
       - run: make build TAGS=ui
       - name: Check that GET / serves the embedded UI
         run: |
-          bin/trace serve --http=127.0.0.1:8090 --dir="$RUNNER_TEMP/data" &
+          bin/o11y serve --http=127.0.0.1:8090 --dir="$RUNNER_TEMP/data" &
           curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8090/api/health
           curl -fsS http://127.0.0.1:8090/ | grep -F '<div id="app">'
-          bin/trace --version | grep -F "with the web UI embedded"
+          bin/o11y --version | grep -F "with the web UI embedded"
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:

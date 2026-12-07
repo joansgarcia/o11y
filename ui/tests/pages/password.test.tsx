@@ -23,7 +23,7 @@ it('changes the password without a session and asks to sign in again', async () 
 
   changePassword('correct horse battery', 'a brand new password')
 
-  expect(await screen.findByRole('heading', { name: 'Sign in to Trace' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Sign in to o11y' })).toBeTruthy()
   expect(sent).toEqual({ email: 'ana@example.com', current_password: 'correct horse battery', password: 'a brand new password' })
 })
 

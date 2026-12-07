@@ -13,15 +13,15 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/ui"
+	"github.com/joansgarcia/o11y/core"
+	"github.com/joansgarcia/o11y/ui"
 )
 
 // binary is the product name, used for the binary and the env prefix. It is
 // the only place the name appears, so renaming the product is one edit.
-const binary = "trace"
+const binary = "o11y"
 
-const defaultDir = "./trace_data"
+const defaultDir = "./o11y_data"
 
 // The exit codes of the process besides 0.
 const (
@@ -38,7 +38,7 @@ var EnvPrefix = strings.ToUpper(binary) + "_"
 // with whether the binary embeds the web UI.
 //
 // Every flag of every command can also be set with an env variable named
-// after it (--log-level → TRACE_LOG_LEVEL). A flag on the command line wins
+// after it (--log-level → O11Y_LOG_LEVEL). A flag on the command line wins
 // over its env variable, which wins over the default. An empty env variable
 // counts as unset.
 func NewRoot(version string) *cobra.Command {

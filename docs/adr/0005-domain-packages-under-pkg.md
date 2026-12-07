@@ -13,6 +13,6 @@ The Go packages of the domain and its storage live under one directory, `pkg/`: 
 
 ## Consequences
 
-- Import paths become `github.com/joansgarcia/trace/pkg/<name>`; `pkg/` adds no package of its own.
+- Import paths become `github.com/joansgarcia/o11y/pkg/<name>`; `pkg/` adds no package of its own.
 - Only the packages listed here move. Entry points and transport (`main.go`, `cmd/`, `apis/`) stay at the root, as do `bench/` and `tools/`.
 - A new domain package goes under `pkg/` by default.

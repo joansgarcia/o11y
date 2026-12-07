@@ -3,7 +3,7 @@ package core
 import (
 	"context"
 
-	"github.com/joansgarcia/trace/tools/subscriptions"
+	"github.com/joansgarcia/o11y/tools/subscriptions"
 )
 
 // The kinds of change of an Issue.

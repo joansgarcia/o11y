@@ -19,7 +19,7 @@ def event(n=1, **fields):
         "event_id": "0190b7a4-7c1e-7000-8000-%012d" % n,
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
-        "sdk": {"name": "trace-js", "version": "0.1.0"},
+        "sdk": {"name": "o11y-js", "version": "0.1.0"},
         "exceptions": [{"type": "TypeError", "message": "x is undefined"}],
     }
     for k, v in fields.items():
@@ -166,7 +166,7 @@ valid("timestamp-offset-and-id-case", "timestamp may use a +00:00 offset and eve
       dict(event(2), event_id="0190B7A4-7C1E-7000-8000-000000000002"))
 valid("unknown-fields", "Unknown fields are ignored at every level, so v1 grows additively",
       dict(event(exceptions=[exc(frames=[dict(frame(0), module_hint="checkout")], cause_hint=1)],
-                 sdk={"name": "trace-js", "version": "0.1.0", "integrations": ["browser"]},
+                 sdk={"name": "o11y-js", "version": "0.1.0", "integrations": ["browser"]},
                  user={"id": "42", "segment": "beta"}),
            fingerprint_v2={"any": "shape"}, sampled=True))
 valid("batch-full", "A batch holds up to 100 Events", *[event(i) for i in range(1, 101)])
@@ -177,7 +177,7 @@ invalid("timestamp-not-rfc3339", "timestamp must be an RFC 3339 date", event(tim
 invalid("timestamp-not-utc", "timestamp must be in UTC", event(timestamp="2026-11-27T11:00:00.000+01:00"))
 invalid("platform-missing", "platform is required", event(platform=DROP))
 invalid("platform-wrong-type", "platform must be a string", event(platform=["javascript"]))
-invalid("sdk-version-missing", "sdk.version is required", event(sdk={"name": "trace-js"}))
+invalid("sdk-version-missing", "sdk.version is required", event(sdk={"name": "o11y-js"}))
 invalid("required-null", "null is not a value of a required field", event(platform=None))
 invalid("event-not-object", "each Event must be a JSON object", "event")
 invalid("batch-second-invalid", "One invalid Event rejects the whole batch; index points at it",
@@ -190,7 +190,7 @@ write("invalid", "events-missing", "events is required", body={"event": event()}
 # --- Review fixes: exact names, timestamps and empty enums
 valid("case-variant-fields", "Field names are case-sensitive: a case variant of a known field is an unknown field, so it is ignored",
       dict(event(exceptions=[dict(exc(), Type=7, FRAMES="x")]), Level="bogus", PLATFORM=1, Exceptions="x",
-           sdk={"name": "trace-js", "version": "0.1.0", "Name": 1}))
+           sdk={"name": "o11y-js", "version": "0.1.0", "Name": 1}))
 write("valid", "case-variant-envelope", "A case variant of events is ignored next to events",
       body={"events": [event()], "EVENTS": 1})
 invalid("timestamp-without-ms", "timestamp must carry milliseconds", event(timestamp="2026-11-27T10:00:00Z"))

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/apis"
+	"github.com/joansgarcia/o11y/apis"
 )
 
 func TestVersionIsTheOneOfTheBinary(t *testing.T) {

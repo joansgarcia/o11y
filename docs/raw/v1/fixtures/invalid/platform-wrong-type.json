@@ -11,7 +11,7 @@
           "javascript"
         ],
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [

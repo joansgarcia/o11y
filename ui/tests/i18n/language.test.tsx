@@ -8,17 +8,17 @@ it('follows the browser, mapping a regional variant to its language', async () =
   fakeAPI({})
   mount('/login')
 
-  expect(await screen.findByRole('heading', { name: 'Inicia sesión en Trace' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Inicia sesión en o11y' })).toBeTruthy()
   expect(document.documentElement.lang).toBe('es')
 })
 
 it('prefers the saved choice to the browser', async () => {
-  localStorage.setItem('trace.locale', 'en')
+  localStorage.setItem('o11y.locale', 'en')
   vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-MX'])
   fakeAPI({})
   mount('/login')
 
-  expect(await screen.findByRole('heading', { name: 'Sign in to Trace' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Sign in to o11y' })).toBeTruthy()
 })
 
 it('switches with the selector and remembers the choice', async () => {
@@ -29,8 +29,8 @@ it('switches with the selector and remembers the choice', async () => {
     target: { value: 'es' },
   })
 
-  expect(await screen.findByRole('heading', { name: 'Inicia sesión en Trace' })).toBeTruthy()
-  expect(localStorage.getItem('trace.locale')).toBe('es')
+  expect(await screen.findByRole('heading', { name: 'Inicia sesión en o11y' })).toBeTruthy()
+  expect(localStorage.getItem('o11y.locale')).toBe('es')
   expect(document.documentElement.lang).toBe('es')
-  expect(document.title).toBe('Trace · Seguimiento de errores')
+  expect(document.title).toBe('o11y · Seguimiento de errores')
 })

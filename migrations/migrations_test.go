@@ -3,8 +3,8 @@ package migrations_test
 import (
 	"testing"
 
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/migrations"
+	"github.com/joansgarcia/o11y/core"
+	"github.com/joansgarcia/o11y/migrations"
 )
 
 func TestBuiltInMigrationsApplyToANewDataDir(t *testing.T) {

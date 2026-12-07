@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
 func TestIngestKeyListShowsOnlyLastDigits(t *testing.T) {
@@ -18,7 +18,7 @@ func TestIngestKeyListShowsOnlyLastDigits(t *testing.T) {
 	if strings.Contains(res.Stdout, created) {
 		t.Errorf("list shows the full key:\n%s", res.Stdout)
 	}
-	if !strings.Contains(res.Stdout, "trace_****"+created[len(created)-4:]) {
+	if !strings.Contains(res.Stdout, "o11y_****"+created[len(created)-4:]) {
 		t.Errorf("list does not show the last digits:\n%s", res.Stdout)
 	}
 }

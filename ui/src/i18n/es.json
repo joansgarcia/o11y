@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Trace · Seguimiento de errores",
+    "title": "o11y · Seguimiento de errores",
     "loading": "Cargando…"
   },
   "locale": {
@@ -91,7 +91,7 @@
     "email": "Email",
     "password": "Contraseña",
     "sign_in": "Iniciar sesión",
-    "sign_in_title": "Inicia sesión en Trace",
+    "sign_in_title": "Inicia sesión en o11y",
     "sign_out": "Cerrar sesión"
   },
   "bootstrap": {
@@ -195,7 +195,7 @@
     "invalid_credentials": "El email o la contraseña no son correctos.",
     "invalid_bootstrap_token": "Esta URL de instalación ya no es válida.",
     "unauthenticated": "Inicia sesión para continuar.",
-    "csrf_rejected": "La petición se bloqueó porque no venía de Trace.",
+    "csrf_rejected": "La petición se bloqueó porque no venía de o11y.",
     "internal_error": "El servidor falló. Inténtalo de nuevo.",
     "too_many_attempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
     "not_found": "No existe, o ya no existe.",

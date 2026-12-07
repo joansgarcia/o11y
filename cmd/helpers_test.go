@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/joansgarcia/trace/cmd"
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/migrations"
+	"github.com/joansgarcia/o11y/cmd"
+	"github.com/joansgarcia/o11y/core"
+	"github.com/joansgarcia/o11y/migrations"
 )
 
 type result struct {

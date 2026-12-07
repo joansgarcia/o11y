@@ -43,7 +43,7 @@ it('sends an Admin with a temporary password to change it, and back to sign in',
   fill('New password', 'a brand new password')
   fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
 
-  expect(await screen.findByRole('heading', { name: 'Sign in to Trace' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Sign in to o11y' })).toBeTruthy()
   expect(sent).toEqual({ email: 'bea@example.com', current_password: 'temporary password', password: 'a brand new password' })
 })
 

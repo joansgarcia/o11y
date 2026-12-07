@@ -3,7 +3,7 @@
 FROM gcr.io/distroless/static-debian12:nonroot
 
 ARG TARGETPLATFORM
-COPY $TARGETPLATFORM/trace /trace
+COPY $TARGETPLATFORM/o11y /o11y
 
 # /data takes the owner of /home/nonroot, an empty directory of the nonroot
 # user, so a new named volume on /data inherits an owner the server can write
@@ -12,5 +12,5 @@ COPY --from=gcr.io/distroless/static-debian12:nonroot --chown=65532:65532 /home/
 VOLUME /data
 EXPOSE 8090
 
-ENTRYPOINT ["/trace"]
+ENTRYPOINT ["/o11y"]
 CMD ["serve", "--http=0.0.0.0:8090", "--dir=/data"]

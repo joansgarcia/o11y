@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
 type recorder struct {

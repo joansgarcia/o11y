@@ -43,12 +43,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: go build -tags ui -o bin/trace .
+      - run: go build -tags ui -o bin/o11y .
       - name: Check that GET / serves the embedded UI
         run: |
-          bin/trace serve --http=127.0.0.1:8090 --dir="$RUNNER_TEMP/data" &
+          bin/o11y serve --http=127.0.0.1:8090 --dir="$RUNNER_TEMP/data" &
           curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8090/api/health
           curl -fsS http://127.0.0.1:8090/ | grep -F '<div id="app">'
           curl -fsS http://127.0.0.1:8090/issues/123 | grep -F '<div id="app">'
           curl -sS http://127.0.0.1:8090/api/missing | grep -F '{"error":"not_found"}'
-          bin/trace --version | grep -F "with the web UI embedded"
+          bin/o11y --version | grep -F "with the web UI embedded"

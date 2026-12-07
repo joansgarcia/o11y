@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	KeyPrefix = "trace_"
+	KeyPrefix = "o11y_"
 	keySize   = 24
 	// keyDigits is the length of keySize bytes in base62, so every key has
 	// the same length.

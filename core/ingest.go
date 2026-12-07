@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/joansgarcia/trace/tools/limiter"
+	"github.com/joansgarcia/o11y/tools/limiter"
 )
 
 const (
@@ -26,7 +26,7 @@ const (
 	// Path is the path of the ingest endpoint.
 	Path = "/api/ingest/v1/events"
 	// keyHeader and keyParam carry the Ingest Key of a request.
-	keyHeader = "X-Trace-Ingest-Key"
+	keyHeader = "X-O11y-Ingest-Key"
 	keyParam  = "ingest_key"
 	// maxSent is the largest body as sent, compressed or not.
 	maxSent = 256 << 10

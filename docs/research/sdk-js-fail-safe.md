@@ -1,6 +1,6 @@
 # Research: SDK JS fail-safe — transportes, handlers y tamaño
 
-Ticket: joansgarcia/trace#6 (hijo del mapa #1). Fecha: 2026-11-24.
+Ticket: joansgarcia/o11y#6 (hijo del mapa #1). Fecha: 2026-11-24.
 
 ## Pregunta
 

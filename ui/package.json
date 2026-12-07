@@ -1,5 +1,5 @@
 {
-  "name": "@trace/ui",
+  "name": "@geto11y/ui",
   "type": "module",
   "private": true,
   "engines": {

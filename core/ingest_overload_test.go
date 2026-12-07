@@ -14,7 +14,7 @@ func TestBacklogOverTheMaximumIsOverloaded(t *testing.T) {
 	_, key := createProject(t, e)
 	post(t, e, key, 2, http.StatusAccepted)
 
-	res, body := send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key}, Body: batchOf(1)})
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(1)})
 
 	assertOverloaded(t, res, body)
 	if got := e.Queue.Pending(); got != 2 {
@@ -41,7 +41,7 @@ func TestStalledWriterIsOverloadedAndAcceptedEventsAreProcessed(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range batches {
 		wg.Go(func() {
-			res, body := send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key}, Body: numberedBatch(i*10, 10)})
+			res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: numberedBatch(i*10, 10)})
 			results[i] = result{res, body}
 			answered <- struct{}{}
 		})
@@ -86,7 +86,7 @@ func TestFullDiskIsOverloaded(t *testing.T) {
 		t.Fatalf("limit ingest.db: %v", err)
 	}
 
-	res, body := send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key}, Body: numberedBatch(0, 100)})
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: numberedBatch(0, 100)})
 
 	assertOverloaded(t, res, body)
 }
@@ -98,7 +98,7 @@ func TestRejectionsAreLoggedByProjectAndCode(t *testing.T) {
 	post(t, e, key, 100, http.StatusAccepted)
 	post(t, e, key, 50, http.StatusTooManyRequests)
 	post(t, e, key, 50, http.StatusTooManyRequests)
-	send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key, "Content-Type": "application/xml"}, Body: batchOf(1)})
+	send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Type": "application/xml"}, Body: batchOf(1)})
 
 	// Close logs what is left, so both rejections land in one record
 	// whatever the timing.

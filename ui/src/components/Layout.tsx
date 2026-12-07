@@ -34,7 +34,7 @@ export function Layout(props: ParentProps) {
   return (
     <>
       <header class="header">
-        <strong>Trace</strong>
+        <strong>o11y</strong>
         <nav>
           <a href="/">{t('nav.home')}</a>
           <a href="/issues">{t('nav.issues')}</a>

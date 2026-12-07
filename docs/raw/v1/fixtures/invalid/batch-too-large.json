@@ -8,7 +8,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -23,7 +23,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -38,7 +38,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -53,7 +53,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -68,7 +68,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -83,7 +83,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -98,7 +98,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -113,7 +113,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -128,7 +128,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -143,7 +143,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -158,7 +158,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -173,7 +173,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -188,7 +188,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -203,7 +203,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -218,7 +218,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -233,7 +233,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -248,7 +248,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -263,7 +263,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -278,7 +278,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -293,7 +293,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -308,7 +308,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -323,7 +323,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -338,7 +338,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -353,7 +353,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -368,7 +368,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -383,7 +383,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -398,7 +398,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -413,7 +413,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -428,7 +428,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -443,7 +443,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -458,7 +458,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -473,7 +473,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -488,7 +488,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -503,7 +503,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -518,7 +518,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -533,7 +533,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -548,7 +548,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -563,7 +563,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -578,7 +578,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -593,7 +593,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -608,7 +608,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -623,7 +623,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -638,7 +638,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -653,7 +653,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -668,7 +668,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -683,7 +683,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -698,7 +698,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -713,7 +713,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -728,7 +728,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -743,7 +743,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -758,7 +758,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -773,7 +773,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -788,7 +788,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -803,7 +803,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -818,7 +818,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -833,7 +833,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -848,7 +848,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -863,7 +863,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -878,7 +878,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -893,7 +893,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -908,7 +908,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -923,7 +923,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -938,7 +938,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -953,7 +953,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -968,7 +968,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -983,7 +983,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -998,7 +998,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1013,7 +1013,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1028,7 +1028,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1043,7 +1043,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1058,7 +1058,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1073,7 +1073,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1088,7 +1088,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1103,7 +1103,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1118,7 +1118,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1133,7 +1133,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1148,7 +1148,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1163,7 +1163,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1178,7 +1178,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1193,7 +1193,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1208,7 +1208,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1223,7 +1223,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1238,7 +1238,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1253,7 +1253,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1268,7 +1268,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1283,7 +1283,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1298,7 +1298,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1313,7 +1313,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1328,7 +1328,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1343,7 +1343,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1358,7 +1358,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1373,7 +1373,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1388,7 +1388,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1403,7 +1403,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1418,7 +1418,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1433,7 +1433,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1448,7 +1448,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1463,7 +1463,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1478,7 +1478,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1493,7 +1493,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [
@@ -1508,7 +1508,7 @@
         "timestamp": "2026-11-27T10:00:00.000Z",
         "platform": "javascript",
         "sdk": {
-          "name": "trace-js",
+          "name": "o11y-js",
           "version": "0.1.0"
         },
         "exceptions": [

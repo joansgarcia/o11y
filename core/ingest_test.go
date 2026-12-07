@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
 const (
@@ -171,7 +171,7 @@ func TestRequestWithAnInvalidKeyIsRejectedWithoutReadingTheBody(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}
-	req.Header.Set("X-Trace-Ingest-Key", "not-a-key")
+	req.Header.Set("X-O11y-Ingest-Key", "not-a-key")
 
 	res, err := e.Client.Do(req)
 	if err != nil {
@@ -364,7 +364,7 @@ func postBody(t *testing.T, e *endpoint, key, body string) (int, string) {
 
 	headers := map[string]string{}
 	if key != "" {
-		headers["X-Trace-Ingest-Key"] = key
+		headers["X-O11y-Ingest-Key"] = key
 	}
 	res, got := send(t, e, request{Headers: headers, Body: strings.NewReader(body)})
 	return res.StatusCode, got
@@ -411,7 +411,7 @@ func minimalEvent(id string) string {
 		"event_id": %q,
 		"timestamp": "2026-11-27T10:00:00.000Z",
 		"platform": "javascript",
-		"sdk": {"name": "trace-js", "version": "0.1.0"},
+		"sdk": {"name": "o11y-js", "version": "0.1.0"},
 		"exceptions": [{"type": "TypeError", "message": "x is undefined"}]
 	}`, id)
 }

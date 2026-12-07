@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
 var nonSlugChars = regexp.MustCompile(`[^a-z0-9]+`)

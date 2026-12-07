@@ -25,14 +25,14 @@ type SchemaVersions struct {
 }
 
 // Backup writes a verified snapshot of data.db to out, which must not exist,
-// and returns its path. An empty out means backups/trace-<UTC>.db. It only
+// and returns its path. An empty out means backups/o11y-<UTC>.db. It only
 // reads s, so it works while a server holds the data directory.
 func Backup(ctx context.Context, s *Database, out string, now time.Time) (string, error) {
 	if out == "" {
 		if _, err := CreateBackupDir(s.dir); err != nil {
 			return "", err
 		}
-		out = formatBackupPath(s.dir, "trace", now)
+		out = formatBackupPath(s.dir, "o11y", now)
 	}
 	if err := requireAbsent(out); err != nil {
 		return "", err
@@ -128,7 +128,7 @@ func CreateBackupDir(dir string) (string, error) {
 
 func CheckVersion(name string, version, supported int) error {
 	if version > supported {
-		return fmt.Errorf("%s schema version %d is newer than this binary supports (%d): run a newer trace", name, version, supported)
+		return fmt.Errorf("%s schema version %d is newer than this binary supports (%d): run a newer o11y", name, version, supported)
 	}
 	return nil
 }
@@ -156,7 +156,7 @@ func refuseNewer(ctx context.Context, path, name string, supported int) (err err
 func copyBackup(source, dest string) (err error) {
 	// A copy of the file alone would silently drop what its WAL holds.
 	if hasWAL(source) {
-		return fmt.Errorf("%s has a WAL beside it, so it is not a backup: take one with 'trace backup'", source)
+		return fmt.Errorf("%s has a WAL beside it, so it is not a backup: take one with 'o11y backup'", source)
 	}
 
 	return copyFile(source, dest)

@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/migrations"
+	"github.com/joansgarcia/o11y/core"
+	"github.com/joansgarcia/o11y/migrations"
 )
 
 type backupOutput struct {
@@ -57,7 +57,7 @@ func newBackup() *cobra.Command {
 	}
 
 	addDirFlag(backup.Flags(), &dir)
-	backup.Flags().StringVar(&out, "out", "", "path of the copy (default backups/trace-<UTC>.db in the data directory)")
+	backup.Flags().StringVar(&out, "out", "", "path of the copy (default backups/o11y-<UTC>.db in the data directory)")
 	addJSONFlag(backup.Flags(), &asJSON)
 
 	return backup

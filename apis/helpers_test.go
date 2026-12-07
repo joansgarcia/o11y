@@ -50,11 +50,11 @@ func sessionCookie(t *testing.T, res *http.Response) *http.Cookie {
 	t.Helper()
 
 	for _, cookie := range res.Cookies() {
-		if cookie.Name == "trace_session" && cookie.Value != "" {
+		if cookie.Name == "o11y_session" && cookie.Value != "" {
 			return cookie
 		}
 	}
-	t.Fatalf("no trace_session cookie in %v", res.Header.Values("Set-Cookie"))
+	t.Fatalf("no o11y_session cookie in %v", res.Header.Values("Set-Cookie"))
 	return nil
 }
 

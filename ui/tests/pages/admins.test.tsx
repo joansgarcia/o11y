@@ -182,7 +182,7 @@ it('signs you out once you delete yourself', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Delete ana@example.com' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Yes, delete' }))
 
-  expect(await screen.findByRole('heading', { name: 'Sign in to Trace' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Sign in to o11y' })).toBeTruthy()
 })
 
 function asAna(routes: Routes): Routes {

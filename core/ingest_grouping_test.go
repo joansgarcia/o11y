@@ -201,7 +201,7 @@ func eventWith(n int, exceptions string, fields ...string) string {
 		fmt.Sprintf(`"event_id": %q`, eventID(n)),
 		`"timestamp": "2026-11-27T10:00:00.000Z"`,
 		`"platform": "javascript"`,
-		`"sdk": {"name": "trace-js", "version": "0.1.0"}`,
+		`"sdk": {"name": "o11y-js", "version": "0.1.0"}`,
 		`"exceptions": [` + exceptions + `]`,
 	}, fields...)
 	return "{" + strings.Join(members, ",") + "}"

@@ -27,8 +27,8 @@ func TestProjectCreatePrintsDefaultKey(t *testing.T) {
 	if got.Project.Slug != "shop" {
 		t.Errorf("slug = %q, want shop", got.Project.Slug)
 	}
-	if !strings.HasPrefix(got.Key.Key, "trace_") {
-		t.Errorf("key = %q, want a trace_ key", got.Key.Key)
+	if !strings.HasPrefix(got.Key.Key, "o11y_") {
+		t.Errorf("key = %q, want a o11y_ key", got.Key.Key)
 	}
 	if !strings.HasSuffix(got.Key.Key, got.Key.LastDigits) {
 		t.Errorf("last_digits = %q, not the end of the key", got.Key.LastDigits)

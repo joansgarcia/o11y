@@ -11,7 +11,7 @@ func TestProjectOverItsRateLimitIsRateLimited(t *testing.T) {
 	_, key := createProject(t, e)
 	post(t, e, key, 100, http.StatusAccepted)
 
-	res, body := send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key}, Body: batchOf(1)})
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(1)})
 
 	assertError(t, res, body, http.StatusTooManyRequests, "rate_limited")
 	if got := res.Header.Get("Retry-After"); got != "1" {
@@ -24,7 +24,7 @@ func TestRateLimitedBatchConsumesNoTokens(t *testing.T) {
 	_, key := createProject(t, e)
 	post(t, e, key, 60, http.StatusAccepted)
 
-	res, body := send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key}, Body: batchOf(50)})
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(50)})
 
 	assertError(t, res, body, http.StatusTooManyRequests, "rate_limited")
 	// 40 tokens are left, and 1 Event/s adds the 10 missing in 10 s.
@@ -66,7 +66,7 @@ func TestProjectRateLimitOverridesTheDefault(t *testing.T) {
 func post(t *testing.T, e *endpoint, key string, n, status int) {
 	t.Helper()
 
-	res, body := send(t, e, request{Headers: map[string]string{"X-Trace-Ingest-Key": key}, Body: batchOf(n)})
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(n)})
 	if res.StatusCode != status {
 		t.Fatalf("batch of %d: response = %d %s, want %d", n, res.StatusCode, body, status)
 	}

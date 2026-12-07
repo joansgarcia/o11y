@@ -36,8 +36,8 @@ go.work.sum
 # Build output
 /bin/
 
-# Default data directory of trace serve
-/trace_data/
+# Default data directory of o11y serve
+/o11y_data/
 
 # JS dependencies
 node_modules/

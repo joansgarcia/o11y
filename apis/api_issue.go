@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
 const latestEvent = "latest"

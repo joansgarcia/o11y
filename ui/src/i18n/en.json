@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Trace · Error tracking",
+    "title": "o11y · Error tracking",
     "loading": "Loading…"
   },
   "locale": {
@@ -91,7 +91,7 @@
     "email": "Email",
     "password": "Password",
     "sign_in": "Sign in",
-    "sign_in_title": "Sign in to Trace",
+    "sign_in_title": "Sign in to o11y",
     "sign_out": "Sign out"
   },
   "bootstrap": {
@@ -195,7 +195,7 @@
     "invalid_credentials": "The email or the password is wrong.",
     "invalid_bootstrap_token": "This installation URL is no longer valid.",
     "unauthenticated": "Sign in to continue.",
-    "csrf_rejected": "The request was blocked because it did not come from Trace.",
+    "csrf_rejected": "The request was blocked because it did not come from o11y.",
     "internal_error": "The server failed. Try again.",
     "too_many_attempts": "Too many attempts. Wait a few minutes and try again.",
     "not_found": "It does not exist, or no longer exists.",

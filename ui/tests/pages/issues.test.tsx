@@ -21,7 +21,7 @@ it('sends a visitor without a session to the login', async () => {
   })
   mount('/issues')
 
-  expect(await screen.findByRole('heading', { name: 'Sign in to Trace' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Sign in to o11y' })).toBeTruthy()
 })
 
 it('signs out and returns to the login', async () => {
@@ -37,7 +37,7 @@ it('signs out and returns to the login', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
-  expect(await screen.findByRole('heading', { name: 'Sign in to Trace' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Sign in to o11y' })).toBeTruthy()
   expect(signedOut).toBe(true)
 })
 
@@ -171,7 +171,7 @@ it('marks a regressed Issue while it is open, and a new one for its first hour',
 })
 
 it('formats numbers and dates in the locale, with ISO 8601 in UTC in the tooltip', async () => {
-  localStorage.setItem('trace.locale', 'es')
+  localStorage.setItem('o11y.locale', 'es')
   fakeAPI(issueRoutes({
     'GET /api/issues?status=open&sort=last_seen': [
       issue(),
@@ -355,7 +355,7 @@ it('sends the Admin to the login when the stream is refused for lack of a sessio
   stream().drop()
   stream().refuse()
 
-  expect(await screen.findByRole('heading', { name: 'Sign in to Trace' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Sign in to o11y' })).toBeTruthy()
 })
 
 it('opens the stream again after a refusal that keeps the session', async () => {

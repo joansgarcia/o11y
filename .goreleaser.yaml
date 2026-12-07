@@ -4,7 +4,7 @@
 # Check it locally with: goreleaser release --snapshot --clean
 version: 2
 
-project_name: trace
+project_name: o11y
 
 before:
   hooks:
@@ -12,9 +12,9 @@ before:
     - pnpm build
 
 builds:
-  - id: trace
+  - id: o11y
     main: .
-    binary: trace
+    binary: o11y
     env:
       - CGO_ENABLED=0
     goos: [linux, darwin, windows]
@@ -25,8 +25,8 @@ builds:
       - -s -w -X main.version={{ .Version }}
 
 archives:
-  - id: trace
-    ids: [trace]
+  - id: o11y
+    ids: [o11y]
     formats: [tar.gz]
     format_overrides:
       - goos: windows
@@ -38,10 +38,10 @@ checksum:
 # X.Y and latest point at the newest stable release, so a pre-release such as
 # v1.3.0-rc.1 only publishes its own tag.
 dockers_v2:
-  - id: trace
-    ids: [trace]
+  - id: o11y
+    ids: [o11y]
     images:
-      - ghcr.io/joansgarcia/trace
+      - ghcr.io/joansgarcia/o11y
     tags:
       - "{{ .Version }}"
       - "{{ if not .Prerelease }}{{ .Major }}.{{ .Minor }}{{ end }}"

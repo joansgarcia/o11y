@@ -10,7 +10,7 @@ export interface KeyRowProps {
   onRevoke: () => Promise<void>
 }
 
-const prefix = 'trace_'
+const prefix = 'o11y_'
 export function KeyRow(props: KeyRowProps) {
   const [confirming, setConfirming] = createSignal(false)
 

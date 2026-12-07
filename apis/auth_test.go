@@ -128,7 +128,7 @@ func TestAPIRequiresASession(t *testing.T) {
 
 	for name, headers := range map[string]map[string]string{
 		"without a cookie":      nil,
-		"with an unknown token": {"Cookie": "trace_session=0123456789abcdef"},
+		"with an unknown token": {"Cookie": "o11y_session=0123456789abcdef"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			res, body := a.send(t, http.MethodGet, "/api/session", nil, headers)
@@ -302,8 +302,8 @@ func TestLogoutWithAnEndedSessionClearsTheCookie(t *testing.T) {
 	if res.StatusCode != http.StatusNoContent {
 		t.Fatalf("logout = %d %s, want 204", res.StatusCode, body)
 	}
-	if cleared := res.Cookies(); len(cleared) != 1 || cleared[0].Name != "trace_session" || cleared[0].MaxAge >= 0 {
-		t.Errorf("Set-Cookie = %v, want trace_session deleted", res.Header.Values("Set-Cookie"))
+	if cleared := res.Cookies(); len(cleared) != 1 || cleared[0].Name != "o11y_session" || cleared[0].MaxAge >= 0 {
+		t.Errorf("Set-Cookie = %v, want o11y_session deleted", res.Header.Values("Set-Cookie"))
 	}
 }
 

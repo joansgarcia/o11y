@@ -20,13 +20,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/migrations"
+	"github.com/joansgarcia/o11y/core"
+	"github.com/joansgarcia/o11y/migrations"
 )
 
 const (
 	ingestPath = "/api/ingest/v1/events"
-	keyHeader  = "X-Trace-Ingest-Key"
+	keyHeader  = "X-O11y-Ingest-Key"
 	// idPlaceholder stands for the event_id in the body template.
 	idPlaceholder = "00000000-0000-0000-0000-000000000000"
 	// rateHeadroom sets the rate limit of the server above the load, so the
@@ -108,7 +108,7 @@ func (l *logWatch) Write(p []byte) (int, error) {
 
 func main() {
 	var o options
-	flag.StringVar(&o.server, "server", "bin/trace", "command that runs the server binary; serve and its flags are appended")
+	flag.StringVar(&o.server, "server", "bin/o11y", "command that runs the server binary; serve and its flags are appended")
 	flag.Float64Var(&o.rate, "rate", 500, "Events/s to send, and the target to accept")
 	flag.DurationVar(&o.duration, "duration", 30*time.Second, "length of the measured run")
 	flag.DurationVar(&o.warmup, "warmup", 5*time.Second, "length of the unmeasured run before it")
@@ -129,7 +129,7 @@ func main() {
 // benchmark runs the server, loads it, and prints the report. It reports
 // whether the run met the target.
 func benchmark(o options) (bool, error) {
-	dir, err := os.MkdirTemp("", "trace-bench-")
+	dir, err := os.MkdirTemp("", "o11y-bench-")
 	if err != nil {
 		return false, err
 	}
@@ -296,7 +296,7 @@ func buildBodies(size int) func() []byte {
 		"event_id":    idPlaceholder,
 		"timestamp":   "2026-01-01T00:00:00.000Z",
 		"platform":    "javascript",
-		"sdk":         map[string]any{"name": "trace-js", "version": "0.1.0"},
+		"sdk":         map[string]any{"name": "o11y-js", "version": "0.1.0"},
 		"level":       "error",
 		"mechanism":   "onerror",
 		"release":     "checkout@1.0.0",

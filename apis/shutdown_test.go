@@ -15,9 +15,9 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/joansgarcia/trace/apis"
-	"github.com/joansgarcia/trace/core"
-	"github.com/joansgarcia/trace/migrations"
+	"github.com/joansgarcia/o11y/apis"
+	"github.com/joansgarcia/o11y/core"
+	"github.com/joansgarcia/o11y/migrations"
 )
 
 func TestRequestsDuringShutdownReturnShuttingDown(t *testing.T) {

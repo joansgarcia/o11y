@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
 // assetsPrefix starts the path of every asset of the UI build, the
@@ -140,7 +140,7 @@ func logRequests(logger *slog.Logger, proxies []netip.Prefix, next http.Handler)
 		recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(recorder, r)
 		attrs := []any{"method", r.Method, "path", r.URL.Path, "status", recorder.status, "scheme", scheme}
-		// Trace keeps nothing of the clients that send Events, not even in
+		// o11y keeps nothing of the clients that send Events, not even in
 		// its logs: no IP and, as for every request, no query.
 		if r.URL.Path != core.Path {
 			attrs = append(attrs, "client_ip", ip)

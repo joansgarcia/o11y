@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/joansgarcia/trace/tools/subscriptions"
+	"github.com/joansgarcia/o11y/tools/subscriptions"
 )
 
 const (

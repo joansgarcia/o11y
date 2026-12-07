@@ -16,7 +16,7 @@ type PluralKey<K = Key> = K extends `${infer Base}_other` ? Base : never
 
 export const locales: Record<Locale, string> = { en: 'English', es: 'Español' }
 
-const storageKey = 'trace.locale'
+const storageKey = 'o11y.locale'
 
 // Assigning es to Catalog makes tsc fail on a key en.json has and es.json
 // lacks; the parity test catches the rest.
@@ -40,7 +40,7 @@ const translate = i18n.translator(() => dictionaries[locale()], i18n.resolveTemp
 export { locale }
 
 // detectLocale picks the saved choice, else the first browser language
-// Trace has (es-MX → es), else en.
+// o11y has (es-MX → es), else en.
 export function detectLocale(): void {
   applyLocale(readSaved() ?? readBrowser() ?? 'en')
 }

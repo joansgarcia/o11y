@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/joansgarcia/trace/core"
+	"github.com/joansgarcia/o11y/core"
 )
 
 type projectItem struct {
@@ -38,8 +38,8 @@ func TestCreatedProjectAcceptsEventsWithItsDefaultKey(t *testing.T) {
 	if status != http.StatusAccepted {
 		t.Errorf("ingest = %d %s, want 202", status, body)
 	}
-	if key.Label != "default" || !strings.HasPrefix(key.Key, "trace_") {
-		t.Errorf("key = %+v, want label default and a trace_ prefix", key)
+	if key.Label != "default" || !strings.HasPrefix(key.Key, "o11y_") {
+		t.Errorf("key = %+v, want label default and a o11y_ prefix", key)
 	}
 }
 
@@ -138,7 +138,7 @@ func ingestBody(t *testing.T, a *App, key, batch string) (int, string) {
 		t.Fatalf("build request: %v", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Trace-Ingest-Key", key)
+	req.Header.Set("X-O11y-Ingest-Key", key)
 	res, err := a.Client.Do(req)
 	if err != nil {
 		t.Fatalf("send events: %v", err)
@@ -241,7 +241,7 @@ func listKeys(t *testing.T, a *App, cookie map[string]string, projectID string) 
 // that each end in a comma.
 func eventWith(n int, fields string) string {
 	return fmt.Sprintf(`{"event_id":"0190b7a4-7c1e-7000-8000-%012d","timestamp":"2026-11-27T10:00:00.000Z","platform":"javascript",%s`+
-		`"sdk":{"name":"trace-js","version":"0.1.0"},"exceptions":[{"type":"TypeError","message":"x is undefined"}]}`, n, fields)
+		`"sdk":{"name":"o11y-js","version":"0.1.0"},"exceptions":[{"type":"TypeError","message":"x is undefined"}]}`, n, fields)
 }
 
 func storedExtra(t *testing.T, a *App, projectID string) string {

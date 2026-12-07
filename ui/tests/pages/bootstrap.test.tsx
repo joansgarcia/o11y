@@ -43,7 +43,7 @@ it('creates the first Admin with the token of the installation URL, then signs i
   fill('Email', 'ana@example.com')
   fill('Password', 'correct horse battery')
   fireEvent.click(screen.getByRole('button', { name: 'Create Admin' }))
-  await screen.findByRole('heading', { name: 'Sign in to Trace' })
+  await screen.findByRole('heading', { name: 'Sign in to o11y' })
   fill('Email', 'ana@example.com')
   fill('Password', 'correct horse battery')
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))

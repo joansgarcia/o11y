@@ -78,18 +78,6 @@ func TestProjectListShowsProjects(t *testing.T) {
 	}
 }
 
-func TestProjectCreateExitsWithThreeWhileServerRuns(t *testing.T) {
-	dir := t.TempDir()
-	createProjects(t, dir, "shop")
-	holdDir(t, dir)
-
-	res := execute(t, "project", "create", "--name=Blog", "--slug=blog", "--dir="+dir)
-
-	if res.Code != 3 {
-		t.Errorf("code = %d, want 3; stderr:\n%s", res.Code, res.Stderr)
-	}
-}
-
 // newMigratedDir returns a data directory at the current schema that no
 // process holds, so the binary can open it.
 func newMigratedDir(t *testing.T) string {

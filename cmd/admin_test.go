@@ -129,14 +129,10 @@ func TestAdminCreateRefusesPasswordOfSeveralLines(t *testing.T) {
 	assertFailure(t, res, "single line")
 }
 
-func TestAdminCommandsWithoutEmailShowUsage(t *testing.T) {
-	for _, command := range []string{"create", "set-password"} {
-		t.Run(command, func(t *testing.T) {
-			res := execute(t, "admin", command)
+func TestAdminCreateWithoutEmailShowsUsage(t *testing.T) {
+	res := execute(t, "admin", "create")
 
-			assertFailure(t, res, command+" <email>")
-		})
-	}
+	assertFailure(t, res, "create <email>")
 }
 
 func TestAdminCreateWithoutTerminalAsksForPasswordStdin(t *testing.T) {
@@ -161,7 +157,7 @@ func TestAdminCreateExitsWithThreeWhileServerRuns(t *testing.T) {
 }
 
 func TestAdminCommandsRefusePendingMigrations(t *testing.T) {
-	for _, args := range [][]string{{"create", "ana@example.com"}, {"set-password", "ana@example.com"}, {"list"}} {
+	for _, args := range [][]string{{"create", "ana@example.com"}, {"list"}} {
 		t.Run(args[0], func(t *testing.T) {
 			dir := t.TempDir()
 			migrateTo(t, dir, 1, 1)

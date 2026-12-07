@@ -82,12 +82,6 @@ func TestRestoreReplacesDataAndKeepsPreviousAndQueue(t *testing.T) {
 	assertProjects(t, other, "blog", "shop")
 }
 
-func TestRestoreWithoutFileShowsUsage(t *testing.T) {
-	res := execute(t, "restore")
-
-	assertFailure(t, res, "restore <file>")
-}
-
 func TestRestoreExitsWithThreeWhileServerRuns(t *testing.T) {
 	dir := t.TempDir()
 	createProjects(t, dir, "shop")

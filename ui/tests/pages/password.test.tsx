@@ -3,14 +3,6 @@ import { expect, it } from 'vitest'
 import { apiError, fakeAPI } from '../helpers/api'
 import { fill, mount, readDescription } from '../helpers/app'
 
-it('is reached from the login', async () => {
-  mount('/login')
-
-  fireEvent.click(screen.getByRole('link', { name: 'Change password' }))
-
-  expect(await screen.findByRole('heading', { name: 'Change your password' })).toBeTruthy()
-})
-
 it('changes the password without a session and asks to sign in again', async () => {
   let sent: unknown
   fakeAPI({

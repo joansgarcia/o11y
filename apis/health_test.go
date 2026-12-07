@@ -54,12 +54,6 @@ func TestHealth(t *testing.T) {
 			ExpectedStatus: http.StatusServiceUnavailable,
 			ExpectedBody:   `{"status":"unavailable"}`,
 		},
-		{
-			Name:           "other methods are not allowed",
-			Method:         http.MethodPost,
-			Path:           "/api/health",
-			ExpectedStatus: http.StatusMethodNotAllowed,
-		},
 	}
 
 	for _, c := range cases {

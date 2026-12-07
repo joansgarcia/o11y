@@ -24,6 +24,8 @@ catalogs:
     tsdown: ^0.23.8
     typescript: ~6.0.3
     vite: ^8.3.8
+  runtime:
+    uuid: ^14.0.0
   solid:
     '@solid-primitives/i18n': ^3.0.1
     '@solidjs/router': ^2.0.1

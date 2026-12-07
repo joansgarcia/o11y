@@ -1,6 +1,6 @@
 import type { O11YEvent } from './event.generated.ts'
+import { v7 as uuidV7 } from 'uuid'
 import { toExceptions, truncateCodePoints } from './exceptions.ts'
-import { uuidV7 } from './uuid.ts'
 
 const MAX_TAGS = 50
 const MAX_TAG_VALUE = 200

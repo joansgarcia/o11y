@@ -5,6 +5,8 @@ The worked examples behind the testing rule in
 first: behavior through public interfaces, real dependencies, fakes only at
 a boundary. Everything here is how it looks in practice.
 
+Do not write tautological tests, and avoid testing internal implementation details or trivial mocks. Each test should validate actual business behavior or an edge case where the code might fail if someone were to change the logic tomorrow. If a test cannot fail in the event of a real bug, do not include it.
+
 ## Commands
 
 | Command | What it runs |

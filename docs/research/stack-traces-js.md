@@ -4,7 +4,7 @@ Ticket: joansgarcia/trace#5 (mapa #1). Fecha: 2026-11-24.
 
 **Pregunta.** ¿Cómo se ven los stack traces de V8 (Node, Chrome), SpiderMonkey (Firefox) y JavaScriptCore (Safari), incluyendo async frames, `eval` y código minificado? ¿Qué librerías o técnicas existen para parsearlos a frames estructurados (`file`, `function`, `line`, `column`) y cómo distinguir frames in-app de `node_modules`/vendors?
 
-Este documento recoge hechos, no la decisión. Cada afirmación cita su fuente. Las marcadas **[empírico]** se capturaron localmente con Node v24.14.1 (V8) y el binario `jsc` de JavaScriptCore incluido en macOS (Darwin 25.6); el script usado se reproduce en el Apéndice A.
+Este documento recoge hechos, no la decisión; la §8 reúne recomendaciones, marcadas como tales y no vinculantes. Cada afirmación cita su fuente. Las marcadas **[empírico]** se capturaron localmente con Node v24.14.1 (V8) y el binario `jsc` de JavaScriptCore incluido en macOS (Darwin 25.6); el script usado se reproduce en el Apéndice A.
 
 ---
 
@@ -323,6 +323,20 @@ No existe un mecanismo estándar en el engine. Señales disponibles en las fuent
 - Frames sin file/line (`Promise.all (index N)`, nativos, `eval code@`) existen en los tres y las librerías los tratan de forma inconsistente (descartar vs conservar).
 - Las dos librerías JS más usadas son pequeñas, regex, MIT, de mantenimiento bajo (última release 2022 y 2025), y no normalizan async ni eval de forma completa.
 - Profundidad por defecto muy distinta (10 / 128 / 100).
+
+---
+
+## 8. Recomendado para el SDK (inferencias, no hechos)
+
+Derivado de §3 a §7. No es una decisión: es el punto de partida sugerido.
+
+- **Normalizar en un solo lugar**, con un tipo de frame propio donde `file`, `line` y `column` son opcionales. Añadir un flag `async` y dejar `function` limpio (sin `async `, `async*` ni `new `).
+- **Política explícita para frames sin ubicación** (`Promise.all (index N)`, `[native code]`, `<anonymous>`, `eval code@`). Las dos librerías existentes son inconsistentes (§5.1).
+- **Conservar el frame crudo y la familia de motor** (V8, SpiderMonkey, JSC) para poder reprocesar si el parser cambia.
+- **`in_app` como campo calculado**, no como dato del frame, para recalcularlo tras simbolizar con source maps (§6).
+- **Simbolizar en el servidor** con source maps usando `(line, column)` del mismo motor; sin `column` no se puede (§4).
+- **Probar con muestras reales de los tres motores.** Las muestras `gecko` y `jsc` del Apéndice B se escribieron a mano.
+- **Antes de escribir un parser propio**, revisar el Apéndice B: muestra qué hacen `error-stack-parser` y `stacktrace-parser` con cada caso.
 
 ---
 

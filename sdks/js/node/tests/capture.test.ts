@@ -1,5 +1,6 @@
 import type { IngestServer } from './support/ingest-server.ts'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import pkg from '../package.json' with { type: 'json' }
 import { captureException, init, O11yClient } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
@@ -42,6 +43,7 @@ describe('captureException', () => {
     expect(request.events[0]).toMatchObject({
       event_id: id,
       platform: 'node',
+      sdk: { name: 'o11y.javascript.node', version: pkg.version },
       level: 'warning',
       environment: 'staging',
       release: 'shop@1.2.3',
@@ -64,15 +66,6 @@ describe('captureException', () => {
     expect(request.events[0]!.exceptions).toEqual([
       { type: 'Error', message: 'x' },
     ])
-  })
-
-  it('identifies the SDK by name and package version', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-
-    captureException(new Error('boom'))
-    const { events } = await server.next()
-
-    expect(events[0]!.sdk).toEqual({ name: 'o11y.javascript.node', version: '0.1.0' })
   })
 
   it('sends each cause of the error, outermost first', async () => {
@@ -116,12 +109,16 @@ describe('captureException', () => {
 
     expect(id).toMatch(UUID_V7)
     expect(request.schemaErrors).toEqual([])
+    expect(request.events[0]!.extra).toBeUndefined()
   })
 })
 
 describe('without a client', () => {
-  it('does nothing and returns undefined before init', () => {
-    expect(captureException(new Error('x'))).toBeUndefined()
+  it('does nothing and returns undefined before init', async () => {
+    vi.resetModules()
+    const fresh = await import('../src/index.ts')
+
+    expect(fresh.captureException(new Error('x'))).toBeUndefined()
   })
 
   it('does nothing when enabled is false', async () => {
@@ -134,21 +131,9 @@ describe('without a client', () => {
     expect(server.received).toHaveLength(0)
   })
 
-  it('does not throw with unusable options', () => {
+  it('stays a no-op when init gets an endpoint that is not a URL', () => {
     expect(() => init({ endpoint: 'not a url', ingestKey: 'k' })).not.toThrow()
-    expect(() => captureException(new Error('x'))).not.toThrow()
-  })
-})
-
-describe('o11yClient', () => {
-  it('can be instantiated directly, apart from the module functions', async () => {
-    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'direct' })
-
-    const id = client.captureException(new Error('x'))
-    const request = await server.next()
-
-    expect(request.headers['x-o11y-ingest-key']).toBe('direct')
-    expect(request.events[0]!.event_id).toBe(id)
+    expect(captureException(new Error('x'))).toBeUndefined()
   })
 })
 
@@ -164,28 +149,33 @@ describe('endpoint with a path prefix', () => {
 })
 
 describe('transport failures', () => {
-  it('survives a 400 reply', async () => {
+  it('drops the Event after a 400 instead of sending it again', async () => {
     server.reply(400)
     const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    expect(() => client.captureException(new Error('x'))).not.toThrow()
-    await server.next()
+    client.captureException(new Error('x'))
+    await client.flush()
+
+    expect(server.received).toHaveLength(1)
   })
 
-  it('gives up on a server that never answers, within the total timeout', async () => {
+  it('gives up on a server that never answers once timeoutMs has passed', async () => {
     server.reply('hang')
     const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', timeoutMs: 100 })
+    const started = Date.now()
 
     client.captureException(new Error('x'))
-    await server.next()
+    await client.flush()
 
-    await expect(client.flush()).resolves.toBeUndefined()
+    expect(Date.now() - started).toBeLessThan(1000)
   })
 
-  it('survives an unreachable server', async () => {
+  it('does not crash when the server is unreachable', async () => {
     const client = new O11yClient({ endpoint: 'http://127.0.0.1:1', ingestKey: 'k' })
 
-    expect(() => client.captureException(new Error('x'))).not.toThrow()
+    const id = client.captureException(new Error('x'))
+
+    expect(id).toMatch(UUID_V7)
     await expect(client.flush()).resolves.toBeUndefined()
   })
 })

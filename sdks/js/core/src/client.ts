@@ -1,4 +1,5 @@
 import type { O11YEvent } from './event.generated.ts'
+import type { InAppPattern, InAppRules } from './stack.ts'
 import { v7 as uuidV7 } from 'uuid'
 import { toExceptions, truncateCodePoints } from './exceptions.ts'
 
@@ -24,6 +25,7 @@ export interface ClientOptions {
   environment?: string
   release?: string
   debug?: boolean
+  inAppExclude?: InAppPattern[]
 }
 
 export interface Runtime {
@@ -35,11 +37,17 @@ export interface Runtime {
 export abstract class BaseClient {
   protected readonly options: ClientOptions
   private readonly runtime: Runtime
+  private readonly inApp: InAppRules
   private readonly inflight = new Set<Promise<void>>()
 
   protected constructor(options: ClientOptions, runtime: Runtime) {
     this.options = options
     this.runtime = runtime
+    this.inApp = {
+      exclude: Array.isArray(options.inAppExclude)
+        ? options.inAppExclude
+        : [],
+    }
   }
 
   captureException(error: unknown, context: CaptureContext = {}): string | undefined {
@@ -89,7 +97,7 @@ export abstract class BaseClient {
         : 'error',
       handled: true,
       mechanism: 'manual',
-      exceptions: toExceptions(error),
+      exceptions: toExceptions(error, this.inApp),
     }
 
     if (this.runtime.contexts)

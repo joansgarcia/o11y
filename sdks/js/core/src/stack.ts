@@ -1,0 +1,113 @@
+import type { Frame } from './event.generated.ts'
+
+const MAX_FRAMES = 100
+const V8_FRAME = /^\s*at (.*)$/
+const V8_NAMED = /^(.*?) \((.*)\)$/
+const V8_ASYNC = /^async /
+const V8_NEW = /^new /
+const V8_METHOD_ALIAS = / \[as [^\]]*\]$/
+const V8_EVAL_CALL_SITE = /.*eval at .*? \((.+?:\d+:\d+)\)/
+const AT_SIGN_FRAME = /^([^@]*)@(.*)$/
+const AT_SIGN_ASYNC = /^(?:.*\*|async )/
+const GECKO_EVAL = /^(.*?) line (\d+) > (?:eval|Function)/
+const JSC_CODE_MARKER = /^(?:global|eval|module) code$/
+const NO_FILE = /^(?:<anonymous>|native|unknown location|index \d+|\[native code\])$/
+const LOCATION = /^(.+?)(?::(\d+))?(?::(\d+))?$/
+const DEPENDENCY = /(?:^|[\\/])node_modules[\\/]/
+
+export type InAppPattern = string | RegExp
+
+export interface InAppRules {
+  exclude: readonly InAppPattern[]
+}
+
+export function parseStack(stack: string, message: string, rules: InAppRules): Frame[] {
+  const lines = withoutHeader(stack, message).split('\n')
+  const v8 = lines.flatMap(line => V8_FRAME.exec(line)?.[1] ?? [])
+  if (v8.length > 0)
+    return dropMiddle(v8).map(call => parseV8(call.trim(), rules))
+  const atSign = lines.flatMap((line) => {
+    const frame = AT_SIGN_FRAME.exec(line.trim())
+    return frame
+      ? [frame]
+      : []
+  })
+  return dropMiddle(atSign).map(frame => parseAtSign(frame[1]!, frame[2]!, rules))
+}
+
+// V8 prints "Name: message" before the frames, and a line of the message can look like one.
+function withoutHeader(stack: string, message: string): string {
+  const start = message === ''
+    ? -1
+    : stack.indexOf(message)
+  if (start < 0)
+    return stack
+  const name = stack.slice(0, start)
+  return name === '' || (!name.includes('\n') && name.endsWith(': '))
+    ? stack.slice(start + message.length)
+    : stack
+}
+
+function dropMiddle<T>(frames: T[]): T[] {
+  if (frames.length <= MAX_FRAMES)
+    return frames
+  const half = MAX_FRAMES / 2
+  return [
+    ...frames.slice(0, half),
+    ...frames.slice(-half),
+  ]
+}
+
+function parseV8(line: string, rules: InAppRules): Frame {
+  const call = line.replace(V8_ASYNC, '')
+  const named = V8_NAMED.exec(call)
+  if (!named)
+    return toFrame('', call, rules)
+
+  const name = named[1]!.replace(V8_NEW, '').replace(V8_METHOD_ALIAS, '')
+  const location = named[2]!
+  return toFrame(name, location.startsWith('eval at ')
+    ? V8_EVAL_CALL_SITE.exec(location)?.[1] ?? ''
+    : location, rules)
+}
+
+function parseAtSign(name: string, location: string, rules: InAppRules): Frame {
+  const evaluated = GECKO_EVAL.exec(location)
+  return toFrame(name.replace(AT_SIGN_ASYNC, ''), evaluated
+    ? `${evaluated[1]}:${evaluated[2]}`
+    : location, rules)
+}
+
+function toFrame(name: string, location: string, rules: InAppRules): Frame {
+  const frame: Frame = {}
+  if (name !== '' && name !== '<anonymous>' && !JSC_CODE_MARKER.test(name))
+    frame.function = name
+
+  const [, filename, lineno, colno] = LOCATION.exec(location) ?? []
+  if (filename !== undefined && !NO_FILE.test(filename)) {
+    frame.filename = filename
+    if (lineno !== undefined)
+      frame.lineno = Number(lineno)
+    if (colno !== undefined)
+      frame.colno = Number(colno)
+  }
+
+  frame.in_app = isInApp(frame.filename, rules)
+  return frame
+}
+
+function isInApp(filename: string | undefined, rules: InAppRules): boolean {
+  if (filename === undefined || filename.startsWith('node:') || DEPENDENCY.test(filename))
+    return false
+  return !rules.exclude.some(pattern => matches(pattern, filename))
+}
+
+function matches(pattern: InAppPattern, filename: string): boolean {
+  if (typeof pattern === 'string')
+    return pattern !== '' && filename.includes(pattern)
+  if (!(pattern instanceof RegExp))
+    return false
+  // A global or sticky RegExp resumes from where its last match ended.
+  pattern.lastIndex = 0
+  return pattern.test(filename)
+}

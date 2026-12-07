@@ -1,4 +1,6 @@
 import type { O11YEvent } from './event.generated.ts'
+import type { InAppRules } from './stack.ts'
+import { parseStack } from './stack.ts'
 
 type Exception = O11YEvent['exceptions'][number]
 
@@ -11,14 +13,14 @@ export function truncateCodePoints(text: string, max: number): string {
   return Array.from(text).slice(0, max).join('')
 }
 
-export function toExceptions(value: unknown): O11YEvent['exceptions'] {
+export function toExceptions(value: unknown, inApp: InAppRules): O11YEvent['exceptions'] {
   const exceptions: Exception[] = []
   const seen = new Set<unknown>()
   let current = value
 
   while (exceptions.length < MAX_EXCEPTIONS && !seen.has(current)) {
     seen.add(current)
-    exceptions.push(toException(current))
+    exceptions.push(toException(current, inApp))
     if (!(current instanceof Error) || current.cause === undefined)
       break
     current = current.cause
@@ -27,7 +29,7 @@ export function toExceptions(value: unknown): O11YEvent['exceptions'] {
   return exceptions as O11YEvent['exceptions']
 }
 
-function toException(value: unknown): Exception {
+function toException(value: unknown, inApp: InAppRules): Exception {
   if (!(value instanceof Error)) {
     return {
       type: 'Error',
@@ -43,6 +45,11 @@ function toException(value: unknown): Exception {
   }
   if (typeof value.stack === 'string' && value.stack !== '') {
     exception.raw_stack = value.stack
+    const frames = parseStack(value.stack, typeof value.message === 'string'
+      ? value.message
+      : '', inApp)
+    if (frames.length > 0)
+      exception.frames = frames
   }
   return exception
 }

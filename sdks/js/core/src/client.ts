@@ -32,8 +32,6 @@ export interface Runtime {
   contexts?: O11YEvent['contexts']
 }
 
-export type Send = (event: O11YEvent) => Promise<void>
-
 export abstract class BaseClient {
   protected readonly options: ClientOptions
   private readonly runtime: Runtime

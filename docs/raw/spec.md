@@ -198,4 +198,4 @@ An SDK MUST follow these rules:
 
 [`generate.py`](./generate.py) writes the fixtures. The JSON files are the contract; edit the script and run it to change them.
 
-A valid fixture is frozen once it is merged: a server MUST keep accepting it, so that an SDK that is already installed keeps working. The protocol grows by adding fixtures. Changing or removing a valid fixture is a breaking change: CI rejects it unless the pull request is marked as breaking, and [`CHANGELOG.md`](../../CHANGELOG.md) describes it.
+A valid fixture is frozen once it is merged: a server MUST keep accepting it, so that an SDK that is already installed keeps working. The protocol grows by adding fixtures. Changing or removing a valid fixture is a breaking change, and [`CHANGELOG.md`](../../CHANGELOG.md) describes it.

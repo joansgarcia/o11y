@@ -55,6 +55,18 @@ export function withScope<T>(fn: () => T): T {
     : fn()
 }
 
+export function flush(timeoutMs?: number): Promise<boolean> {
+  return client
+    ? client.flush(timeoutMs)
+    : Promise.resolve(true)
+}
+
+export function close(timeoutMs?: number): Promise<boolean> {
+  return client
+    ? client.close(timeoutMs)
+    : Promise.resolve(true)
+}
+
 export { O11yClient } from './client.ts'
 export type { NodeClientOptions } from './client.ts'
 export type { BreadcrumbInput, CaptureContext, Context, ContextName, Level, O11yEvent, User } from '@geto11y/core'

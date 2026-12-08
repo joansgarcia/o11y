@@ -1,6 +1,6 @@
 import type { IngestServer } from './support/ingest-server.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { addBreadcrumb, captureException, init, setTag, setUser, withScope } from '../src/index.ts'
+import { addBreadcrumb, captureException, flush, init, setTag, setUser, withScope } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
 type SentEvent = Record<string, any>
@@ -21,14 +21,11 @@ afterEach(async () => {
   await server.close()
 })
 
-async function eventsByMessage(count: number): Promise<Record<string, SentEvent>> {
-  const events: Record<string, SentEvent> = {}
-  for (let i = 0; i < count; i++) {
-    const request = await server.next()
-    expect(request.schemaErrors).toEqual([])
-    events[request.events[0]!.exceptions[0].message] = request.events[0]!
-  }
-  return events
+async function eventsByMessage(): Promise<Record<string, SentEvent>> {
+  await flush()
+  const request = await server.next()
+  expect(request.schemaErrors).toEqual([])
+  return Object.fromEntries(request.events.map(event => [event.exceptions[0].message, event]))
 }
 
 function breadcrumbMessages(event: SentEvent): string[] {
@@ -64,7 +61,7 @@ describe('withScope', () => {
     identified.open()
     queried.open()
     await handled
-    const events = await eventsByMessage(2)
+    const events = await eventsByMessage()
 
     for (const name of ['a', 'b']) {
       expect(events[name]).toMatchObject({
@@ -88,7 +85,7 @@ describe('withScope', () => {
       captureException(new Error('inside'))
     })
     captureException(new Error('outside'))
-    const events = await eventsByMessage(2)
+    const events = await eventsByMessage()
 
     expect(events.inside!.tags).toEqual({ region: 'eu', request: 'r1' })
     expect(breadcrumbMessages(events.inside!)).toEqual(['booted', 'handled'])

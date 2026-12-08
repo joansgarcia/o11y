@@ -3,16 +3,19 @@ import type { ContextName, User } from './context.ts'
 import type { Context, O11YEvent } from './event.generated.ts'
 import type { RedactionTerms } from './redaction.ts'
 import type { InAppPattern, InAppRules } from './stack.ts'
+import type { Transport } from './transport.ts'
 import { v7 as uuidV7 } from 'uuid'
 import { MAX_BREADCRUMB_MESSAGE, toBreadcrumb, toMaxBreadcrumbs } from './breadcrumbs.ts'
 import { MAX_EXTRA_BYTES, toExtra, toTags, toUser } from './context.ts'
 import { MAX_MESSAGE, toExceptions, truncateCodePoints } from './exceptions.ts'
 import { asRecord, byteLength } from './json.ts'
+import { EventQueue } from './queue.ts'
 import { redactEvent, toRedactionTerms } from './redaction.ts'
 import { Scope } from './scope.ts'
 import { toInAppRules } from './stack.ts'
 
 const MAX_EVENT_BYTES = 128 * 1024
+const DEFAULT_FLUSH_TIMEOUT_MS = 2000
 const LEVELS: readonly string[] = ['fatal', 'error', 'warning']
 
 export type Level = NonNullable<O11YEvent['level']>
@@ -33,6 +36,7 @@ export interface ClientOptions {
   inAppExclude?: InAppPattern[]
   redactKeys?: string[]
   maxBreadcrumbs?: number
+  maxQueueSize?: number
 }
 
 export interface Runtime {
@@ -47,12 +51,17 @@ export abstract class BaseClient {
   private readonly inApp: InAppRules
   private readonly redactionTerms: RedactionTerms
   private readonly maxBreadcrumbs: number
-  private readonly inflight = new Set<Promise<void>>()
+  private readonly queue: EventQueue
   private readonly globalScope = new Scope()
+  private closed = false
 
-  protected constructor(options: ClientOptions, runtime: Runtime) {
+  protected constructor(options: ClientOptions, runtime: Runtime, transport: Transport) {
     this.options = options
     this.runtime = runtime
+    this.queue = new EventQueue(transport, {
+      maxQueueSize: options.maxQueueSize,
+      debug: (message, err) => this.debug(message, err),
+    })
     this.inApp = toInAppRules(options.inAppExclude)
     this.redactionTerms = toRedactionTerms(options.redactKeys)
     this.maxBreadcrumbs = toMaxBreadcrumbs(options.maxBreadcrumbs)
@@ -60,9 +69,12 @@ export abstract class BaseClient {
 
   captureException(error: unknown, context: CaptureContext = {}): string | undefined {
     try {
+      if (this.closed)
+        return undefined
       const event = this.buildEvent(error, context)
-      this.dispatch(event)
-      return event.event_id
+      return this.queue.add(event)
+        ? event.event_id
+        : undefined
     }
     catch (err) {
       this.debug('captureException failed', err)
@@ -94,11 +106,16 @@ export abstract class BaseClient {
     this.changeScope('addBreadcrumb', scope => scope.addBreadcrumb(toBreadcrumb(breadcrumb), this.maxBreadcrumbs))
   }
 
-  async flush(): Promise<void> {
-    await Promise.allSettled([...this.inflight])
+  flush(timeoutMs: number = DEFAULT_FLUSH_TIMEOUT_MS): Promise<boolean> {
+    return this.queue.flush(timeoutMs)
   }
 
-  protected abstract send(event: O11YEvent): Promise<void>
+  async close(timeoutMs: number = DEFAULT_FLUSH_TIMEOUT_MS): Promise<boolean> {
+    this.closed = true
+    const drained = await this.flush(timeoutMs)
+    this.queue.stop()
+    return drained
+  }
 
   protected currentScope(): Scope {
     return this.globalScope
@@ -116,19 +133,6 @@ export abstract class BaseClient {
     catch (err) {
       this.debug(`${action} failed`, err)
     }
-  }
-
-  private dispatch(event: O11YEvent): void {
-    let sending: Promise<void>
-    try {
-      sending = this.send(event)
-    }
-    catch (err) {
-      this.debug('send failed', err)
-      return
-    }
-    const tracked = sending.catch(err => this.debug('send failed', err)).finally(() => this.inflight.delete(tracked))
-    this.inflight.add(tracked)
   }
 
   private buildEvent(error: unknown, context: CaptureContext): O11YEvent {

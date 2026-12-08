@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   addBreadcrumb,
   captureException,
+  flush,
   init,
   O11yClient,
   setContext,
@@ -39,12 +40,13 @@ describe('global context', () => {
 
     captureException(new Error('first'))
     captureException(new Error('second'))
-    const first = await server.next()
-    const second = await server.next()
+    await flush()
+    const request = await server.next()
 
-    for (const request of [first, second]) {
-      expect(request.schemaErrors).toEqual([])
-      expect(request.events[0]).toMatchObject({
+    expect(request.schemaErrors).toEqual([])
+    expect(request.events).toHaveLength(2)
+    for (const event of request.events) {
+      expect(event).toMatchObject({
         user: { id: 'u1' },
         tags: { region: 'eu', plan: 'pro', tier: 'gold' },
         extra: {
@@ -70,6 +72,7 @@ describe('global context', () => {
       tags: { region: 'us' },
       extra: { step: 'pay' },
     })
+    await flush()
     const { events } = await server.next()
 
     expect(events[0]).toMatchObject({
@@ -86,6 +89,7 @@ describe('global context', () => {
     captureException(new Error('x'), {
       user: { id: '' },
     })
+    await flush()
     const { events } = await server.next()
 
     expect(events[0]!.user).toEqual({ id: 'u1' })
@@ -98,6 +102,7 @@ describe('global context', () => {
     captureException(new Error('x'), {
       tags: { request: 'r1' },
     })
+    await flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -113,6 +118,7 @@ describe('global context', () => {
     captureException(new Error('x'), {
       extra: { step: 'pay' },
     })
+    await flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -135,6 +141,7 @@ describe('global context', () => {
       addBreadcrumb({ data: hostile })
     }).not.toThrow()
     captureException(new Error('x'))
+    await flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -149,6 +156,7 @@ describe('global context', () => {
     setContext('os', null)
 
     captureException(new Error('x'))
+    await flush()
     const { events } = await server.next()
 
     expect(events[0]!.user).toBeUndefined()
@@ -168,6 +176,7 @@ describe('addBreadcrumb', () => {
     addBreadcrumb({ message: 'clicked pay' })
 
     captureException(new Error('x'))
+    await flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -197,6 +206,7 @@ describe('addBreadcrumb', () => {
       client.addBreadcrumb({ message: `step ${i}` })
 
     client.captureException(new Error('x'))
+    await client.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -211,6 +221,7 @@ describe('addBreadcrumb', () => {
       message: 'm'.repeat(2000),
     })
     captureException(new Error('x'))
+    await flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -231,6 +242,7 @@ describe('addBreadcrumb', () => {
 
     addBreadcrumb({ message: 'm', data: data as Record<string, unknown> })
     captureException(new Error('x'))
+    await flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -248,6 +260,7 @@ describe('addBreadcrumb', () => {
 
     addBreadcrumb({ message: `${'a'.repeat(1000)} ${JWT}` })
     captureException(new Error('x'))
+    await flush()
     const { events } = await server.next()
 
     expect(events[0]!.breadcrumbs[0].message).not.toContain('eyJ')
@@ -264,6 +277,7 @@ describe('addBreadcrumb', () => {
     }
 
     captureException(new Error('boom'))
+    await flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -279,6 +293,7 @@ describe('addBreadcrumb', () => {
       data: { password: 'hunter2', status: 200 },
     })
     captureException(new Error('x'))
+    await flush()
     const { events } = await server.next()
 
     expect(events[0]!.breadcrumbs[0].data).toEqual({ password: '[redacted]', status: 200 })

@@ -47,6 +47,7 @@ describe('redaction', () => {
     })
 
     client.captureException(toError(fixture.input.exceptions), toContext(fixture.input))
+    await client.flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
@@ -63,6 +64,7 @@ describe('redaction', () => {
     client.captureException(new Error('x'), {
       extra: { password: 'hunter2', order_ref: 'A-1' },
     })
+    await client.flush()
     const request = await server.next()
 
     expect(request.events[0]!.extra).toEqual({ password: '[redacted]', order_ref: '[redacted]' })
@@ -72,6 +74,7 @@ describe('redaction', () => {
     const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
 
     client.captureException(new Error('Bearer a '.repeat(900)))
+    await client.flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])

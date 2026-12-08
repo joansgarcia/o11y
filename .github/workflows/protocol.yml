@@ -1,0 +1,39 @@
+name: protocol
+
+# The valid fixtures are what a server must keep accepting from an SDK that
+# is already installed. `edited` reruns the check when the title gains or
+# loses its `!`.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - docs/raw/fixtures/valid/**
+      - .github/workflows/protocol.yml
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check that no valid fixture was changed or removed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          changed=$(git diff --no-renames --name-status --diff-filter=MD "$BASE...$HEAD" -- docs/raw/fixtures/valid)
+          if [ -z "$changed" ]; then
+            exit 0
+          fi
+          echo "$changed"
+          if printf '%s' "$TITLE" | grep -Eq '^[a-z]+(\(.+\))?!:'; then
+            echo "Allowed: the title marks a breaking change, so the release notes list it."
+            exit 0
+          fi
+          echo "::error::A valid fixture was changed or removed, which breaks SDKs that are already installed. Add a new fixture instead, or mark the pull request as breaking with '!' in its title and describe it in CHANGELOG.md."
+          exit 1

@@ -1,6 +1,8 @@
 import type { O11YEvent } from './event.generated.ts'
+import type { InAppPattern, InAppRules } from './stack.ts'
 import { v7 as uuidV7 } from 'uuid'
 import { toExceptions, truncateCodePoints } from './exceptions.ts'
+import { toInAppRules } from './stack.ts'
 
 const MAX_TAGS = 50
 const MAX_TAG_VALUE = 200
@@ -24,6 +26,7 @@ export interface ClientOptions {
   environment?: string
   release?: string
   debug?: boolean
+  inAppExclude?: InAppPattern[]
 }
 
 export interface Runtime {
@@ -35,11 +38,13 @@ export interface Runtime {
 export abstract class BaseClient {
   protected readonly options: ClientOptions
   private readonly runtime: Runtime
+  private readonly inApp: InAppRules
   private readonly inflight = new Set<Promise<void>>()
 
   protected constructor(options: ClientOptions, runtime: Runtime) {
     this.options = options
     this.runtime = runtime
+    this.inApp = toInAppRules(options.inAppExclude)
   }
 
   captureException(error: unknown, context: CaptureContext = {}): string | undefined {
@@ -89,7 +94,7 @@ export abstract class BaseClient {
         : 'error',
       handled: true,
       mechanism: 'manual',
-      exceptions: toExceptions(error),
+      exceptions: toExceptions(error, this.inApp),
     }
 
     if (this.runtime.contexts)
@@ -157,11 +162,18 @@ function toExtra(extra: CaptureContext['extra']): Record<string, unknown> | unde
 }
 
 function fitSize(event: O11YEvent): O11YEvent {
-  if (byteLength(JSON.stringify(event)) <= MAX_EVENT_BYTES)
+  if (fits(event))
     return event
   for (const exception of event.exceptions) delete exception.raw_stack
   delete event.extra
+  if (fits(event))
+    return event
+  for (const exception of event.exceptions) delete exception.frames
   return event
+}
+
+function fits(event: O11YEvent): boolean {
+  return byteLength(JSON.stringify(event)) <= MAX_EVENT_BYTES
 }
 
 function byteLength(text: string): number {

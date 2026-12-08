@@ -37,7 +37,7 @@ describe('captureException', () => {
     expect(id).toMatch(UUID_V7)
     expect(request.schemaErrors).toEqual([])
     expect(request.method).toBe('POST')
-    expect(request.path).toBe('/api/ingest/v1/events')
+    expect(request.path).toBe('/api/ingest/events')
     expect(request.headers['x-o11y-ingest-key']).toBe('key-1')
     expect(request.events).toHaveLength(1)
     expect(request.events[0]).toMatchObject({
@@ -144,7 +144,7 @@ describe('endpoint with a path prefix', () => {
     client.captureException(new Error('x'))
     const request = await server.next()
 
-    expect(request.path).toBe('/o11y/api/ingest/v1/events')
+    expect(request.path).toBe('/o11y/api/ingest/events')
   })
 })
 

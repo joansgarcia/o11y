@@ -1,9 +1,9 @@
-"""Writes the conformance fixtures of the ingest protocol v1.
+"""Writes the conformance fixtures of the ingest protocol.
 
 The JSON files in fixtures/ beside it are the contract; this script only saves writing
 the large ones by hand. Edit it, then run from anywhere:
 
-    python3 docs/raw/v1/generate.py
+    python3 docs/raw/generate.py
 
 It rewrites every fixture it defines; delete a fixture file by hand when you
 remove its definition.
@@ -164,11 +164,11 @@ invalid("group-key-wrong-type", "group_key must be an array of strings", event(g
 valid("timestamp-offset-and-id-case", "timestamp may use a +00:00 offset and event_id may be uppercase",
       event(1, timestamp="2026-11-27T10:00:00.123+00:00"),
       dict(event(2), event_id="0190B7A4-7C1E-7000-8000-000000000002"))
-valid("unknown-fields", "Unknown fields are ignored at every level, so v1 grows additively",
+valid("unknown-fields", "Unknown fields are ignored at every level",
       dict(event(exceptions=[exc(frames=[dict(frame(0), module_hint="checkout")], cause_hint=1)],
                  sdk={"name": "o11y-js", "version": "0.1.0", "integrations": ["browser"]},
                  user={"id": "42", "segment": "beta"}),
-           fingerprint_v2={"any": "shape"}, sampled=True))
+           fingerprint={"any": "shape"}, sampled=True))
 valid("batch-full", "A batch holds up to 100 Events", *[event(i) for i in range(1, 101)])
 invalid("event-id-missing", "event_id is required", event(event_id=DROP))
 invalid("event-id-not-uuid", "event_id must be a UUID", event(event_id="0190b7a4-7c1e-7000-8000"))

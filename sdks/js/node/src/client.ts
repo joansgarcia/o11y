@@ -7,7 +7,7 @@ import process from 'node:process'
 import { BaseClient } from '@geto11y/core'
 import pkg from '../package.json' with { type: 'json' }
 
-const INGEST_PATH = '/api/ingest/v1/events'
+const INGEST_PATH = '/api/ingest/events'
 const DEFAULT_TIMEOUT_MS = 5000
 
 export interface NodeClientOptions extends ClientOptions {

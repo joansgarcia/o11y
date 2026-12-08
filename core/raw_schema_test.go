@@ -12,7 +12,7 @@ import (
 )
 
 // protocolDir holds the protocol contract.
-const protocolDir = "../docs/raw/v1"
+const protocolDir = "../docs/raw"
 
 type schemaFixture struct {
 	Body any

@@ -133,7 +133,7 @@ func ingest(t *testing.T, a *App, key string, n int) (int, string) {
 func ingestBody(t *testing.T, a *App, key, batch string) (int, string) {
 	t.Helper()
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, a.URL+"/api/ingest/v1/events", strings.NewReader(batch))
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, a.URL+"/api/ingest/events", strings.NewReader(batch))
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}

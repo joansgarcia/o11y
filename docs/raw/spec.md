@@ -1,12 +1,12 @@
-# o11y ingest protocol v1
+# o11y ingest protocol
 
 This is the normative contract between an SDK and an o11y server for sending Events. The server and every SDK implement this document. [`event.schema.json`](event.schema.json) is its JSON Schema (2020-12), and [`fixtures/`](fixtures/) holds the conformance fixtures that the server's tests and the SDKs' tests both load.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-## Versioning
+## Strictness
 
-v1 only grows additively: a new optional field, a new error code, a new allowed value. An incompatible change goes to a new endpoint, `/api/ingest/v2`.
+The protocol has no version: there is one endpoint and one shape of Event, and neither carries a version number.
 
 - The server MUST ignore unknown fields, at every level of the body.
 - The server MUST be strict on types and required fields: a field of the wrong type, or a required field that is missing, rejects the Event.
@@ -16,7 +16,7 @@ v1 only grows additively: a new optional field, a new error code, a new allowed 
 ## Endpoint
 
 ```
-POST /api/ingest/v1/events
+POST /api/ingest/events
 ```
 
 The Project is the one that owns the Ingest Key. The URL holds no Project id.
@@ -128,7 +128,7 @@ Before an Event is stored, the server replaces its sensitive values with `"[reda
 
 ## Grouping
 
-The server groups equivalent Events into one Issue by their Group Key, after Redaction. An SDK only takes part through `in_app`, which the server uses as sent, and the Custom Group Key `group_key`, which replaces the computation. Version 1 of the computation takes, for each exception from the outermost to its last cause, its `type` and its In-app frames as `function` and `filename`, never `lineno`, `colno` or `message`:
+The server groups equivalent Events into one Issue by their Group Key, after Redaction. An SDK only takes part through `in_app`, which the server uses as sent, and the Custom Group Key `group_key`, which replaces the computation. The computation takes, for each exception from the outermost to its last cause, its `type` and its In-app frames as `function` and `filename`, never `lineno`, `colno` or `message`:
 
 - `filename` loses its scheme, host, query and fragment, bundler hashes become `<hash>`, and only its last two path segments count. A bundler hash is a part of a segment, between `.` or `-`, of at least 8 letters, digits or `_`, with a digit or only hex digits: `https://cdn.example.com/assets/js/app-3f2a1b9c.js` becomes `js/app-<hash>.js`.
 - Consecutive equal frames, as in recursion, count once; frames without `filename` are dropped; an anonymous `function` counts only its `filename`.

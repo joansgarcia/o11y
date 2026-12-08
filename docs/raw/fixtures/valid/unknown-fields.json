@@ -1,5 +1,5 @@
 {
-  "description": "Unknown fields are ignored at every level, so v1 grows additively",
+  "description": "Unknown fields are ignored at every level",
   "body": {
     "events": [
       {
@@ -34,7 +34,7 @@
           "id": "42",
           "segment": "beta"
         },
-        "fingerprint_v2": {
+        "fingerprint": {
           "any": "shape"
         },
         "sampled": true

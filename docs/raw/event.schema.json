@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Event",
-  "description": "One Event of the o11y ingest protocol v1, as an SDK sends it. $defs/batch is the request body. Lengths count Unicode code points. Unknown fields are allowed and ignored. Some rules of spec.md cannot be expressed here: the serialized size of extra and of an Event.",
+  "description": "One Event of the o11y ingest protocol, as an SDK sends it. $defs/batch is the request body. Lengths count Unicode code points. Unknown fields are allowed and ignored. Some rules of spec.md cannot be expressed here: the serialized size of extra and of an Event.",
   "type": "object",
   "required": ["event_id", "timestamp", "platform", "sdk", "exceptions"],
   "properties": {

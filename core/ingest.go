@@ -24,7 +24,7 @@ const (
 	// unless configured otherwise.
 	DefaultMaxPending = 100_000
 	// Path is the path of the ingest endpoint.
-	Path = "/api/ingest/v1/events"
+	Path = "/api/ingest/events"
 	// keyHeader and keyParam carry the Ingest Key of a request.
 	keyHeader = "X-O11y-Ingest-Key"
 	keyParam  = "ingest_key"

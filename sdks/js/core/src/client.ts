@@ -1,15 +1,17 @@
-import type { O11YEvent } from './event.generated.ts'
+import type { BreadcrumbInput } from './breadcrumbs.ts'
+import type { ContextName, User } from './context.ts'
+import type { Context, O11YEvent } from './event.generated.ts'
 import type { RedactionTerms } from './redaction.ts'
 import type { InAppPattern, InAppRules } from './stack.ts'
 import { v7 as uuidV7 } from 'uuid'
+import { MAX_BREADCRUMB_MESSAGE, toBreadcrumb, toMaxBreadcrumbs } from './breadcrumbs.ts'
+import { MAX_EXTRA_BYTES, toExtra, toTags, toUser } from './context.ts'
 import { MAX_MESSAGE, toExceptions, truncateCodePoints } from './exceptions.ts'
+import { asRecord, byteLength } from './json.ts'
 import { redactEvent, toRedactionTerms } from './redaction.ts'
+import { Scope } from './scope.ts'
 import { toInAppRules } from './stack.ts'
 
-const MAX_TAGS = 50
-const MAX_TAG_VALUE = 200
-const MAX_USER_ID = 200
-const MAX_EXTRA_BYTES = 16384
 const MAX_EVENT_BYTES = 128 * 1024
 const LEVELS: readonly string[] = ['fatal', 'error', 'warning']
 
@@ -18,7 +20,7 @@ export type Level = NonNullable<O11YEvent['level']>
 export interface CaptureContext {
   tags?: Record<string, string>
   extra?: Record<string, unknown>
-  user?: { id: string }
+  user?: User
   level?: Level
 }
 
@@ -30,6 +32,7 @@ export interface ClientOptions {
   debug?: boolean
   inAppExclude?: InAppPattern[]
   redactKeys?: string[]
+  maxBreadcrumbs?: number
 }
 
 export interface Runtime {
@@ -43,13 +46,16 @@ export abstract class BaseClient {
   private readonly runtime: Runtime
   private readonly inApp: InAppRules
   private readonly redactionTerms: RedactionTerms
+  private readonly maxBreadcrumbs: number
   private readonly inflight = new Set<Promise<void>>()
+  private readonly globalScope = new Scope()
 
   protected constructor(options: ClientOptions, runtime: Runtime) {
     this.options = options
     this.runtime = runtime
     this.inApp = toInAppRules(options.inAppExclude)
     this.redactionTerms = toRedactionTerms(options.redactKeys)
+    this.maxBreadcrumbs = toMaxBreadcrumbs(options.maxBreadcrumbs)
   }
 
   captureException(error: unknown, context: CaptureContext = {}): string | undefined {
@@ -64,15 +70,52 @@ export abstract class BaseClient {
     }
   }
 
+  setUser(user: User | null): void {
+    this.changeScope('setUser', scope => scope.setUser(user))
+  }
+
+  setTag(key: string, value: string): void {
+    this.changeScope('setTag', scope => scope.setTag(key, value))
+  }
+
+  setTags(tags: Record<string, string>): void {
+    this.changeScope('setTags', scope => scope.setTags(tags))
+  }
+
+  setExtra(key: string, value: unknown): void {
+    this.changeScope('setExtra', scope => scope.setExtra(key, value))
+  }
+
+  setContext(name: ContextName, context: Context | null): void {
+    this.changeScope('setContext', scope => scope.setContext(name, context))
+  }
+
+  addBreadcrumb(breadcrumb: BreadcrumbInput): void {
+    this.changeScope('addBreadcrumb', scope => scope.addBreadcrumb(toBreadcrumb(breadcrumb), this.maxBreadcrumbs))
+  }
+
   async flush(): Promise<void> {
     await Promise.allSettled([...this.inflight])
   }
 
   protected abstract send(event: O11YEvent): Promise<void>
 
+  protected currentScope(): Scope {
+    return this.globalScope
+  }
+
   protected debug(message: string, err?: unknown): void {
     if (this.options.debug)
       console.warn(`[o11y] ${message}`, err ?? '')
+  }
+
+  private changeScope(action: string, change: (scope: Scope) => void): void {
+    try {
+      change(this.currentScope())
+    }
+    catch (err) {
+      this.debug(`${action} failed`, err)
+    }
   }
 
   private dispatch(event: O11YEvent): void {
@@ -102,67 +145,44 @@ export abstract class BaseClient {
       exceptions: toExceptions(error, this.inApp),
     }
 
-    if (this.runtime.contexts)
-      event.contexts = this.runtime.contexts
+    const scope = this.currentScope()
+
+    const contexts = {
+      ...this.runtime.contexts,
+      ...scope.contexts,
+    }
+    if (Object.keys(contexts).length > 0)
+      event.contexts = contexts
     if (this.options.environment)
       event.environment = this.options.environment
     if (this.options.release)
       event.release = this.options.release
 
-    const tags = toTags(context.tags)
+    // The tag limit keeps the first keys, so the ones of this call go first.
+    const callTags = asRecord(context.tags)
+    const tags = toTags({
+      ...callTags,
+      ...scope.tags,
+      ...callTags,
+    })
     if (tags)
       event.tags = tags
 
-    const user = toUser(context.user)
+    const user = toUser(context.user) ?? toUser(scope.user)
     if (user)
       event.user = user
 
-    const extra = toExtra(context.extra)
+    const extra = toExtra({
+      ...scope.extra,
+      ...asRecord(context.extra),
+    })
     if (extra)
       event.extra = extra
 
+    if (scope.breadcrumbs.length > 0)
+      event.breadcrumbs = scope.breadcrumbs
+
     return fitSize(fitFields(redactEvent(event, this.redactionTerms)))
-  }
-}
-
-function toTags(tags: CaptureContext['tags']): Record<string, string> | undefined {
-  if (!tags || typeof tags !== 'object' || Array.isArray(tags))
-    return undefined
-  const result: Record<string, string> = {}
-  for (const [key, value] of Object.entries(tags)) {
-    if (Object.keys(result).length >= MAX_TAGS)
-      break
-    if (typeof value !== 'string')
-      continue
-    result[key] = truncateCodePoints(value, MAX_TAG_VALUE)
-  }
-  return Object.keys(result).length > 0
-    ? result
-    : undefined
-}
-
-function toUser(user: CaptureContext['user']): { id: string } | undefined {
-  if (typeof user?.id !== 'string' || user.id === '')
-    return undefined
-  return {
-    id: truncateCodePoints(user.id, MAX_USER_ID),
-  }
-}
-
-function toExtra(extra: CaptureContext['extra']): Record<string, unknown> | undefined {
-  if (!extra || typeof extra !== 'object' || Array.isArray(extra))
-    return undefined
-  try {
-    const json = JSON.stringify(extra)
-    if (json === undefined || byteLength(json) > MAX_EXTRA_BYTES)
-      return undefined
-    const parsed: unknown = JSON.parse(json)
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
-      : undefined
-  }
-  catch {
-    return undefined
   }
 }
 
@@ -174,6 +194,10 @@ function fitFields(event: O11YEvent): O11YEvent {
   }
   if (event.extra && byteLength(JSON.stringify(event.extra)) > MAX_EXTRA_BYTES)
     delete event.extra
+  for (const breadcrumb of event.breadcrumbs ?? []) {
+    if (breadcrumb.message !== undefined)
+      breadcrumb.message = truncateCodePoints(breadcrumb.message, MAX_BREADCRUMB_MESSAGE)
+  }
   return event
 }
 
@@ -184,14 +208,13 @@ function fitSize(event: O11YEvent): O11YEvent {
   delete event.extra
   if (fits(event))
     return event
+  delete event.breadcrumbs
+  if (fits(event))
+    return event
   for (const exception of event.exceptions) delete exception.frames
   return event
 }
 
 function fits(event: O11YEvent): boolean {
   return byteLength(JSON.stringify(event)) <= MAX_EVENT_BYTES
-}
-
-function byteLength(text: string): number {
-  return new TextEncoder().encode(text).length
 }

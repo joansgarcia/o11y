@@ -1,0 +1,68 @@
+import type { Context, O11YEvent } from './event.generated.ts'
+import { truncateCodePoints } from './exceptions.ts'
+import { byteLength, isRecord, toJsonRecord } from './json.ts'
+
+const MAX_TAGS = 50
+const MAX_TAG_VALUE = 200
+const MAX_USER_ID = 200
+export const MAX_EXTRA_BYTES = 16384
+const CONTEXT_NAMES = Object.keys({
+  runtime: true,
+  os: true,
+  browser: true,
+} satisfies Record<ContextName, true>)
+
+export type ContextName = keyof NonNullable<O11YEvent['contexts']>
+
+export interface User {
+  id: string
+}
+
+export function isContextName(name: unknown): name is ContextName {
+  return CONTEXT_NAMES.includes(name as string)
+}
+
+export function toContext(context: unknown): Context | undefined {
+  if (!isRecord(context))
+    return undefined
+  const strings = Object.entries(context).filter(([, value]) => typeof value === 'string')
+  return strings.length > 0
+    ? Object.fromEntries(strings) as Context
+    : undefined
+}
+
+export function toTags(tags: Record<string, unknown>): Record<string, string> | undefined {
+  const result: Record<string, string> = {}
+  for (const [key, value] of Object.entries(tags)) {
+    if (Object.keys(result).length >= MAX_TAGS)
+      break
+    if (typeof value !== 'string')
+      continue
+    result[key] = truncateCodePoints(value, MAX_TAG_VALUE)
+  }
+  return Object.keys(result).length > 0
+    ? result
+    : undefined
+}
+
+export function toUser(user: unknown): User | undefined {
+  const id = isRecord(user)
+    ? user.id
+    : undefined
+  if (typeof id !== 'string' || id === '')
+    return undefined
+  return {
+    id: truncateCodePoints(id, MAX_USER_ID),
+  }
+}
+
+export function toExtra(extra: Record<string, unknown>): Record<string, unknown> | undefined {
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(extra))
+    Object.assign(result, toJsonRecord({ [key]: value }))
+
+  const size = Object.keys(result).length
+  return size > 0 && byteLength(JSON.stringify(result)) <= MAX_EXTRA_BYTES
+    ? result
+    : undefined
+}

@@ -1,4 +1,4 @@
-import type { CaptureContext } from '@geto11y/core'
+import type { BreadcrumbInput, CaptureContext, Context, ContextName, User } from '@geto11y/core'
 import type { NodeClientOptions } from './client.ts'
 import { O11yClient } from './client.ts'
 
@@ -25,6 +25,36 @@ export function captureException(error: unknown, context?: CaptureContext): stri
   return client?.captureException(error, context)
 }
 
+export function setUser(user: User | null): void {
+  client?.setUser(user)
+}
+
+export function setTag(key: string, value: string): void {
+  client?.setTag(key, value)
+}
+
+export function setTags(tags: Record<string, string>): void {
+  client?.setTags(tags)
+}
+
+export function setExtra(key: string, value: unknown): void {
+  client?.setExtra(key, value)
+}
+
+export function setContext(name: ContextName, context: Context | null): void {
+  client?.setContext(name, context)
+}
+
+export function addBreadcrumb(breadcrumb: BreadcrumbInput): void {
+  client?.addBreadcrumb(breadcrumb)
+}
+
+export function withScope<T>(fn: () => T): T {
+  return client
+    ? client.withScope(fn)
+    : fn()
+}
+
 export { O11yClient } from './client.ts'
 export type { NodeClientOptions } from './client.ts'
-export type { CaptureContext, Level, O11yEvent } from '@geto11y/core'
+export type { BreadcrumbInput, CaptureContext, Context, ContextName, Level, O11yEvent, User } from '@geto11y/core'

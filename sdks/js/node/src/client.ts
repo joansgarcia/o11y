@@ -1,4 +1,5 @@
-import type { ClientOptions, O11yEvent } from '@geto11y/core'
+import type { ClientOptions, O11yEvent, Scope } from '@geto11y/core'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { Buffer } from 'node:buffer'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
@@ -16,6 +17,7 @@ export interface NodeClientOptions extends ClientOptions {
 export class O11yClient extends BaseClient {
   private readonly url: URL
   private readonly timeoutMs: number
+  private readonly scopes = new AsyncLocalStorage<Scope>()
 
   constructor(options: NodeClientOptions) {
     super(options, {
@@ -28,6 +30,14 @@ export class O11yClient extends BaseClient {
     })
     this.url = new URL(`${options.endpoint.replace(/\/+$/, '')}${INGEST_PATH}`)
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  }
+
+  withScope<T>(fn: () => T): T {
+    return this.scopes.run(this.currentScope().clone(), fn)
+  }
+
+  protected override currentScope(): Scope {
+    return this.scopes.getStore() ?? super.currentScope()
   }
 
   protected override send(event: O11yEvent): Promise<void> {

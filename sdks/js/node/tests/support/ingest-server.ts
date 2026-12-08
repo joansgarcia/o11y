@@ -38,6 +38,7 @@ export async function startIngestServer(): Promise<IngestServer> {
   const received: ReceivedRequest[] = []
   const waiting: ((r: ReceivedRequest) => void)[] = []
   const replies: Reply[] = []
+  let delivered = 0
   const sockets = new Set<import('node:net').Socket>()
 
   const server: Server = createServer(async (req, res) => {
@@ -66,7 +67,11 @@ export async function startIngestServer(): Promise<IngestServer> {
       schemaErrors,
     }
     received.push(request)
-    waiting.shift()?.(request)
+    const waiter = waiting.shift()
+    if (waiter) {
+      delivered++
+      waiter(request)
+    }
 
     const reply = replies.shift() ?? (schemaErrors.length > 0
       ? 400
@@ -95,9 +100,11 @@ export async function startIngestServer(): Promise<IngestServer> {
     received,
     reply: (...r) => { replies.push(...r) },
     next: () => {
-      const seen = received.shift()
-      if (seen)
+      const seen = received[delivered]
+      if (seen) {
+        delivered++
         return Promise.resolve(seen)
+      }
       return new Promise(resolve => waiting.push(resolve))
     },
     close: () => new Promise((resolve) => {

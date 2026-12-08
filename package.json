@@ -10,10 +10,14 @@
     "lint": "eslint --cache .",
     "fmt": "eslint --cache . --fix",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test"
+    "test": "pnpm -r --if-present test",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "release": "pnpm --filter \"./sdks/js/*\" build && pnpm --filter \"./sdks/js/*\" test && changeset publish"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:cli",
+    "@changesets/cli": "catalog:cli",
     "eslint": "catalog:cli",
     "eslint-plugin-format": "catalog:cli",
     "eslint-plugin-solid": "catalog:cli",

@@ -6,10 +6,16 @@ import { request as httpsRequest } from 'node:https'
 const INGEST_PATH = '/api/ingest/events'
 const DEFAULT_TIMEOUT_MS = 5000
 
+const sdkRequests = new WeakSet<object>()
+
 export interface HttpTransportOptions {
   endpoint: string
   ingestKey: string
   timeoutMs?: number | undefined
+}
+
+export function isSdkRequest(request: object): boolean {
+  return sdkRequests.has(request)
 }
 
 export function createHttpTransport(options: HttpTransportOptions): Transport {
@@ -39,6 +45,7 @@ export function createHttpTransport(options: HttpTransportOptions): Transport {
           })
         })
       })
+      sdkRequests.add(req)
       const timer = setTimeout(() => req.destroy(new Error(`no response after ${timeoutMs} ms`)), timeoutMs)
       timer.unref()
       req.on('close', () => clearTimeout(timer))

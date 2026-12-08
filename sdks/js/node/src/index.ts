@@ -1,5 +1,6 @@
 import type { BreadcrumbInput, CaptureContext, Context, ContextName, User } from '@geto11y/core'
 import type { NodeClientOptions } from './client.ts'
+import { LOG_PREFIX } from '@geto11y/core'
 import { O11yClient } from './client.ts'
 
 export interface InitOptions extends NodeClientOptions {
@@ -10,6 +11,7 @@ let client: O11yClient | undefined
 
 export function init(options: InitOptions): void {
   try {
+    client?.close()
     client = options.enabled === false
       ? undefined
       : new O11yClient(options)
@@ -17,7 +19,7 @@ export function init(options: InitOptions): void {
   catch (err) {
     client = undefined
     if (options?.debug)
-      console.warn('[o11y] init failed', err)
+      console.warn(`${LOG_PREFIX} init failed`, err)
   }
 }
 

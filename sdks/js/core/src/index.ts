@@ -1,6 +1,6 @@
 export type { BreadcrumbInput } from './breadcrumbs.ts'
-export { BaseClient } from './client.ts'
-export type { CaptureContext, ClientOptions, Level, Runtime } from './client.ts'
+export { BaseClient, LOG_PREFIX } from './client.ts'
+export type { CaptureContext, ClientOptions, Level, Mechanism, Runtime } from './client.ts'
 export type { ContextName, User } from './context.ts'
 export type { Context, O11YEvent as O11yEvent } from './event.generated.ts'
 export type { Scope } from './scope.ts'

@@ -16,9 +16,11 @@ import { toInAppRules } from './stack.ts'
 
 const MAX_EVENT_BYTES = 128 * 1024
 const DEFAULT_FLUSH_TIMEOUT_MS = 2000
+export const LOG_PREFIX = '[o11y]'
 const LEVELS: readonly string[] = ['fatal', 'error', 'warning']
 
 export type Level = NonNullable<O11YEvent['level']>
+export type Mechanism = NonNullable<O11YEvent['mechanism']>
 
 export interface CaptureContext {
   tags?: Record<string, string>
@@ -37,6 +39,11 @@ export interface ClientOptions {
   redactKeys?: string[]
   maxBreadcrumbs?: number
   maxQueueSize?: number
+}
+
+interface Origin {
+  handled: boolean
+  mechanism: Mechanism
 }
 
 export interface Runtime {
@@ -68,18 +75,7 @@ export abstract class BaseClient {
   }
 
   captureException(error: unknown, context: CaptureContext = {}): string | undefined {
-    try {
-      if (this.closed)
-        return undefined
-      const event = this.buildEvent(error, context)
-      return this.queue.add(event)
-        ? event.event_id
-        : undefined
-    }
-    catch (err) {
-      this.debug('captureException failed', err)
-      return undefined
-    }
+    return this.capture(error, context, { handled: true, mechanism: 'manual' })
   }
 
   setUser(user: User | null): void {
@@ -117,13 +113,32 @@ export abstract class BaseClient {
     return drained
   }
 
+  protected captureUnhandled(error: unknown, mechanism: Mechanism, level: Level): string | undefined {
+    return this.capture(error, { level }, { handled: false, mechanism })
+  }
+
   protected currentScope(): Scope {
     return this.globalScope
   }
 
   protected debug(message: string, err?: unknown): void {
     if (this.options.debug)
-      console.warn(`[o11y] ${message}`, err ?? '')
+      console.warn(`${LOG_PREFIX} ${message}`, err ?? '')
+  }
+
+  private capture(error: unknown, context: CaptureContext, origin: Origin): string | undefined {
+    try {
+      if (this.closed)
+        return undefined
+      const event = this.buildEvent(error, context, origin)
+      return this.queue.add(event)
+        ? event.event_id
+        : undefined
+    }
+    catch (err) {
+      this.debug('capture failed', err)
+      return undefined
+    }
   }
 
   private changeScope(action: string, change: (scope: Scope) => void): void {
@@ -135,7 +150,7 @@ export abstract class BaseClient {
     }
   }
 
-  private buildEvent(error: unknown, context: CaptureContext): O11YEvent {
+  private buildEvent(error: unknown, context: CaptureContext, origin: Origin): O11YEvent {
     const event: O11YEvent = {
       event_id: uuidV7(),
       timestamp: new Date().toISOString(),
@@ -144,8 +159,8 @@ export abstract class BaseClient {
       level: LEVELS.includes(context.level as string)
         ? context.level!
         : 'error',
-      handled: true,
-      mechanism: 'manual',
+      handled: origin.handled,
+      mechanism: origin.mechanism,
       exceptions: toExceptions(error, this.inApp),
     }
 

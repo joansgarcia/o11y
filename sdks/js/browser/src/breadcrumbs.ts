@@ -16,18 +16,21 @@ export interface AutoBreadcrumbs {
 }
 
 export interface BreadcrumbsOptions {
-  add: (breadcrumb: BreadcrumbInput) => void
-  debug: (message: string, err: unknown) => void
+  add: AddBreadcrumb
+  debug: Debug
   types: AutoBreadcrumbs | undefined
 }
 
+type AddBreadcrumb = (breadcrumb: BreadcrumbInput) => void
+type Debug = (message: string, err: unknown) => void
 // Builds the Breadcrumb inside the application's own call, which it must never break.
-type Record = (build: () => BreadcrumbInput | undefined) => void
+type Recorder = (build: () => BreadcrumbInput | undefined) => void
+type Wrap<F> = (original: F) => F
 type Uninstall = () => void
 type Finish = (status?: number) => void
 
 export function installBreadcrumbs({ add, debug, types = {} }: BreadcrumbsOptions): Uninstall {
-  const record: Record = (build) => {
+  const record: Recorder = (build) => {
     try {
       const breadcrumb = build()
       if (breadcrumb)
@@ -51,8 +54,8 @@ export function installBreadcrumbs({ add, debug, types = {} }: BreadcrumbsOption
   }
 }
 
-function consoleBreadcrumbs(record: Record): Uninstall[] {
-  return CONSOLE_LEVELS.map(level => patch(console, level, original => function (this: unknown, ...args: unknown[]) {
+function consoleBreadcrumbs(record: Recorder): Uninstall[] {
+  return CONSOLE_LEVELS.map(level => patch(console, level, original => function (this: unknown, ...args: unknown[]): void {
     // The SDK's own debug output would otherwise push the application's Breadcrumbs out.
     const own = typeof args[0] === 'string' && args[0].startsWith(LOG_PREFIX)
     record(() => own
@@ -66,8 +69,9 @@ function consoleBreadcrumbs(record: Record): Uninstall[] {
   }))
 }
 
-function httpBreadcrumbs(record: Record): Uninstall[] {
-  const calls = new WeakMap<XMLHttpRequest, Finish>()
+function httpBreadcrumbs(record: Recorder): Uninstall[] {
+  // The method and URL an XMLHttpRequest was opened with, which send() no longer has.
+  const calls = new WeakMap<XMLHttpRequest, [method: string, url: string | URL]>()
 
   // The clock starts at the call and the URL is read at the end, so nothing
   // here can fail before the application's request is made.
@@ -91,7 +95,7 @@ function httpBreadcrumbs(record: Record): Uninstall[] {
   }
 
   return [
-    patch(globalThis, 'fetch', original => function (this: unknown, input, init) {
+    patch(globalThis, 'fetch', original => function (this: unknown, input, init): Promise<Response> {
       const request = input as Partial<Request>
       const finish = start(init?.method ?? request.method, request.url ?? input)
       const response = original.call(this, input, init)
@@ -99,21 +103,22 @@ function httpBreadcrumbs(record: Record): Uninstall[] {
       response.then(({ status }) => finish(status), () => finish())
       return response
     }),
-    patch(XMLHttpRequest.prototype, 'open', original => function (this: XMLHttpRequest, ...args: Parameters<XMLHttpRequest['open']>) {
-      calls.set(this, start(args[0], args[1]))
+    patch(XMLHttpRequest.prototype, 'open', original => function (this: XMLHttpRequest, ...args: Parameters<XMLHttpRequest['open']>): void {
+      calls.set(this, [args[0], args[1]])
       return original.apply(this, args)
     } as XMLHttpRequest['open']),
-    patch(XMLHttpRequest.prototype, 'send', original => function (this: XMLHttpRequest, body) {
-      // The duration counts from open(), which the application calls right before.
-      const finish = calls.get(this)
-      if (finish)
+    patch(XMLHttpRequest.prototype, 'send', original => function (this: XMLHttpRequest, body): void {
+      const call = calls.get(this)
+      if (call) {
+        const finish = start(...call)
         this.addEventListener('loadend', () => finish(this.status), { once: true })
+      }
       return original.call(this, body)
     }),
   ]
 }
 
-function navigationBreadcrumbs(record: Record): Uninstall[] {
+function navigationBreadcrumbs(record: Recorder): Uninstall[] {
   let from = location.href
 
   function onNavigation(): void {
@@ -134,14 +139,14 @@ function navigationBreadcrumbs(record: Record): Uninstall[] {
   addEventListener('popstate', onNavigation)
   return [
     () => removeEventListener('popstate', onNavigation),
-    ...HISTORY_METHODS.map(method => patch(history, method, original => function (this: History, ...args) {
+    ...HISTORY_METHODS.map(method => patch(history, method, original => function (this: History, ...args): void {
       original.apply(this, args)
       onNavigation()
     })),
   ]
 }
 
-function uiBreadcrumbs(record: Record): Uninstall[] {
+function uiBreadcrumbs(record: Recorder): Uninstall[] {
   function onClick(event: MouseEvent): void {
     record(() => event.target instanceof Element
       ? {
@@ -186,7 +191,7 @@ function show(arg: unknown): string {
 }
 
 // Puts the original back only if nobody wrapped the function after the SDK did.
-function patch<T extends object, K extends keyof T>(target: T, name: K, wrap: (original: T[K]) => T[K]): Uninstall {
+function patch<T extends object, K extends keyof T>(target: T, name: K, wrap: Wrap<T[K]>): Uninstall {
   const original = target[name]
   const patched = wrap(original)
   target[name] = patched

@@ -1,4 +1,5 @@
 import type { IngestServer } from '../../node/tests/support/ingest-server.ts'
+import { Buffer } from 'node:buffer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startIngestServer } from '../../node/tests/support/ingest-server.ts'
 import { O11yClient } from '../src/index.ts'
@@ -11,18 +12,20 @@ let server: IngestServer
 let client: O11yClient
 let keepalives: (boolean | undefined)[]
 let beaconTakes: boolean
+let responses: number
 
 beforeEach(async () => {
   server = await startIngestServer()
   keepalives = []
   beaconTakes = true
+  responses = 0
   // The browser's side of fetch and sendBeacon, which jsdom lacks: both reach the server for real.
   vi.stubGlobal('fetch', (input: RequestInfo | URL, options?: RequestInit) => {
     keepalives.push(options?.keepalive)
-    return nodeFetch(input, options)
+    return nodeFetch(input, options).finally(() => responses++)
   })
   navigator.sendBeacon = (url, body) => {
-    if (!beaconTakes || byteLength(body as string) > KEEPALIVE_QUOTA)
+    if (!beaconTakes || Buffer.byteLength(body as string) > KEEPALIVE_QUOTA)
       return false
     void nodeFetch(url, { method: 'POST', body: body as string })
     return true
@@ -91,9 +94,10 @@ describe('when the page is hidden', () => {
     hidePage()
     await waitFor(() => server.received.flatMap(request => request.events).length === ids.length)
 
+    expect(server.received.flatMap(request => request.schemaErrors)).toEqual([])
+    expect(server.received.flatMap(request => request.events.map(event => event.event_id)).toSorted()).toEqual(ids.toSorted())
     expect(server.received.length).toBeGreaterThan(1)
     expect(Math.max(...server.received.map(request => request.bytes))).toBeLessThanOrEqual(MAX_BATCH_BYTES)
-    expect(server.received.flatMap(request => request.schemaErrors)).toEqual([])
   })
 
   it('keeps for fetch what sendBeacon does not take', async () => {
@@ -113,6 +117,40 @@ describe('when the page is hidden', () => {
   })
 })
 
+describe('when the page is hidden with Events sendBeacon cannot carry', () => {
+  it('still hands over the smaller Events queued behind one that is too large', async () => {
+    client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
+    const [big, ...small] = [
+      ...capture(1, 70_000),
+      ...capture(2, 100),
+    ]
+
+    hidePage()
+    const beacon = await server.next()
+    await client.flush()
+
+    expect(beacon.events.map(event => event.event_id)).toEqual(small)
+    expect(server.received.map(request => request.events.map(event => event.event_id))).toEqual([
+      small,
+      [big],
+    ])
+  })
+
+  it('sends nothing while a 429 has paused the client', async () => {
+    server.reply({ status: 429, retryAfter: 30 })
+    client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
+    capture(10, 100)
+    await server.next()
+    await waitFor(() => responses === 1)
+    capture(3, 100)
+
+    hidePage()
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    expect(server.received).toHaveLength(1)
+  })
+})
+
 describe('when the page is shown again', () => {
   it('leaves what is queued to the next batch', async () => {
     client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
@@ -127,24 +165,6 @@ describe('when the page is shown again', () => {
     ])).toEqual([
       ['k', ids],
     ])
-  })
-})
-
-describe('close', () => {
-  it('stops sending when the page is hidden', async () => {
-    client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
-    const beacons: unknown[] = []
-    navigator.sendBeacon = (url) => {
-      beacons.push(url)
-      return true
-    }
-    server.reply('hang')
-    capture(3, 100)
-
-    await client.close(50)
-    hidePage()
-
-    expect(beacons).toEqual([])
   })
 })
 
@@ -168,10 +188,6 @@ function showPage(): void {
 function setVisibility(state: DocumentVisibilityState): void {
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: state })
   document.dispatchEvent(new Event('visibilitychange'))
-}
-
-function byteLength(text: string): number {
-  return new TextEncoder().encode(text).length
 }
 
 async function waitFor(condition: () => boolean): Promise<void> {

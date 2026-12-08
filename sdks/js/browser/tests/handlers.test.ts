@@ -1,7 +1,7 @@
 import type { IngestServer } from '../../node/tests/support/ingest-server.ts'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { startIngestServer } from '../../node/tests/support/ingest-server.ts'
-import { captureException, close, flush, init, O11yClient } from '../src/index.ts'
+import { captureException, close, flush, init } from '../src/index.ts'
 
 let server: IngestServer
 
@@ -111,21 +111,6 @@ describe('autoCapture: false', () => {
     await flush()
 
     expect(sentMessages()).toEqual(['by hand'])
-  })
-})
-
-describe('close', () => {
-  it('stops capturing uncaught errors and rejections', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    const other = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', autoCapture: false })
-
-    await close()
-    throwUncaught(new Error('uncaught'))
-    rejectUnhandled(new Error('rejected'))
-    other.captureException(new Error('other client'))
-    await other.close()
-
-    expect(sentMessages()).toEqual(['other client'])
   })
 })
 

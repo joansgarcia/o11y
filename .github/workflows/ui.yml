@@ -42,11 +42,11 @@ jobs:
           go-version-file: go.mod
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Check that @geto11y/browser fits its size budget
-        run: pnpm --filter @geto11y/browser size
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Check that @geto11y/browser fits its size budget
+        run: pnpm --filter @geto11y/browser size
       - run: go build -tags ui -o bin/o11y .
       - name: Check that GET / serves the embedded UI
         run: |

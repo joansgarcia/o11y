@@ -38,6 +38,7 @@ export class EventQueue {
   private draining = false
   private due = false
   private stopped = false
+  private rateLimited = false
   private timer: ReturnType<typeof setTimeout> | undefined
   private wake: (() => void) | undefined
 
@@ -83,20 +84,21 @@ export class EventQueue {
   // sent stays with its request.
   beacon(): void {
     const send = this.transport.beacon
-    if (!send)
+    if (!send || this.rateLimited)
       return
+    // What the beacon refuses, such as an Event over its quota, must not hold back the rest.
+    const refused: O11YEvent[] = []
     try {
       while (this.pending.length > 0) {
         const batch = this.takeBatch()
-        if (!send(batch.body)) {
-          this.pending.unshift(...batch.events)
-          return
-        }
+        if (!send(batch.body))
+          refused.push(...batch.events)
       }
     }
     catch (err) {
       this.debug('beacon failed', err)
     }
+    this.pending.unshift(...refused)
   }
 
   stop(): void {
@@ -189,8 +191,10 @@ export class EventQueue {
       const exhausted = attempt === MAX_RETRIES
       if (exhausted)
         this.debug(`batch dropped after ${MAX_RETRIES} retries`)
-      if (!exhausted || response?.status === RATE_LIMITED)
+      this.rateLimited = response?.status === RATE_LIMITED
+      if (!exhausted || this.rateLimited)
         await this.sleep(toRetryDelay(attempt, response?.retryAfter))
+      this.rateLimited = false
       if (exhausted || this.stopped)
         return
     }

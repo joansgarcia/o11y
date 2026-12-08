@@ -23,8 +23,7 @@ await build({
 })
 const files = await readdir(OUT_DIR)
 const chunks = await Promise.all(files.map(file => readFile(join(OUT_DIR, file))))
-if (!process.argv.includes('--keep'))
-  await rm(OUT_DIR, { recursive: true, force: true })
+await rm(OUT_DIR, { recursive: true, force: true })
 
 const bytes = chunks.reduce((total, chunk) => total + gzipSync(chunk, { level: 9 }).length, 0)
 console.log(`@geto11y/browser: ${bytes} B gzip, budget ${BUDGET_BYTES} B`)

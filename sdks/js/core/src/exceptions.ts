@@ -5,7 +5,7 @@ import { parseStack } from './stack.ts'
 type Exception = O11YEvent['exceptions'][number]
 
 const MAX_EXCEPTIONS = 5
-const MAX_MESSAGE = 8192
+export const MAX_MESSAGE = 8192
 
 export function truncateCodePoints(text: string, max: number): string {
   if (text.length <= max)

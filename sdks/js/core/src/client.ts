@@ -1,7 +1,9 @@
 import type { O11YEvent } from './event.generated.ts'
+import type { RedactionTerms } from './redaction.ts'
 import type { InAppPattern, InAppRules } from './stack.ts'
 import { v7 as uuidV7 } from 'uuid'
-import { toExceptions, truncateCodePoints } from './exceptions.ts'
+import { MAX_MESSAGE, toExceptions, truncateCodePoints } from './exceptions.ts'
+import { redactEvent, toRedactionTerms } from './redaction.ts'
 import { toInAppRules } from './stack.ts'
 
 const MAX_TAGS = 50
@@ -27,6 +29,7 @@ export interface ClientOptions {
   release?: string
   debug?: boolean
   inAppExclude?: InAppPattern[]
+  redactKeys?: string[]
 }
 
 export interface Runtime {
@@ -39,12 +42,14 @@ export abstract class BaseClient {
   protected readonly options: ClientOptions
   private readonly runtime: Runtime
   private readonly inApp: InAppRules
+  private readonly redactionTerms: RedactionTerms
   private readonly inflight = new Set<Promise<void>>()
 
   protected constructor(options: ClientOptions, runtime: Runtime) {
     this.options = options
     this.runtime = runtime
     this.inApp = toInAppRules(options.inAppExclude)
+    this.redactionTerms = toRedactionTerms(options.redactKeys)
   }
 
   captureException(error: unknown, context: CaptureContext = {}): string | undefined {
@@ -116,7 +121,7 @@ export abstract class BaseClient {
     if (extra)
       event.extra = extra
 
-    return fitSize(event)
+    return fitSize(fitFields(redactEvent(event, this.redactionTerms)))
   }
 }
 
@@ -159,6 +164,17 @@ function toExtra(extra: CaptureContext['extra']): Record<string, unknown> | unde
   catch {
     return undefined
   }
+}
+
+// Redaction can lengthen a value, so the limits it may break apply again.
+function fitFields(event: O11YEvent): O11YEvent {
+  for (const exception of event.exceptions) {
+    if (exception.message !== undefined)
+      exception.message = truncateCodePoints(exception.message, MAX_MESSAGE)
+  }
+  if (event.extra && byteLength(JSON.stringify(event.extra)) > MAX_EXTRA_BYTES)
+    delete event.extra
+  return event
 }
 
 function fitSize(event: O11YEvent): O11YEvent {

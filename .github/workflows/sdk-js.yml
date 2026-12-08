@@ -3,8 +3,8 @@ name: sdk-js
 # Releases the SDK packages under sdks/js/ with Changesets, apart from the
 # binary (see docs/sdk-js-release.md). A push to main with pending changesets
 # opens or updates the "Version Packages" pull request; a push without them
-# publishes every package whose version is not on npm yet and pushes one tag
-# per package, such as @geto11y/core@0.1.0.
+# publishes every package whose version is not on npm yet, pushes one tag per
+# package, such as @geto11y/core@0.1.0, and creates its GitHub release.
 on:
   push:
     branches: [main]
@@ -31,8 +31,7 @@ jobs:
         with:
           version-script: pnpm version-packages
           publish-script: pnpm release
-          # The releases of this repository are those of the binary, and
-          # "latest" has to keep pointing at one of them.
-          create-github-releases: false
+          # One GitHub release per package, with its entry of CHANGELOG.md.
+          create-github-releases: true
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

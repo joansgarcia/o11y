@@ -2,7 +2,7 @@
 
 The SDK packages under `sdks/js/` (`@geto11y/core`, `@geto11y/node` and `@geto11y/browser`) are published to npm with [Changesets](https://changesets.dev), apart from the binary. Each package has its own version and follows [semantic versioning](https://semver.org): a release bumps only the packages that changed, plus a patch of those that depend on them. `@geto11y/node` and `@geto11y/browser` depend on the exact version of `@geto11y/core` they were released with.
 
-A release of a package leaves a git tag `<name>@<version>`, such as `@geto11y/core@0.1.0`. The tags `vX.Y.Z` and the GitHub releases belong to the binary ([`release.yml`](../.github/workflows/release.yml)).
+A release of a package leaves a git tag `<name>@<version>`, such as `@geto11y/core@0.1.0`, and a GitHub release of the same name with its entry of `CHANGELOG.md`. The tags `vX.Y.Z` and their releases belong to the binary ([`release.yml`](../.github/workflows/release.yml)).
 
 ## One-time setup
 
@@ -19,12 +19,14 @@ Once every package exists on npm, the token can be replaced by [trusted publishi
 
 1. In the pull request that changes a package, run `pnpm changeset`, choose the packages and the bump (patch, minor or major), and write the line that goes into the changelog. Commit the file it adds under `.changeset/`.
 2. When the pull request is merged into `main`, [`sdk-js.yml`](../.github/workflows/sdk-js.yml) opens the pull request "Version Packages", or updates it. It holds the new versions and the `CHANGELOG.md` of each package, and it collects every changeset merged since the last release.
-3. Merging "Version Packages" publishes the packages: the workflow builds and tests them, publishes to npm each version that is not there yet, and pushes the tags.
+3. Merging "Version Packages" publishes the packages: the workflow builds and tests them, publishes to npm each version that is not there yet, pushes the tags and creates the GitHub releases.
 
 A change that needs no release, such as one to the tests, needs no changeset.
 
 ## The first release
 
 The three packages are at `0.1.0` and none is on npm, so the first release needs no changeset: after the one-time setup, the first push to `main` that includes `sdk-js.yml` publishes `0.1.0` of the three. A changeset would bump them past `0.1.0` first.
+
+That first release has no `CHANGELOG.md` to take the notes from, so its three GitHub releases were written by hand.
 
 `pnpm changeset publish-plan` lists what a push to `main` would publish.

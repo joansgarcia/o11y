@@ -4,6 +4,20 @@ The rules a human or an agent holds in their head while writing and reviewing
 code here. Each rule's essence is here; the longer reasoning lives in the doc it
 links.
 
+## Core Principles
+
+### KISS (Keep It Simple)
+
+- Prefer the simplest solution that actually works
+- Avoid premature optimization
+- Optimize for clarity over cleverness
+
+### DRY (Don't Repeat Yourself)
+
+- Extract repeated logic into shared functions or utilities
+- Avoid copy-paste implementation drift
+- Introduce abstractions when repetition is real, not speculative
+
 ## Code Organization
 
 - **Single responsibility**: Each source file should have a clear, focused scope/purpose
@@ -40,11 +54,3 @@ Every test must be able to fail for a plausible real bug a user or caller would 
 - **No tautologies, details or duplicates:** Don't restate a default, a constant or a configuration; don't assert on pool sizes, caches or call counts; don't repeat a rule another test proves at the same seam.
 
 For the commands, the seams and their helpers, worked examples, red flags and TDD, read [`docs/TESTING_STANDARD.md`](./docs/TESTING_STANDARD.md).
-
-## TypeScript
-
-Applies to `ui/` and `sdks/js/`.
-
-- **Prefer isomorphic code**: Write runtime-agnostic code that works in Node, browser, and workers whenever possible
-- **Explicit return types**: Declare return types explicitly when possible
-- **Avoid complex inline types**: Extract complex types into dedicated `type` or `interface` declarations

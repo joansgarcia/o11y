@@ -13,7 +13,7 @@ func TestIngestRequestsAreLoggedWithoutTheClientIP(t *testing.T) {
 		t.Fatalf("start app: %v", err)
 	}
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, a.URL+"/api/ingest/v1/events?ingest_key=secret-key", strings.NewReader("{}"))
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, a.URL+"/api/ingest/events?ingest_key=secret-key", strings.NewReader("{}"))
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}

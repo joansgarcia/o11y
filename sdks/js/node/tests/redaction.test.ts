@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { O11yClient } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
-const FIXTURES = new URL('../../../../docs/raw/v1/fixtures/redaction/', import.meta.url)
+const FIXTURES = new URL('../../../../docs/raw/fixtures/redaction/', import.meta.url)
 
 interface FixtureException {
   type: string

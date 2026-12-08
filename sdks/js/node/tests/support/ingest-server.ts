@@ -7,7 +7,7 @@ import addFormats from 'ajv-formats'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 
 const schema = JSON.parse(
-  readFileSync(new URL('../../../../../docs/raw/v1/event.schema.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../../../docs/raw/event.schema.json', import.meta.url), 'utf8'),
 )
 
 const ajv = new Ajv2020({ allErrors: true, strict: false })

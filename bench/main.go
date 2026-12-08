@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	ingestPath = "/api/ingest/v1/events"
+	ingestPath = "/api/ingest/events"
 	keyHeader  = "X-O11y-Ingest-Key"
 	// idPlaceholder stands for the event_id in the body template.
 	idPlaceholder = "00000000-0000-0000-0000-000000000000"

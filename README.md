@@ -12,9 +12,9 @@ The [deployment guide](docs/deploy.md) covers Docker Compose, backups, upgrades 
 
 ## Public contract
 
-o11y follows [semantic versioning](https://semver.org). Its public contract is only:
+o11y is released with [semantic versioning](https://semver.org), and so are its SDK packages. The public contract of o11y is only:
 
 - **the ingest protocol**: the HTTP API through which SDKs send Events to an o11y server;
 - **the binary**: the `o11y` commands, their flags and `O11Y_*` environment variables, the data directory it reads, and the image's volume, port and defaults.
 
-A breaking change to either needs a new major version. The Go packages in this repository are not part of the contract: they are the implementation of the binary, and they can change in any release. Do not import them.
+The ingest protocol has no version of its own: it has one endpoint and one shape of Event, and it changes with the releases of o11y. A breaking change to either is listed in [`CHANGELOG.md`](CHANGELOG.md) and in the notes of the release that makes it. The Go packages in this repository are not part of the contract: they are the implementation of the binary, and they can change in any release. Do not import them.

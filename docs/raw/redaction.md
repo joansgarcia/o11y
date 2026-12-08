@@ -1,8 +1,8 @@
-# Redaction rules v1
+# Redaction rules
 
 This is the normative list of the values an o11y server replaces with `"[redacted]"` before an Event is stored. SDKs SHOULD apply the same rules before sending, but only the server is a guarantee: it applies them to every Event it accepts, after validation and before the Event reaches disk, and before it computes the Group Key. [`fixtures/redaction/`](fixtures/redaction/) holds Events with the Event they are stored as; the server's tests and the SDKs' tests both load them.
 
-The marker is always the string `[redacted]`, with no hash, length or other trace of the value. The server never rejects an Event because it holds sensitive data. Adding a term or a pattern is an additive change within v1.
+The marker is always the string `[redacted]`, with no hash, length or other trace of the value. The server never rejects an Event because it holds sensitive data.
 
 ## By key name
 

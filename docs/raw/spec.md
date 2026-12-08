@@ -197,3 +197,5 @@ An SDK MUST follow these rules:
 - Every valid body matches `event.schema.json#/$defs/batch`, and every invalid one breaks it, except those with `beyond_schema`, which explains the rule the schema cannot express.
 
 [`generate.py`](./generate.py) writes the fixtures. The JSON files are the contract; edit the script and run it to change them.
+
+A valid fixture is frozen once it is merged: a server MUST keep accepting it, so that an SDK that is already installed keeps working. The protocol grows by adding fixtures. Changing or removing a valid fixture is a breaking change, and [`CHANGELOG.md`](../../CHANGELOG.md) describes it.

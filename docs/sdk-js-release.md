@@ -28,4 +28,6 @@ A change that needs no release, such as one to the tests, needs no changeset.
 
 The three packages went out at `0.1.0` without a changeset, since they were at that version and not on npm: a changeset would have bumped them first. That release used an npm token, since a trusted publisher needs the package to exist, and has no `CHANGELOG.md` to take the notes from, so its three GitHub releases were written by hand.
 
+That first release has no `CHANGELOG.md` to take the notes from, so its three GitHub releases were written by hand.
+
 `pnpm changeset publish-plan` lists what a push to `main` would publish.

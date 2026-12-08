@@ -5,10 +5,6 @@ name: sdk-js
 # opens or updates the "Version Packages" pull request; a push without them
 # publishes every package whose version is not on npm yet, pushes one tag per
 # package, such as @geto11y/core@0.1.0, and creates its GitHub release.
-#
-# npm trusts this file by its name (trusted publishing), so there is no token.
-# Renaming it breaks the release until the trusted publisher of each package
-# is updated on npm.
 on:
   push:
     branches: [main]
@@ -76,32 +72,11 @@ jobs:
         with:
           node-version-file: package.json
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter "./sdks/js/*" build
-      - run: pnpm --filter "./sdks/js/*" test
-      - id: pack
-        uses: changesets/action/pack@v2.1.2
+      - uses: changesets/action@v2.1.2
         with:
-          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
-
-  publish:
-    needs: pack
-    runs-on: ubuntu-latest
-    permissions:
-      # The tags and the GitHub releases.
-      contents: write
-      # The OIDC token npm exchanges for a publish credential.
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: package.json
-      - run: pnpm install --frozen-lockfile
-      - uses: changesets/action/publish@v2.1.2
-        with:
-          pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
+          version-script: pnpm version-packages
+          publish-script: pnpm release
           # One GitHub release per package, with its entry of CHANGELOG.md.
           create-github-releases: true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

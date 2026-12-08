@@ -4,7 +4,6 @@ import type { Context, O11YEvent } from './event.generated.ts'
 import type { RedactionTerms } from './redaction.ts'
 import type { InAppPattern, InAppRules } from './stack.ts'
 import type { Transport } from './transport.ts'
-import { v7 as uuidV7 } from 'uuid'
 import { toBreadcrumb, toMaxBreadcrumbs } from './breadcrumbs.ts'
 import { toExtra, toGroupKey, toTags, toUser } from './context.ts'
 import { toExceptions } from './exceptions.ts'
@@ -14,6 +13,7 @@ import { EventQueue } from './queue.ts'
 import { redactEvent, toRedactionTerms } from './redaction.ts'
 import { Scope } from './scope.ts'
 import { toInAppRules } from './stack.ts'
+import { uuidV7 } from './uuid.ts'
 
 const DEFAULT_FLUSH_TIMEOUT_MS = 2000
 const DEFAULT_SAMPLE_RATE = 1

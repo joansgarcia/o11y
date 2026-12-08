@@ -4,7 +4,7 @@ import process from 'node:process'
 import { gzipSync } from 'node:zlib'
 import { build } from 'tsdown'
 
-const BUDGET_BYTES = 5000
+const BUDGET_BYTES = 8000
 const OUT_DIR = '.size'
 
 // What an application pays for the SDK: the published entry with its

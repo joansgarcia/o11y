@@ -27,7 +27,7 @@ beforeEach(async () => {
   navigator.sendBeacon = (url, body) => {
     if (!beaconTakes || Buffer.byteLength(body as string) > KEEPALIVE_QUOTA)
       return false
-    void nodeFetch(url, { method: 'POST', body: body as string })
+    nodeFetch(url, { method: 'POST', body: body as string })
     return true
   }
 })

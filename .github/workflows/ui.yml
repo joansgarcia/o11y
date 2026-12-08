@@ -48,6 +48,10 @@ jobs:
       - name: Check that @geto11y/browser fits its size budget
         run: pnpm --filter @geto11y/browser size
       - run: go build -tags ui -o bin/o11y .
+      - name: Walk the embedded UI in a browser
+        run: |
+          pnpm --filter @geto11y/ui exec playwright install --with-deps chromium
+          pnpm --filter @geto11y/ui test:e2e
       - name: Check that GET / serves the embedded UI
         run: |
           bin/o11y serve --http=127.0.0.1:8090 --dir="$RUNNER_TEMP/data" &

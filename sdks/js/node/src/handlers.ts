@@ -50,7 +50,7 @@ function onUncaughtException(error: unknown, origin: NodeJS.UncaughtExceptionOri
     callOnFatalError(target, error)
   })
   if (exits)
-    void Promise.all(reported).then(() => process.exit(FATAL_EXIT_CODE))
+    Promise.all(reported).then(() => process.exit(FATAL_EXIT_CODE))
 }
 
 // A listener of this event stops Node from applying --unhandled-rejections,
@@ -69,7 +69,7 @@ function onUnhandledRejection(reason: unknown): void {
     return
   }
 
-  for (const target of targets) void report(target, reason, 'unhandledrejection')
+  for (const target of targets) report(target, reason, 'unhandledrejection')
   if (unhandled && mode === 'warn-with-error-code') {
     process.emitWarning(inspect(reason), 'UnhandledPromiseRejectionWarning')
     process.exitCode = FATAL_EXIT_CODE

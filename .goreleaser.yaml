@@ -8,7 +8,7 @@ project_name: o11y
 
 before:
   hooks:
-    # The Vite build in ui/build/, which the ui tag embeds.
+    # The UI build in ui/build/, which the ui tag embeds.
     - pnpm build
 
 builds:

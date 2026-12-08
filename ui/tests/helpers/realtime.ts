@@ -1,4 +1,4 @@
-import { flush } from 'solid-js'
+import { flushSync } from 'svelte'
 import { vi } from 'vitest'
 
 export class FakeEventSource extends EventTarget {
@@ -23,21 +23,21 @@ export class FakeEventSource extends EventTarget {
     this.dispatchEvent(new MessageEvent(kind, {
       data: JSON.stringify(data),
     }))
-    flush()
+    flushSync()
   }
 
   // The browser retries by itself.
   drop() {
     this.readyState = FakeEventSource.CONNECTING
     this.dispatchEvent(new Event('error'))
-    flush()
+    flushSync()
   }
 
   // After an error status the browser gives up.
   refuse() {
     this.readyState = FakeEventSource.CLOSED
     this.dispatchEvent(new Event('error'))
-    flush()
+    flushSync()
   }
 }
 

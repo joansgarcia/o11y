@@ -1,4 +1,4 @@
-import type { KeyItem } from '../api'
+import type { KeyItem } from './api'
 
 // The key lives only in memory, so a reload never shows it again: history
 // state would survive the reload.

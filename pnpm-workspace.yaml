@@ -1,17 +1,15 @@
 minimumReleaseAgeExcludePrune: true
 trustPolicy: no-downgrade
-
-peerDependencyRules:
-  allowedVersions:
-    # The solid option of @antfu/eslint-config pins Solid 1 rules; ui/ adds
-    # the Solid 2 config of a newer eslint-plugin-solid by hand (ADR 0003).
-    '@antfu/eslint-config>eslint-plugin-solid': '0.20'
-
 shellEmulator: true
 
 packages:
   - ui
   - sdks/js/*
+
+overrides:
+  # chokidar 4.0.2 and 4.0.3 were published without provenance, which the
+  # trust policy refuses; 4.0.1 has it and fits the range of svelte-check.
+  svelte-check>chokidar: 4.0.1
 
 catalogs:
   cli:
@@ -19,20 +17,22 @@ catalogs:
     '@changesets/cli': ^3.1.0
     eslint: ^10.15.0
     eslint-plugin-format: ^2.0.1
-    eslint-plugin-solid: ~0.20.1
+    eslint-plugin-svelte: ^3.24.1
     jiti: ^2.7.0
     json-schema-to-typescript: ^16.0.0
+    svelte-eslint-parser: ^1.13.0
     tsdown: ^0.23.8
     typescript: ~6.0.3
     vite: ^8.3.8
-  solid:
-    '@solid-primitives/i18n': ^3.0.1
-    '@solidjs/router': ^2.0.1
-    '@solidjs/testing-library': 1.0.0-rc.2
-    '@solidjs/vite-plugin': ^3.0.1
-    '@solidjs/web': ^2.0.4
-    solid-js: ^2.0.4
+  svelte:
+    '@sveltejs/adapter-static': ^4.0.1
+    '@sveltejs/kit': ^3.2.0
+    '@sveltejs/vite-plugin-svelte': ^7.3.1
+    '@testing-library/svelte': ^5.4.2
+    svelte: ^5.57.3
+    svelte-check: ^4.7.8
   testing:
+    '@playwright/test': ^1.50.0
     ajv: ^8.20.0
     ajv-formats: ^3.0.1
     jsdom: ^31.0.1

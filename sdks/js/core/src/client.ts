@@ -63,6 +63,8 @@ export interface Runtime {
   platform: string
   sdk: { name: string, version: string }
   contexts?: O11YEvent['contexts']
+  // The origin of the page, in a browser.
+  origin?: string
 }
 
 export abstract class BaseClient {
@@ -83,7 +85,7 @@ export abstract class BaseClient {
       maxQueueSize: options.maxQueueSize,
       debug: (message, err) => this.debug(message, err),
     })
-    this.inApp = toInAppRules(options.inAppExclude)
+    this.inApp = toInAppRules(options.inAppExclude, runtime.origin)
     this.redactionTerms = toRedactionTerms(options.redactKeys)
     this.maxBreadcrumbs = toMaxBreadcrumbs(options.maxBreadcrumbs)
     this.sampleRate = toSampleRate(options.sampleRate)
@@ -130,6 +132,10 @@ export abstract class BaseClient {
 
   protected captureUnhandled(error: unknown, mechanism: Mechanism, level: Level): string | undefined {
     return this.capture(error, { level }, { handled: false, mechanism })
+  }
+
+  protected beacon(): void {
+    this.queue.beacon()
   }
 
   protected currentScope(): Scope {

@@ -15,15 +15,18 @@ const JSC_CODE_MARKER = /^(?:global|eval|module) code$/
 const NO_FILE = /^(?:<anonymous>|native|unknown location|index \d+|\[native code\])$/
 const LOCATION = /^(.+?)(?::(\d+))?(?::(\d+))?$/
 const DEPENDENCY = /(?:^|[\\/])node_modules[\\/]/
+const WEB_URL = /^https?:\/\//
 
 export type InAppPattern = string | RegExp
 
 export interface InAppRules {
   exclude: readonly InAppPattern[]
+  // The origin of the page: a script served from another one is not the application's.
+  origin: string | undefined
 }
 
 // The RegExps are copies: matching writes lastIndex, and the host application's may be frozen or in use.
-export function toInAppRules(exclude: unknown): InAppRules {
+export function toInAppRules(exclude: unknown, origin?: string): InAppRules {
   const patterns: InAppPattern[] = []
   for (const pattern of Array.isArray(exclude)
     ? exclude
@@ -33,7 +36,7 @@ export function toInAppRules(exclude: unknown): InAppRules {
     else if (typeof pattern === 'string' && pattern !== '')
       patterns.push(pattern)
   }
-  return { exclude: patterns }
+  return { exclude: patterns, origin }
 }
 
 export function parseStack(stack: string, message: string, rules: InAppRules): Frame[] {
@@ -124,6 +127,8 @@ function toFrame(name: string, location: string, rules: InAppRules): Frame {
 
 function isInApp(filename: string | undefined, rules: InAppRules): boolean {
   if (filename === undefined || filename.startsWith('node:') || DEPENDENCY.test(filename))
+    return false
+  if (rules.origin !== undefined && WEB_URL.test(filename) && !filename.startsWith(`${rules.origin}/`))
     return false
   return !rules.exclude.some(pattern => matches(pattern, filename))
 }

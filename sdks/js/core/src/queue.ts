@@ -1,9 +1,12 @@
 import type { O11YEvent } from './event.generated.ts'
 import type { Transport, TransportResponse } from './transport.ts'
+import { byteLength } from './json.ts'
 
 const FLUSH_INTERVAL_MS = 1000
 const FLUSH_AT = 10
 const MAX_BATCH = 100
+const BATCH_START = '{"events":['
+const BATCH_END = ']}'
 const DEFAULT_MAX_QUEUE_SIZE = 100
 const MAX_RETRIES = 3
 const MIN_BACKOFF_MS = 1000
@@ -18,6 +21,11 @@ export type Debug = (message: string, err?: unknown) => void
 export interface QueueOptions {
   maxQueueSize?: number | undefined
   debug: Debug
+}
+
+interface Batch {
+  events: O11YEvent[]
+  body: string
 }
 
 export class EventQueue {
@@ -71,6 +79,26 @@ export class EventQueue {
     })
   }
 
+  // Gives what is waiting to the transport's beacon. What is already being
+  // sent stays with its request.
+  beacon(): void {
+    const send = this.transport.beacon
+    if (!send)
+      return
+    try {
+      while (this.pending.length > 0) {
+        const batch = this.takeBatch()
+        if (!send(batch.body)) {
+          this.pending.unshift(...batch.events)
+          return
+        }
+      }
+    }
+    catch (err) {
+      this.debug('beacon failed', err)
+    }
+  }
+
   stop(): void {
     this.stopped = true
     this.pending = []
@@ -103,9 +131,9 @@ export class EventQueue {
     try {
       while (this.hasBatchToSend()) {
         this.due = false
-        const batch = this.pending.splice(0, MAX_BATCH)
-        this.inFlight = batch.length
-        await this.deliver(batch)
+        const batch = this.takeBatch()
+        this.inFlight = batch.events.length
+        await this.deliver(batch.body)
       }
     }
     catch (err) {
@@ -118,6 +146,23 @@ export class EventQueue {
       return
     }
     this.settleWaiters(true)
+  }
+
+  private takeBatch(): Batch {
+    const maxBytes = this.transport.maxBodyBytes ?? Infinity
+    const events: O11YEvent[] = []
+    const parts: string[] = []
+    let bytes = BATCH_START.length + BATCH_END.length
+    for (const event of this.pending.slice(0, MAX_BATCH)) {
+      const part = JSON.stringify(event)
+      bytes += byteLength(part) + 1
+      if (bytes > maxBytes && events.length > 0)
+        break
+      events.push(event)
+      parts.push(part)
+    }
+    this.pending.splice(0, events.length)
+    return { events, body: BATCH_START + parts.join(',') + BATCH_END }
   }
 
   private settleWaiters(drained: boolean): void {
@@ -133,8 +178,7 @@ export class EventQueue {
 
   // One batch at a time: while it waits to be retried nothing else is sent,
   // which is the pause the protocol asks for after a 429.
-  private async deliver(batch: O11YEvent[]): Promise<void> {
-    const body = JSON.stringify({ events: batch })
+  private async deliver(body: string): Promise<void> {
     for (let attempt = 0; ; attempt++) {
       const response = await this.send(body)
       if (response && !RETRYABLE_STATUSES.includes(response.status)) {

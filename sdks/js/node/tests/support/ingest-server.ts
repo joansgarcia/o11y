@@ -3,11 +3,13 @@ import type { AddressInfo } from 'node:net'
 import { Buffer } from 'node:buffer'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { join } from 'node:path'
 import addFormats from 'ajv-formats'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 
 const schema = JSON.parse(
-  readFileSync(new URL('../../../../../docs/raw/event.schema.json', import.meta.url), 'utf8'),
+  // A path, not a URL: under jsdom the global URL is not the one node:fs takes.
+  readFileSync(join(import.meta.dirname, '../../../../../docs/raw/event.schema.json'), 'utf8'),
 )
 
 const ajv = new Ajv2020({ allErrors: true, strict: false })
@@ -33,6 +35,7 @@ export interface ReceivedRequest {
   path: string
   headers: IncomingMessage['headers']
   body: unknown
+  bytes: number
   events: Record<string, any>[]
   schemaErrors: string[]
   receivedAt: number
@@ -56,7 +59,8 @@ export async function startIngestServer(): Promise<IngestServer> {
   const server: Server = createServer(async (req, res) => {
     const chunks: Buffer[] = []
     for await (const chunk of req) chunks.push(chunk as Buffer)
-    const raw = Buffer.concat(chunks).toString('utf8')
+    const bytes = Buffer.concat(chunks)
+    const raw = bytes.toString('utf8')
 
     let body: unknown
     let schemaErrors: string[] = []
@@ -75,6 +79,7 @@ export async function startIngestServer(): Promise<IngestServer> {
       path: req.url ?? '',
       headers: req.headers,
       body,
+      bytes: bytes.length,
       events: (body as { events?: Record<string, any>[] } | undefined)?.events ?? [],
       schemaErrors,
       receivedAt: Date.now(),

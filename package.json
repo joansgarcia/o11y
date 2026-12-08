@@ -11,6 +11,7 @@
     "fmt": "eslint --cache . --fix",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
+    "clean": "pnpm -r exec rm -rf node_modules && rm -rf node_modules",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install --lockfile-only"
   },
@@ -19,7 +20,8 @@
     "@changesets/cli": "catalog:cli",
     "eslint": "catalog:cli",
     "eslint-plugin-format": "catalog:cli",
-    "eslint-plugin-solid": "catalog:cli",
-    "jiti": "catalog:cli"
+    "eslint-plugin-svelte": "catalog:cli",
+    "jiti": "catalog:cli",
+    "svelte-eslint-parser": "catalog:cli"
   }
 }

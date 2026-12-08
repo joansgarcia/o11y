@@ -1,11 +1,8 @@
 {
-  "extends": "../tsconfig.base.json",
+  "extends": ["$app/tsconfig", "../tsconfig.base.json"],
   "compilerOptions": {
-    "jsx": "preserve",
-    "jsxImportSource": "@solidjs/web",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "resolveJsonModule": true,
-    "types": ["vite/client"]
+    "resolveJsonModule": true
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": ["src", "tests", "e2e", "vite.config.ts", "playwright.config.ts"]
 }

@@ -14,8 +14,8 @@ import (
 	"github.com/joansgarcia/o11y/core"
 )
 
-// assetsPrefix starts the path of every asset of the UI build, the
-// build.assetsDir of Vite.
+// assetsPrefix starts the path of every asset of the UI build, the appDir
+// of SvelteKit.
 const assetsPrefix = "/assets/"
 
 type statusRecorder struct {

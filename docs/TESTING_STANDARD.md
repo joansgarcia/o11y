@@ -11,7 +11,7 @@ Do not write tautological tests, and avoid testing internal implementation detai
 
 | Command | What it runs |
 | --- | --- |
-| `make test` | Everything: the UI tests, `go test -race ./...` with the placeholder page, and `apis`, `cmd` and `ui` again against the embedded Vite build. |
+| `make test` | Everything: the UI tests, `go test -race ./...` with the placeholder page, and `apis`, `cmd` and `ui` again against the embedded UI build. |
 | `pnpm test` | The UI tests. |
 | `go test -race -run TestName ./core` | One test while you work on it. |
 

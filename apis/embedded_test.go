@@ -8,7 +8,7 @@ import (
 )
 
 // TestEmbeddedUI checks the web UI built into the binary it runs in: with
-// the ui tag, GET / serves the index.html of the Vite build, and without it,
+// the ui tag, GET / serves the index.html of the UI build, and without it,
 // a placeholder page.
 func TestEmbeddedUI(t *testing.T) {
 	if !ui.Embedded {
@@ -30,7 +30,7 @@ func TestEmbeddedUI(t *testing.T) {
 			Path:            "/",
 			ExpectedStatus:  http.StatusOK,
 			ExpectedHeaders: map[string]string{"Content-Type": "text/html; charset=utf-8"},
-			ExpectedContent: []string{`<div id="app">`, `<script type="module"`},
+			ExpectedContent: []string{`<div id="app">`, `/assets/immutable/entry/start.`},
 		},
 		{
 			Name:            "UI route serves its index.html",

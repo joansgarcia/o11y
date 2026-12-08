@@ -4,14 +4,22 @@ BINARY := o11y
 LDFLAGS := -s -w -X main.version=$(VERSION)
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
 
-# TAGS=ui embeds the Vite build in ui/build/, which pnpm build must produce
+# TAGS=ui embeds the UI build in ui/build/, which pnpm build must produce
 # first. Without it the binary serves a placeholder page.
 TAGS ?=
 
-.PHONY: dev build test lint bench
+.PHONY: dev dev-server dev-ui build test lint bench
 
+# dev runs the server and the UI together; Vite proxies /api to the server,
+# so the UI to open is the one Vite prints.
 dev:
+	$(MAKE) -j2 dev-server dev-ui
+
+dev-server:
 	go run . serve --log-level=debug
+
+dev-ui:
+	pnpm --filter @geto11y/ui dev
 
 build:
 	CGO_ENABLED=0 go build -tags "$(TAGS)" -trimpath -ldflags "$(LDFLAGS)" -o bin/$(BINARY) .

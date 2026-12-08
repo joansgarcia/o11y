@@ -42,8 +42,14 @@ go.work.sum
 # JS dependencies
 node_modules/
 
-# Vite output, embedded by builds with the ui tag
+# UI build, embedded by builds with the ui tag
 /ui/build/
+
+# Files SvelteKit generates
+/ui/.svelte-kit/
+
+# Playwright output
+/ui/test-results/
 
 # GoReleaser output
 /dist/

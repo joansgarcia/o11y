@@ -4,7 +4,6 @@ import type { Context, O11YEvent } from './event.generated.ts'
 import type { RedactionTerms } from './redaction.ts'
 import type { InAppPattern, InAppRules } from './stack.ts'
 import type { Transport } from './transport.ts'
-import { v7 as uuidV7 } from 'uuid'
 import { toBreadcrumb, toMaxBreadcrumbs } from './breadcrumbs.ts'
 import { toExtra, toGroupKey, toTags, toUser } from './context.ts'
 import { toExceptions } from './exceptions.ts'
@@ -14,6 +13,7 @@ import { EventQueue } from './queue.ts'
 import { redactEvent, toRedactionTerms } from './redaction.ts'
 import { Scope } from './scope.ts'
 import { toInAppRules } from './stack.ts'
+import { uuidV7 } from './uuid.ts'
 
 const DEFAULT_FLUSH_TIMEOUT_MS = 2000
 const DEFAULT_SAMPLE_RATE = 1
@@ -63,6 +63,8 @@ export interface Runtime {
   platform: string
   sdk: { name: string, version: string }
   contexts?: O11YEvent['contexts']
+  // The origin of the page, in a browser.
+  origin?: string
 }
 
 export abstract class BaseClient {
@@ -83,7 +85,7 @@ export abstract class BaseClient {
       maxQueueSize: options.maxQueueSize,
       debug: (message, err) => this.debug(message, err),
     })
-    this.inApp = toInAppRules(options.inAppExclude)
+    this.inApp = toInAppRules(options.inAppExclude, runtime.origin)
     this.redactionTerms = toRedactionTerms(options.redactKeys)
     this.maxBreadcrumbs = toMaxBreadcrumbs(options.maxBreadcrumbs)
     this.sampleRate = toSampleRate(options.sampleRate)
@@ -130,6 +132,10 @@ export abstract class BaseClient {
 
   protected captureUnhandled(error: unknown, mechanism: Mechanism, level: Level): string | undefined {
     return this.capture(error, { level }, { handled: false, mechanism })
+  }
+
+  protected beacon(): void {
+    this.queue.beacon()
   }
 
   protected currentScope(): Scope {

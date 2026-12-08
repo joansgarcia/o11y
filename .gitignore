@@ -51,4 +51,5 @@ node_modules/
 # SDK JS
 /sdks/js/*/dist/
 /sdks/js/core/src/event.generated.ts
+/sdks/js/browser/.size/
 .eslintcache

@@ -29,9 +29,6 @@
     "build": "pnpm generate && tsdown",
     "typecheck": "pnpm generate && tsc -p tsconfig.json"
   },
-  "dependencies": {
-    "uuid": "catalog:runtime"
-  },
   "devDependencies": {
     "@types/node": "catalog:types",
     "json-schema-to-typescript": "catalog:cli",

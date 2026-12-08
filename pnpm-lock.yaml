@@ -33,10 +33,6 @@ catalogs:
     vite:
       specifier: ^8.3.8
       version: 8.3.8
-  runtime:
-    uuid:
-      specifier: ^14.0.0
-      version: 14.0.3
   solid:
     '@solid-primitives/i18n':
       specifier: ^3.0.1
@@ -94,11 +90,35 @@ importers:
         specifier: catalog:cli
         version: 2.7.0
 
-  sdks/js/core:
+  sdks/js/browser:
     dependencies:
-      uuid:
-        specifier: catalog:runtime
-        version: 14.0.3
+      '@geto11y/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: catalog:types
+        version: 24.19.4
+      ajv:
+        specifier: catalog:testing
+        version: 8.20.0
+      ajv-formats:
+        specifier: catalog:testing
+        version: 3.0.1(ajv@8.20.0)
+      jsdom:
+        specifier: catalog:testing
+        version: 31.0.1
+      tsdown:
+        specifier: catalog:cli
+        version: 0.23.8(typescript@6.0.3)
+      typescript:
+        specifier: catalog:cli
+        version: 6.0.3
+      vitest:
+        specifier: catalog:testing
+        version: 5.1.2(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
+
+  sdks/js/core:
     devDependencies:
       '@types/node':
         specifier: catalog:types
@@ -2516,10 +2536,6 @@ packages:
 
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
-
-  uuid@14.0.3:
-    resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
-    hasBin: true
 
   validate-html-nesting@1.2.4:
     resolution: {integrity: sha512-doQi7e8EJ2OWneSG1aZpJluS6A49aZM0+EICXWKm1i6WvqTLmq0tpUcImc4KTWG50mORO0C4YDBtOCSYvElftw==}
@@ -5081,8 +5097,6 @@ snapshots:
       punycode: 2.3.1
 
   util-deprecate@1.0.2: {}
-
-  uuid@14.0.3: {}
 
   validate-html-nesting@1.2.4: {}
 

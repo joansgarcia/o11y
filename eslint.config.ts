@@ -7,6 +7,7 @@ export default eslint(
     formatters: true,
     ignores: [
       '**/dist/**',
+      'sdks/js/browser/.size/**',
       '**/*.generated.ts',
       'ui/build/**',
       'ui/headless/**',

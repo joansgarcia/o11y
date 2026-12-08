@@ -13,6 +13,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
   init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
   await server.close()
 })
@@ -55,6 +56,22 @@ describe('captureException', () => {
         { type: 'TypeError', message: 'x is undefined' },
       ],
     })
+  })
+
+  it('starts each event_id with the time of the capture, so ids sort by time', () => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+    })
+    init({ endpoint: server.endpoint, ingestKey: 'k' })
+
+    vi.setSystemTime(new Date('2026-12-08T10:00:00.000Z'))
+    const first = captureException(new Error('first'))
+    vi.setSystemTime(new Date('2026-12-08T10:00:00.001Z'))
+    const second = captureException(new Error('second'))
+
+    expect(first).toMatch(/^01a25518-8500-7/)
+    expect(second).toMatch(/^01a25518-8501-7/)
+    expect(first).not.toBe(second)
   })
 
   it('wraps a thrown non-Error as the protocol says', async () => {

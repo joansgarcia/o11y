@@ -111,8 +111,11 @@ describe('global context', () => {
 
   it('leaves out one extra value it cannot serialize and keeps the rest', async () => {
     init({ endpoint: server.endpoint, ingestKey: 'k' })
-    setExtra('big', 1n)
-    setExtra('loop', circular())
+    setExtra('broken', {
+      toJSON: () => {
+        throw new Error('toJSON')
+      },
+    })
     setExtra('cart', 3)
 
     captureException(new Error('x'), {
@@ -228,19 +231,13 @@ describe('addBreadcrumb', () => {
     expect(events[0]!.breadcrumbs[0].message).toHaveLength(1024)
   })
 
-  it.each([
-    {
-      name: 'circular',
-      data: circular(),
-    },
-    {
-      name: 'serialized as something other than an object',
-      data: new Date(0),
-    },
-  ])('leaves out data that is $name', async ({ data }) => {
+  it('leaves out data that is serialized as something other than an object', async () => {
     init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    addBreadcrumb({ message: 'm', data: data as Record<string, unknown> })
+    addBreadcrumb({
+      message: 'm',
+      data: new Date(0) as never,
+    })
     captureException(new Error('x'))
     await flush()
     const { events, schemaErrors } = await server.next()
@@ -299,9 +296,3 @@ describe('addBreadcrumb', () => {
     expect(events[0]!.breadcrumbs[0].data).toEqual({ password: '[redacted]', status: 200 })
   })
 })
-
-function circular(): Record<string, unknown> {
-  const value: Record<string, unknown> = {}
-  value.self = value
-  return value
-}

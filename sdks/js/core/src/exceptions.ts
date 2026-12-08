@@ -1,10 +1,11 @@
 import type { O11YEvent } from './event.generated.ts'
 import type { InAppRules } from './stack.ts'
+import { stringify } from './json.ts'
 import { parseStack } from './stack.ts'
 
 type Exception = O11YEvent['exceptions'][number]
 
-const MAX_EXCEPTIONS = 5
+export const MAX_EXCEPTIONS = 5
 export const MAX_MESSAGE = 8192
 
 export function truncateCodePoints(text: string, max: number): string {
@@ -59,7 +60,7 @@ function describe(value: unknown): string {
     return value
   try {
     return typeof value === 'object' && value !== null
-      ? JSON.stringify(value) ?? String(value)
+      ? stringify(value) ?? String(value)
       : String(value)
   }
   catch {

@@ -2,7 +2,7 @@ import type { Breadcrumb } from './event.generated.ts'
 import { toJsonRecord } from './json.ts'
 
 const DEFAULT_MAX_BREADCRUMBS = 50
-const PROTOCOL_MAX_BREADCRUMBS = 100
+export const PROTOCOL_MAX_BREADCRUMBS = 100
 const DEFAULT_TYPE = 'custom'
 export const MAX_BREADCRUMB_MESSAGE = 1024
 

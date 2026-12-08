@@ -6,6 +6,8 @@ const MAX_TAGS = 50
 const MAX_TAG_VALUE = 200
 const MAX_USER_ID = 200
 export const MAX_EXTRA_BYTES = 16384
+const MAX_GROUP_KEY_ENTRIES = 10
+const MAX_GROUP_KEY_ENTRY = 200
 const CONTEXT_NAMES = Object.keys({
   runtime: true,
   os: true,
@@ -13,6 +15,8 @@ const CONTEXT_NAMES = Object.keys({
 } satisfies Record<ContextName, true>)
 
 export type ContextName = keyof NonNullable<O11YEvent['contexts']>
+
+export type GroupKey = NonNullable<O11YEvent['group_key']>
 
 export interface User {
   id: string
@@ -54,6 +58,19 @@ export function toUser(user: unknown): User | undefined {
   return {
     id: truncateCodePoints(id, MAX_USER_ID),
   }
+}
+
+// A Custom Group Key is never trimmed to fit: a shorter one would group the
+// Event with others it does not belong to.
+export function toGroupKey(groupKey: unknown): GroupKey | undefined {
+  if (!Array.isArray(groupKey) || groupKey.length < 1 || groupKey.length > MAX_GROUP_KEY_ENTRIES)
+    return undefined
+  const valid = groupKey.every(entry => typeof entry === 'string'
+    && entry !== ''
+    && (entry.length <= MAX_GROUP_KEY_ENTRY || Array.from(entry).length <= MAX_GROUP_KEY_ENTRY))
+  return valid
+    ? [...groupKey] as GroupKey
+    : undefined
 }
 
 export function toExtra(extra: Record<string, unknown>): Record<string, unknown> | undefined {

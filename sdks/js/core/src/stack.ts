@@ -50,6 +50,16 @@ export function parseStack(stack: string, message: string, rules: InAppRules): F
   return dropMiddle(atSign).map(frame => parseAtSign(frame[1]!, frame[2]!, rules))
 }
 
+export function dropMiddle<T>(frames: T[]): T[] {
+  if (frames.length <= MAX_FRAMES)
+    return frames
+  const half = MAX_FRAMES / 2
+  return [
+    ...frames.slice(0, half),
+    ...frames.slice(-half),
+  ]
+}
+
 // V8 prints "Name: message" before the frames, and a line of the message can look like one.
 function withoutHeader(stack: string, message: string): string {
   const start = message === ''
@@ -64,16 +74,6 @@ function withoutHeader(stack: string, message: string): string {
   return isHeader
     ? rest
     : stack
-}
-
-function dropMiddle<T>(frames: T[]): T[] {
-  if (frames.length <= MAX_FRAMES)
-    return frames
-  const half = MAX_FRAMES / 2
-  return [
-    ...frames.slice(0, half),
-    ...frames.slice(-half),
-  ]
 }
 
 function parseV8(line: string, rules: InAppRules): Frame {

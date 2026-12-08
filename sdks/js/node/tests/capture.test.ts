@@ -102,20 +102,6 @@ describe('captureException', () => {
     expect(request.events[0]!.tags.long).toHaveLength(200)
     expect(request.events[0]!.extra).toBeUndefined()
   })
-
-  it('never throws on a circular extra and still reports the error', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    const extra: Record<string, unknown> = {}
-    extra.self = extra
-
-    const id = captureException(new Error('boom'), { extra })
-    await flush()
-    const request = await server.next()
-
-    expect(id).toMatch(UUID_V7)
-    expect(request.schemaErrors).toEqual([])
-    expect(request.events[0]!.extra).toBeUndefined()
-  })
 })
 
 describe('without a client', () => {

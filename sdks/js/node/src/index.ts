@@ -71,4 +71,4 @@ export function close(timeoutMs?: number): Promise<boolean> {
 
 export { O11yClient } from './client.ts'
 export type { NodeClientOptions } from './client.ts'
-export type { BreadcrumbInput, CaptureContext, Context, ContextName, Level, O11yEvent, User } from '@geto11y/core'
+export type { BeforeSend, BreadcrumbInput, CaptureContext, Context, ContextName, EventHint, Level, O11yEvent, User } from '@geto11y/core'

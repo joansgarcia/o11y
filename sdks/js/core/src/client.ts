@@ -5,17 +5,18 @@ import type { RedactionTerms } from './redaction.ts'
 import type { InAppPattern, InAppRules } from './stack.ts'
 import type { Transport } from './transport.ts'
 import { v7 as uuidV7 } from 'uuid'
-import { MAX_BREADCRUMB_MESSAGE, toBreadcrumb, toMaxBreadcrumbs } from './breadcrumbs.ts'
-import { MAX_EXTRA_BYTES, toExtra, toTags, toUser } from './context.ts'
-import { MAX_MESSAGE, toExceptions, truncateCodePoints } from './exceptions.ts'
-import { asRecord, byteLength } from './json.ts'
+import { toBreadcrumb, toMaxBreadcrumbs } from './breadcrumbs.ts'
+import { toExtra, toGroupKey, toTags, toUser } from './context.ts'
+import { toExceptions } from './exceptions.ts'
+import { asRecord, toJsonRecord } from './json.ts'
+import { fitFields, fitSize } from './limits.ts'
 import { EventQueue } from './queue.ts'
 import { redactEvent, toRedactionTerms } from './redaction.ts'
 import { Scope } from './scope.ts'
 import { toInAppRules } from './stack.ts'
 
-const MAX_EVENT_BYTES = 128 * 1024
 const DEFAULT_FLUSH_TIMEOUT_MS = 2000
+const DEFAULT_SAMPLE_RATE = 1
 export const LOG_PREFIX = '[o11y]'
 const LEVELS: readonly string[] = ['fatal', 'error', 'warning']
 
@@ -27,7 +28,16 @@ export interface CaptureContext {
   extra?: Record<string, unknown>
   user?: User
   level?: Level
+  // A Custom Group Key: 1 to 10 strings of 1 to 200 characters.
+  groupKey?: string[]
 }
+
+export interface EventHint {
+  originalException: unknown
+}
+
+// Returns the Event to send, or null to drop it.
+export type BeforeSend = (event: O11YEvent, hint: EventHint) => O11YEvent | null
 
 export interface ClientOptions {
   endpoint: string
@@ -35,6 +45,9 @@ export interface ClientOptions {
   environment?: string
   release?: string
   debug?: boolean
+  // The share of Events to send, from 0 to 1.
+  sampleRate?: number
+  beforeSend?: BeforeSend
   inAppExclude?: InAppPattern[]
   redactKeys?: string[]
   maxBreadcrumbs?: number
@@ -58,6 +71,7 @@ export abstract class BaseClient {
   private readonly inApp: InAppRules
   private readonly redactionTerms: RedactionTerms
   private readonly maxBreadcrumbs: number
+  private readonly sampleRate: number
   private readonly queue: EventQueue
   private readonly globalScope = new Scope()
   private closed = false
@@ -72,6 +86,7 @@ export abstract class BaseClient {
     this.inApp = toInAppRules(options.inAppExclude)
     this.redactionTerms = toRedactionTerms(options.redactKeys)
     this.maxBreadcrumbs = toMaxBreadcrumbs(options.maxBreadcrumbs)
+    this.sampleRate = toSampleRate(options.sampleRate)
   }
 
   captureException(error: unknown, context: CaptureContext = {}): string | undefined {
@@ -130,7 +145,17 @@ export abstract class BaseClient {
     try {
       if (this.closed)
         return undefined
-      const event = this.buildEvent(error, context, origin)
+      const built = this.buildEvent(error, context, origin)
+      if (Math.random() >= this.sampleRate) {
+        this.debug('Event dropped by sampleRate')
+        return undefined
+      }
+      const redacted = fitSize(fitFields(redactEvent(built, this.redactionTerms)))
+      const event = this.applyBeforeSend(redacted, error)
+      if (!event) {
+        this.debug('Event dropped by beforeSend')
+        return undefined
+      }
       return this.queue.add(event)
         ? event.event_id
         : undefined
@@ -139,6 +164,36 @@ export abstract class BaseClient {
       this.debug('capture failed', err)
       return undefined
     }
+  }
+
+  private applyBeforeSend(event: O11YEvent, error: unknown): O11YEvent | null {
+    const beforeSend = this.options.beforeSend
+    if (typeof beforeSend !== 'function')
+      return event
+    try {
+      // The hook gets a copy, so what it changed before throwing is not sent.
+      const result = beforeSend(structuredClone(event), { originalException: error })
+      if (result === null)
+        return null
+      const sendable = toSendable(result)
+      this.setGroupKey(sendable, sendable.group_key)
+      return fitSize(fitFields(sendable))
+    }
+    catch (err) {
+      this.debug('beforeSend failed, the Event is sent as it was', err)
+      return event
+    }
+  }
+
+  private setGroupKey(event: O11YEvent, groupKey: unknown): void {
+    delete event.group_key
+    if (groupKey === undefined)
+      return
+    const valid = toGroupKey(groupKey)
+    if (valid)
+      event.group_key = valid
+    else
+      this.debug('groupKey is not valid, the Event is sent without it')
   }
 
   private changeScope(action: string, change: (scope: Scope) => void): void {
@@ -201,39 +256,23 @@ export abstract class BaseClient {
     if (scope.breadcrumbs.length > 0)
       event.breadcrumbs = scope.breadcrumbs
 
-    return fitSize(fitFields(redactEvent(event, this.redactionTerms)))
+    this.setGroupKey(event, context.groupKey)
+
+    return event
   }
 }
 
-// Redaction can lengthen a value, so the limits it may break apply again.
-function fitFields(event: O11YEvent): O11YEvent {
-  for (const exception of event.exceptions) {
-    if (exception.message !== undefined)
-      exception.message = truncateCodePoints(exception.message, MAX_MESSAGE)
-  }
-  if (event.extra && byteLength(JSON.stringify(event.extra)) > MAX_EXTRA_BYTES)
-    delete event.extra
-  for (const breadcrumb of event.breadcrumbs ?? []) {
-    if (breadcrumb.message !== undefined)
-      breadcrumb.message = truncateCodePoints(breadcrumb.message, MAX_BREADCRUMB_MESSAGE)
-  }
-  return event
+function toSampleRate(option: unknown): number {
+  return typeof option === 'number' && option >= 0 && option <= 1
+    ? option
+    : DEFAULT_SAMPLE_RATE
 }
 
-function fitSize(event: O11YEvent): O11YEvent {
-  if (fits(event))
-    return event
-  for (const exception of event.exceptions) delete exception.raw_stack
-  delete event.extra
-  if (fits(event))
-    return event
-  delete event.breadcrumbs
-  if (fits(event))
-    return event
-  for (const exception of event.exceptions) delete exception.frames
-  return event
-}
-
-function fits(event: O11YEvent): boolean {
-  return byteLength(JSON.stringify(event)) <= MAX_EVENT_BYTES
+// What a hook returns goes through the same serialization as the rest, so a
+// cycle or a BigInt in it cannot break the batch it is sent in.
+function toSendable(event: unknown): O11YEvent {
+  const sendable = toJsonRecord(event)
+  if (!sendable || !Array.isArray(sendable.exceptions))
+    throw new TypeError('beforeSend must return an Event or null')
+  return sendable as unknown as O11YEvent
 }

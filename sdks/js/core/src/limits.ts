@@ -1,0 +1,62 @@
+import type { O11YEvent } from './event.generated.ts'
+import { MAX_BREADCRUMB_MESSAGE, PROTOCOL_MAX_BREADCRUMBS } from './breadcrumbs.ts'
+import { MAX_EXTRA_BYTES, toTags, toUser } from './context.ts'
+import { MAX_EXCEPTIONS, MAX_MESSAGE, truncateCodePoints } from './exceptions.ts'
+import { asRecord, byteLength, isRecord } from './json.ts'
+import { dropMiddle } from './stack.ts'
+
+const MAX_EVENT_BYTES = 128 * 1024
+
+// Runs again after Redaction and after beforeSend: both can lengthen a value
+// that was within its limit when the Event was built.
+export function fitFields(event: O11YEvent): O11YEvent {
+  event.exceptions = event.exceptions.slice(0, MAX_EXCEPTIONS) as O11YEvent['exceptions']
+  for (const exception of event.exceptions) {
+    if (exception.message !== undefined)
+      exception.message = truncateCodePoints(exception.message, MAX_MESSAGE)
+    if (exception.frames)
+      exception.frames = dropMiddle(exception.frames)
+  }
+
+  if (event.tags !== undefined)
+    assign(event, 'tags', toTags(asRecord(event.tags)))
+  if (event.user !== undefined)
+    assign(event, 'user', toUser(event.user))
+  if (event.extra !== undefined && (!isRecord(event.extra) || byteLength(JSON.stringify(event.extra)) > MAX_EXTRA_BYTES))
+    delete event.extra
+
+  if (event.breadcrumbs) {
+    // The newest Breadcrumbs are the ones closest to the error.
+    event.breadcrumbs = event.breadcrumbs.slice(-PROTOCOL_MAX_BREADCRUMBS)
+    for (const breadcrumb of event.breadcrumbs) {
+      if (breadcrumb.message !== undefined)
+        breadcrumb.message = truncateCodePoints(breadcrumb.message, MAX_BREADCRUMB_MESSAGE)
+    }
+  }
+  return event
+}
+
+export function fitSize(event: O11YEvent): O11YEvent {
+  if (fits(event))
+    return event
+  for (const exception of event.exceptions) delete exception.raw_stack
+  delete event.extra
+  if (fits(event))
+    return event
+  delete event.breadcrumbs
+  if (fits(event))
+    return event
+  for (const exception of event.exceptions) delete exception.frames
+  return event
+}
+
+function assign<K extends 'tags' | 'user'>(event: O11YEvent, field: K, value: O11YEvent[K]): void {
+  if (value === undefined)
+    delete event[field]
+  else
+    event[field] = value
+}
+
+function fits(event: O11YEvent): boolean {
+  return byteLength(JSON.stringify(event)) <= MAX_EVENT_BYTES
+}

@@ -54,3 +54,8 @@ Every test must be able to fail for a plausible real bug a user or caller would 
 - **No tautologies, details or duplicates:** Don't restate a default, a constant or a configuration; don't assert on pool sizes, caches or call counts; don't repeat a rule another test proves at the same seam.
 
 For the commands, the seams and their helpers, worked examples, red flags and TDD, read [`docs/TESTING_STANDARD.md`](./docs/TESTING_STANDARD.md).
+
+## Reference languages rules
+
+- **Go:** [`docs/instructions/go.md`](./docs/instructions/go.md)
+- **TypeScript:** [`docs/instructions/typescript.md`](./docs/instructions/typescript.md)

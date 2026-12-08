@@ -6,7 +6,8 @@ const V8_NAMED = /^(.*?) \((.*)\)$/
 const V8_ASYNC = /^async /
 const V8_NEW = /^new /
 const V8_METHOD_ALIAS = / \[as [^\]]*\]$/
-const V8_EVAL_CALL_SITE = /.*eval at .*? \((.+?:\d+:\d+)\)/
+const V8_EVAL = 'eval at '
+const V8_EVAL_POSITION = /^(.+?:\d+:\d+)\)/
 const AT_SIGN_FRAME = /^([^@]*)@(.*)$/
 const AT_SIGN_ASYNC = /^(?:.*\*|async )/
 const GECKO_EVAL = /^(.*?) line (\d+) > (?:eval|Function)/
@@ -19,6 +20,20 @@ export type InAppPattern = string | RegExp
 
 export interface InAppRules {
   exclude: readonly InAppPattern[]
+}
+
+// The RegExps are copies: matching writes lastIndex, and the host application's may be frozen or in use.
+export function toInAppRules(exclude: unknown): InAppRules {
+  const patterns: InAppPattern[] = []
+  for (const pattern of Array.isArray(exclude)
+    ? exclude
+    : []) {
+    if (pattern instanceof RegExp)
+      patterns.push(new RegExp(pattern.source, pattern.flags))
+    else if (typeof pattern === 'string' && pattern !== '')
+      patterns.push(pattern)
+  }
+  return { exclude: patterns }
 }
 
 export function parseStack(stack: string, message: string, rules: InAppRules): Frame[] {
@@ -43,8 +58,11 @@ function withoutHeader(stack: string, message: string): string {
   if (start < 0)
     return stack
   const name = stack.slice(0, start)
-  return name === '' || (!name.includes('\n') && name.endsWith(': '))
-    ? stack.slice(start + message.length)
+  const rest = stack.slice(start + message.length)
+  const isHeader = (name === '' || (!name.includes('\n') && name.endsWith(': ')))
+    && (rest === '' || rest.startsWith('\n'))
+  return isHeader
+    ? rest
     : stack
 }
 
@@ -66,9 +84,17 @@ function parseV8(line: string, rules: InAppRules): Frame {
 
   const name = named[1]!.replace(V8_NEW, '').replace(V8_METHOD_ALIAS, '')
   const location = named[2]!
-  return toFrame(name, location.startsWith('eval at ')
-    ? V8_EVAL_CALL_SITE.exec(location)?.[1] ?? ''
+  return toFrame(name, location.startsWith(V8_EVAL)
+    ? evalCallSite(location)
     : location, rules)
+}
+
+function evalCallSite(location: string): string {
+  const innermost = location.slice(location.lastIndexOf(V8_EVAL))
+  const open = innermost.indexOf(' (')
+  return open < 0
+    ? ''
+    : V8_EVAL_POSITION.exec(innermost.slice(open + 2))?.[1] ?? ''
 }
 
 function parseAtSign(name: string, location: string, rules: InAppRules): Frame {
@@ -104,9 +130,7 @@ function isInApp(filename: string | undefined, rules: InAppRules): boolean {
 
 function matches(pattern: InAppPattern, filename: string): boolean {
   if (typeof pattern === 'string')
-    return pattern !== '' && filename.includes(pattern)
-  if (!(pattern instanceof RegExp))
-    return false
+    return filename.includes(pattern)
   // A global or sticky RegExp resumes from where its last match ended.
   pattern.lastIndex = 0
   return pattern.test(filename)

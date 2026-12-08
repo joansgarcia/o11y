@@ -1,5 +1,6 @@
 import type { NodeClientOptions, O11yEvent } from '../src/index.ts'
 import type { IngestServer } from './support/ingest-server.ts'
+import { Buffer } from 'node:buffer'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { O11yClient } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
@@ -16,9 +17,9 @@ afterEach(async () => {
   await server.close()
 })
 
-async function capture(stack: string, options: Partial<NodeClientOptions> = {}): Promise<Record<string, any>> {
+async function capture(stack: string, options: Partial<NodeClientOptions> = {}, message = 'boom'): Promise<Record<string, any>> {
   const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', ...options })
-  const error = new Error('boom')
+  const error = new Error(message)
   error.stack = stack
 
   client.captureException(error)
@@ -28,8 +29,8 @@ async function capture(stack: string, options: Partial<NodeClientOptions> = {}):
   return request.events[0]!.exceptions[0]
 }
 
-async function framesOf(stack: string, options: Partial<NodeClientOptions> = {}): Promise<Frame[]> {
-  return (await capture(stack, options)).frames
+async function framesOf(stack: string, options: Partial<NodeClientOptions> = {}, message?: string): Promise<Frame[]> {
+  return (await capture(stack, options, message)).frames
 }
 
 describe('a V8 stack', () => {
@@ -160,6 +161,18 @@ describe('a V8 stack', () => {
   ])('$name', async ({ line, frame }) => {
     expect(await framesOf(`Error: boom\n${line}`)).toEqual([frame])
   })
+
+  it('does not stall the host application on a long eval frame without a position', async () => {
+    const line = `    at run (eval at ${'eval at step ('.repeat(300)}native)`
+    const started = Date.now()
+
+    const frames = await framesOf(`Error: boom\n${line}`)
+
+    expect(frames).toEqual([
+      { function: 'run', in_app: false },
+    ])
+    expect(Date.now() - started).toBeLessThan(1000)
+  })
 })
 
 describe('a SpiderMonkey stack', () => {
@@ -225,6 +238,12 @@ describe('a SpiderMonkey stack', () => {
     },
   ])('$name', async ({ line, frame }) => {
     expect(await framesOf(line)).toEqual([frame])
+  })
+
+  it('keeps the whole function name when the message is how that name starts', async () => {
+    const frames = await framesOf('loadUser@https://example.com/filename.js:10:15', {}, 'load')
+
+    expect(frames[0]!.function).toBe('loadUser')
   })
 })
 
@@ -305,6 +324,49 @@ describe('in_app', () => {
       false,
       false,
       true,
+    ])
+  })
+})
+
+describe('a RegExp of inAppExclude', () => {
+  const stack = 'Error: boom\n    at generated (/srv/app/src/generated/client.js:1:900)'
+
+  it('still excludes when the host application froze it', async () => {
+    const frames = await framesOf(stack, {
+      inAppExclude: [
+        Object.freeze(/\/generated\//),
+      ],
+    })
+
+    expect(frames[0]!.in_app).toBe(false)
+  })
+
+  it('is left as the host application had it', async () => {
+    const pattern = /generated/g
+    pattern.lastIndex = 7
+
+    await framesOf(stack, {
+      inAppExclude: [pattern],
+    })
+
+    expect(pattern.lastIndex).toBe(7)
+  })
+})
+
+describe('frames too large for one Event', () => {
+  it('are left out so that the Event still fits the protocol', async () => {
+    const url = `data:text/javascript;base64,${'A'.repeat(4000)}`
+    const lines = Array.from({ length: 100 }, (_, i) => `    at f${i} (${url}:1:${i + 1})`)
+    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
+    const error = new TypeError('boom')
+    error.stack = ['TypeError: boom', ...lines].join('\n')
+
+    client.captureException(error)
+    const { events } = await server.next()
+
+    expect(Buffer.byteLength(JSON.stringify(events[0]))).toBeLessThanOrEqual(128 * 1024)
+    expect(events[0]!.exceptions).toEqual([
+      { type: 'TypeError', message: 'boom' },
     ])
   })
 })

@@ -2,6 +2,7 @@ import type { O11YEvent } from './event.generated.ts'
 import type { InAppPattern, InAppRules } from './stack.ts'
 import { v7 as uuidV7 } from 'uuid'
 import { toExceptions, truncateCodePoints } from './exceptions.ts'
+import { toInAppRules } from './stack.ts'
 
 const MAX_TAGS = 50
 const MAX_TAG_VALUE = 200
@@ -43,11 +44,7 @@ export abstract class BaseClient {
   protected constructor(options: ClientOptions, runtime: Runtime) {
     this.options = options
     this.runtime = runtime
-    this.inApp = {
-      exclude: Array.isArray(options.inAppExclude)
-        ? options.inAppExclude
-        : [],
-    }
+    this.inApp = toInAppRules(options.inAppExclude)
   }
 
   captureException(error: unknown, context: CaptureContext = {}): string | undefined {
@@ -165,11 +162,18 @@ function toExtra(extra: CaptureContext['extra']): Record<string, unknown> | unde
 }
 
 function fitSize(event: O11YEvent): O11YEvent {
-  if (byteLength(JSON.stringify(event)) <= MAX_EVENT_BYTES)
+  if (fits(event))
     return event
   for (const exception of event.exceptions) delete exception.raw_stack
   delete event.extra
+  if (fits(event))
+    return event
+  for (const exception of event.exceptions) delete exception.frames
   return event
+}
+
+function fits(event: O11YEvent): boolean {
+  return byteLength(JSON.stringify(event)) <= MAX_EVENT_BYTES
 }
 
 function byteLength(text: string): number {

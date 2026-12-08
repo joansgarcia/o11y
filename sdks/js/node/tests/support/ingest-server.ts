@@ -15,7 +15,18 @@ addFormats(ajv)
 ajv.addSchema({ ...schema, $id: 'https://o11y.test/event.schema.json' })
 const validateBatch = ajv.getSchema('https://o11y.test/event.schema.json#/$defs/batch')!
 
-export type Reply = 202 | 400 | 'hang'
+const ERROR_CODES: Record<number, string> = {
+  400: 'invalid_event',
+  429: 'rate_limited',
+  503: 'ingest_overloaded',
+}
+
+export interface RetryReply {
+  status: 429 | 503
+  retryAfter?: number
+}
+
+export type Reply = 202 | 400 | 429 | 503 | 'hang' | 'reset' | RetryReply
 
 export interface ReceivedRequest {
   method: string
@@ -24,6 +35,7 @@ export interface ReceivedRequest {
   body: unknown
   events: Record<string, any>[]
   schemaErrors: string[]
+  receivedAt: number
 }
 
 export interface IngestServer {
@@ -65,6 +77,7 @@ export async function startIngestServer(): Promise<IngestServer> {
       body,
       events: (body as { events?: Record<string, any>[] } | undefined)?.events ?? [],
       schemaErrors,
+      receivedAt: Date.now(),
     }
     received.push(request)
     const waiter = waiting.shift()
@@ -78,14 +91,21 @@ export async function startIngestServer(): Promise<IngestServer> {
       : 202)
     if (reply === 'hang')
       return
-    res.setHeader('Content-Type', 'application/json')
-    if (reply === 202) {
-      res.writeHead(202).end(JSON.stringify({ accepted: request.events.length }))
+    if (reply === 'reset') {
+      req.socket.destroy()
       return
     }
-    res.writeHead(400).end(JSON.stringify({
-      error: { code: 'invalid_event', message: 'the batch has invalid Events', details: [] },
-    }))
+    const { status, retryAfter }: { status: number, retryAfter?: number } = typeof reply === 'number'
+      ? { status: reply }
+      : reply
+    res.setHeader('Content-Type', 'application/json')
+    if (retryAfter !== undefined)
+      res.setHeader('Retry-After', String(retryAfter))
+    res.writeHead(status).end(JSON.stringify(status === 202
+      ? { accepted: request.events.length }
+      : {
+          error: { code: ERROR_CODES[status], message: 'the batch was not accepted', details: [] },
+        }))
   })
   server.on('connection', (socket) => {
     sockets.add(socket)

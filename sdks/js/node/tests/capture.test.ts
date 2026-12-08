@@ -1,7 +1,7 @@
 import type { IngestServer } from './support/ingest-server.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import pkg from '../package.json' with { type: 'json' }
-import { captureException, init, O11yClient } from '../src/index.ts'
+import { captureException, flush, init, O11yClient } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -32,6 +32,7 @@ describe('captureException', () => {
       user: { id: 'u1' },
       level: 'warning',
     })
+    await flush()
     const request = await server.next()
 
     expect(id).toMatch(UUID_V7)
@@ -60,6 +61,7 @@ describe('captureException', () => {
     init({ endpoint: server.endpoint, ingestKey: 'k' })
 
     captureException('x')
+    await flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
@@ -74,6 +76,7 @@ describe('captureException', () => {
     captureException(new Error('outer', {
       cause: new RangeError('inner'),
     }))
+    await flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -91,6 +94,7 @@ describe('captureException', () => {
         blob: 'x'.repeat(20000),
       },
     })
+    await flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
@@ -105,6 +109,7 @@ describe('captureException', () => {
     extra.self = extra
 
     const id = captureException(new Error('boom'), { extra })
+    await flush()
     const request = await server.next()
 
     expect(id).toMatch(UUID_V7)
@@ -142,6 +147,7 @@ describe('endpoint with a path prefix', () => {
     const client = new O11yClient({ endpoint: `${server.endpoint}/o11y/`, ingestKey: 'k' })
 
     client.captureException(new Error('x'))
+    await client.flush()
     const request = await server.next()
 
     expect(request.path).toBe('/o11y/api/ingest/events')
@@ -159,15 +165,14 @@ describe('transport failures', () => {
     expect(server.received).toHaveLength(1)
   })
 
-  it('gives up on a server that never answers once timeoutMs has passed', async () => {
+  it('sends the Event again when the server has not answered within timeoutMs', async () => {
     server.reply('hang')
     const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', timeoutMs: 100 })
-    const started = Date.now()
 
-    client.captureException(new Error('x'))
-    await client.flush()
+    const id = client.captureException(new Error('x'))
+    await client.flush(3000)
 
-    expect(Date.now() - started).toBeLessThan(1000)
+    expect(server.received.map(r => r.events[0]!.event_id)).toEqual([id, id])
   })
 
   it('does not crash when the server is unreachable', async () => {
@@ -176,6 +181,6 @@ describe('transport failures', () => {
     const id = client.captureException(new Error('x'))
 
     expect(id).toMatch(UUID_V7)
-    await expect(client.flush()).resolves.toBeUndefined()
+    await expect(client.flush(100)).resolves.toBe(false)
   })
 })

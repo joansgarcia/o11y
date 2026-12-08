@@ -23,6 +23,7 @@ async function capture(stack: string, options: Partial<NodeClientOptions> = {}, 
   error.stack = stack
 
   client.captureException(error)
+  await client.flush()
   const request = await server.next()
 
   expect(request.schemaErrors).toEqual([])
@@ -362,6 +363,7 @@ describe('frames too large for one Event', () => {
     error.stack = ['TypeError: boom', ...lines].join('\n')
 
     client.captureException(error)
+    await client.flush()
     const { events } = await server.next()
 
     expect(Buffer.byteLength(JSON.stringify(events[0]))).toBeLessThanOrEqual(128 * 1024)
@@ -400,6 +402,7 @@ describe('a message that looks like a frame', () => {
     const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
 
     client.captureException(error)
+    await client.flush()
     const { events } = await server.next()
 
     return events[0]!.exceptions[0].frames
@@ -431,6 +434,7 @@ describe('a chain of causes', () => {
     }
 
     client.captureException(error)
+    await client.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])

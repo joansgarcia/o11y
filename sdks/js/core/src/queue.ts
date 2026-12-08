@@ -1,0 +1,193 @@
+import type { O11YEvent } from './event.generated.ts'
+import type { Transport, TransportResponse } from './transport.ts'
+
+const FLUSH_INTERVAL_MS = 1000
+const FLUSH_AT = 10
+const MAX_BATCH = 100
+const DEFAULT_MAX_QUEUE_SIZE = 100
+const MAX_RETRIES = 3
+const MIN_BACKOFF_MS = 1000
+const MAX_BACKOFF_MS = 30_000
+const RETRYABLE_STATUSES: readonly number[] = [429, 503]
+const RATE_LIMITED = 429
+// A longer delay overflows setTimeout, which then fires at once.
+const MAX_TIMER_MS = 2 ** 31 - 1
+
+export type Debug = (message: string, err?: unknown) => void
+
+export interface QueueOptions {
+  maxQueueSize?: number | undefined
+  debug: Debug
+}
+
+export class EventQueue {
+  private readonly transport: Transport
+  private readonly maxQueueSize: number
+  private readonly debug: Debug
+  private readonly waiters = new Set<(drained: boolean) => void>()
+  private pending: O11YEvent[] = []
+  private inFlight = 0
+  private draining = false
+  private due = false
+  private stopped = false
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private wake: (() => void) | undefined
+
+  constructor(transport: Transport, options: QueueOptions) {
+    this.transport = transport
+    this.maxQueueSize = toMaxQueueSize(options.maxQueueSize)
+    this.debug = options.debug
+  }
+
+  add(event: O11YEvent): boolean {
+    if (this.pending.length + this.inFlight >= this.maxQueueSize) {
+      this.debug('queue is full, Event dropped')
+      return false
+    }
+    this.pending.push(event)
+    if (this.pending.length >= FLUSH_AT)
+      this.drain()
+    else
+      this.schedule()
+    return true
+  }
+
+  flush(timeoutMs: number): Promise<boolean> {
+    if (this.stopped || this.isEmpty())
+      return Promise.resolve(true)
+    return new Promise<boolean>((resolve) => {
+      // Not unref'd: the caller is awaiting it, and an awaited promise that
+      // can no longer settle makes Node exit with an error.
+      const timeout = setTimeout(() => {
+        this.waiters.delete(settle)
+        resolve(false)
+      }, timeoutMs)
+      function settle(drained: boolean): void {
+        clearTimeout(timeout)
+        resolve(drained)
+      }
+      this.waiters.add(settle)
+      this.drain()
+    })
+  }
+
+  stop(): void {
+    this.stopped = true
+    this.pending = []
+    clearTimeout(this.timer)
+    this.timer = undefined
+    this.wake?.()
+    this.settleWaiters(false)
+  }
+
+  private isEmpty(): boolean {
+    return this.pending.length === 0 && !this.draining
+  }
+
+  private schedule(): void {
+    if (this.timer !== undefined || this.draining)
+      return
+    this.timer = unref(setTimeout(() => {
+      this.timer = undefined
+      this.due = true
+      this.drain()
+    }, FLUSH_INTERVAL_MS))
+  }
+
+  private async drain(): Promise<void> {
+    if (this.draining)
+      return
+    this.draining = true
+    clearTimeout(this.timer)
+    this.timer = undefined
+    try {
+      while (this.hasBatchToSend()) {
+        this.due = false
+        const batch = this.pending.splice(0, MAX_BATCH)
+        this.inFlight = batch.length
+        await this.deliver(batch)
+      }
+    }
+    catch (err) {
+      this.debug('send failed', err)
+    }
+    this.inFlight = 0
+    this.draining = false
+    if (this.pending.length > 0) {
+      this.schedule()
+      return
+    }
+    this.settleWaiters(true)
+  }
+
+  private settleWaiters(drained: boolean): void {
+    for (const settle of this.waiters) settle(drained)
+    this.waiters.clear()
+  }
+
+  private hasBatchToSend(): boolean {
+    if (this.pending.length >= FLUSH_AT)
+      return true
+    return this.pending.length > 0 && (this.due || this.waiters.size > 0)
+  }
+
+  // One batch at a time: while it waits to be retried nothing else is sent,
+  // which is the pause the protocol asks for after a 429.
+  private async deliver(batch: O11YEvent[]): Promise<void> {
+    const body = JSON.stringify({ events: batch })
+    for (let attempt = 0; ; attempt++) {
+      const response = await this.send(body)
+      if (response && !RETRYABLE_STATUSES.includes(response.status)) {
+        if (response.status >= 300)
+          this.debug(`batch rejected with status ${response.status}`)
+        return
+      }
+      const exhausted = attempt === MAX_RETRIES
+      if (exhausted)
+        this.debug(`batch dropped after ${MAX_RETRIES} retries`)
+      if (!exhausted || response?.status === RATE_LIMITED)
+        await this.sleep(toRetryDelay(attempt, response?.retryAfter))
+      if (exhausted || this.stopped)
+        return
+    }
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const timer = unref(setTimeout(resolve, ms))
+      this.wake = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+    })
+  }
+
+  private async send(body: string): Promise<TransportResponse | undefined> {
+    try {
+      return await this.transport.send(body)
+    }
+    catch (err) {
+      this.debug('request failed', err)
+      return undefined
+    }
+  }
+}
+
+function toMaxQueueSize(value: unknown): number {
+  return typeof value === 'number' && value >= 1
+    ? Math.floor(value)
+    : DEFAULT_MAX_QUEUE_SIZE
+}
+
+function toRetryDelay(attempt: number, retryAfter: string | undefined): number {
+  if (retryAfter !== undefined && /^\d+$/.test(retryAfter))
+    return Math.min(MAX_TIMER_MS, Number(retryAfter) * 1000)
+  const jittered = MIN_BACKOFF_MS * 2 ** attempt * (1 + Math.random())
+  return Math.min(MAX_BACKOFF_MS, jittered)
+}
+
+// Node keeps the process alive for a pending timer unless it is unref'd.
+function unref<T>(timer: T): T {
+  (timer as { unref?: () => void }).unref?.()
+  return timer
+}

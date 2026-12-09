@@ -1,14 +1,14 @@
-import type { BreadcrumbInput } from './breadcrumbs.ts'
 import type { BaseClient, CaptureContext, ClientOptions } from './client.ts'
-import type { ContextName, User } from './context.ts'
-import type { Context } from './event.generated.ts'
+import type { BreadcrumbInput } from './event/breadcrumbs.ts'
+import type { ContextName, User } from './event/context.ts'
+import type { Context } from './event/event.generated.ts'
 import { LOG_PREFIX } from './client.ts'
 
 export interface Enabled {
   enabled?: boolean
 }
 
-export interface ModuleApi<Options, Client> {
+export interface O11y<Options, Client> {
   init: (options: Options & Enabled) => void
   // The client of the last init, for what only one runtime has.
   client: () => Client | undefined
@@ -25,9 +25,9 @@ export interface ModuleApi<Options, Client> {
 
 // The functions a package exports next to its client: they do nothing, and
 // never throw, until init has made one.
-export function createModuleApi<Options extends ClientOptions, Client extends BaseClient>(
+export function defineO11y<Options extends ClientOptions, Client extends BaseClient>(
   create: (options: Options) => Client,
-): ModuleApi<Options, Client> {
+): O11y<Options, Client> {
   let client: Client | undefined
 
   return {

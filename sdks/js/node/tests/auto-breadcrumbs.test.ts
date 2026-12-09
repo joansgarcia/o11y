@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import type { IngestServer } from './support/ingest-server.ts'
 import { createServer, get } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { captureException, flush, init } from '../src/index.ts'
+import { o11y } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
 let server: IngestServer
@@ -27,7 +27,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
+  o11y.init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
   api.closeAllConnections()
   await new Promise(resolve => api.close(resolve))
   await server.close()
@@ -35,7 +35,7 @@ afterEach(async () => {
 
 describe('console Breadcrumbs', () => {
   it('record what the application warned and logged as errors before the Event', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
     console.warn('cache miss for %s', 'cart', { attempt: 2 })
     console.error('payment failed')
@@ -60,7 +60,7 @@ describe('console Breadcrumbs', () => {
 
 describe('http Breadcrumbs', () => {
   it('record the method, URL, status and duration of a node:http request', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
     await request(`${apiUrl}/missing?page=2`)
     const breadcrumbs = await capturedBreadcrumbs()
@@ -81,7 +81,7 @@ describe('http Breadcrumbs', () => {
   })
 
   it('record a fetch request the same way, without its body', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
     await fetch(`${apiUrl}/orders`, { method: 'POST', body: 'card=4111' })
     const breadcrumbs = await capturedBreadcrumbs()
@@ -102,7 +102,7 @@ describe('http Breadcrumbs', () => {
   })
 
   it('record a request that got no response, without a status', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
     await request(`${apiUrl}/down`).catch(() => {})
     const breadcrumbs = await capturedBreadcrumbs()
@@ -122,9 +122,9 @@ describe('http Breadcrumbs', () => {
   })
 
   it('never record the requests the SDK sends', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    captureException(new Error('first'))
-    await flush()
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.captureException(new Error('first'))
+    await o11y.flush()
     await server.next()
 
     const breadcrumbs = await capturedBreadcrumbs()
@@ -144,7 +144,7 @@ describe('automatic Breadcrumbs', () => {
       left: ['console'],
     },
   ])('of type $off can be turned off on their own', async ({ off, left }) => {
-    init({
+    o11y.init({
       endpoint: server.endpoint,
       ingestKey: 'k',
       breadcrumbs: { [off]: false },
@@ -158,16 +158,16 @@ describe('automatic Breadcrumbs', () => {
   })
 
   it('leave out what the SDK itself logs with debug', async () => {
-    init({
+    o11y.init({
       endpoint: server.endpoint,
       ingestKey: 'k',
       debug: true,
       maxQueueSize: 1,
     })
-    captureException(new Error('kept'))
-    captureException(new Error('dropped, which debug reports'))
+    o11y.captureException(new Error('kept'))
+    o11y.captureException(new Error('dropped, which debug reports'))
 
-    await flush()
+    await o11y.flush()
     const request = await server.next()
     const breadcrumbs = await capturedBreadcrumbs()
 
@@ -177,8 +177,8 @@ describe('automatic Breadcrumbs', () => {
 })
 
 async function capturedBreadcrumbs(): Promise<Record<string, any>[]> {
-  captureException(new Error('x'))
-  await flush()
+  o11y.captureException(new Error('x'))
+  await o11y.flush()
   const request = await server.next()
   expect(request.schemaErrors).toEqual([])
   return request.events[0]!.breadcrumbs ?? []

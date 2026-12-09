@@ -1,18 +1,13 @@
 import type { O11YEvent } from './event.generated.ts'
 import type { InAppRules } from './stack.ts'
-import { stringify } from './json.ts'
+import { stringify } from '../utils/json.ts'
+import { truncateCodePoints } from '../utils/text.ts'
 import { parseStack } from './stack.ts'
 
 type Exception = O11YEvent['exceptions'][number]
 
 export const MAX_EXCEPTIONS = 5
 export const MAX_MESSAGE = 8192
-
-export function truncateCodePoints(text: string, max: number): string {
-  if (text.length <= max)
-    return text
-  return Array.from(text).slice(0, max).join('')
-}
 
 export function toExceptions(value: unknown, inApp: InAppRules): O11YEvent['exceptions'] {
   const exceptions: Exception[] = []

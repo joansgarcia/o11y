@@ -2,7 +2,7 @@ import type { IngestServer } from '../../node/tests/support/ingest-server.ts'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { startIngestServer } from '../../node/tests/support/ingest-server.ts'
 import pkg from '../package.json' with { type: 'json' }
-import { captureException, close, flush, init } from '../src/index.ts'
+import { o11y } from '../src/index.ts'
 
 let server: IngestServer
 
@@ -11,16 +11,16 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  await close()
+  await o11y.close()
   await server.close()
 })
 
 describe('captureException', () => {
   it('sends a protocol-valid Event from the browser SDK with the Ingest Key in the header', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'key-1' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'key-1' })
 
-    const id = captureException(new TypeError('x is undefined'))
-    await flush()
+    const id = o11y.captureException(new TypeError('x is undefined'))
+    await o11y.flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
@@ -42,7 +42,7 @@ describe('captureException', () => {
   })
 
   it('marks as in_app only the frames of the page\'s own origin', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     const error = new Error('boom')
     error.stack = [
       'Error: boom',
@@ -51,8 +51,8 @@ describe('captureException', () => {
       '    at dev (webpack-internal:///./src/checkout.ts:4:2)',
     ].join('\n')
 
-    captureException(error)
-    await flush()
+    o11y.captureException(error)
+    await o11y.flush()
     const request = await server.next()
 
     expect(request.events[0]!.exceptions[0].frames.map((frame: Record<string, unknown>) => [

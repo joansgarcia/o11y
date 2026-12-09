@@ -1,6 +1,6 @@
 import type { Context, O11YEvent } from './event.generated.ts'
-import { truncateCodePoints } from './exceptions.ts'
-import { byteLength, isRecord, toJsonRecord } from './json.ts'
+import { byteLength, isRecord, toJsonRecord } from '../utils/json.ts'
+import { truncateCodePoints } from '../utils/text.ts'
 
 const MAX_TAGS = 50
 const MAX_TAG_VALUE = 200

@@ -1,6 +1,6 @@
 import type { IngestServer } from './support/ingest-server.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { addBreadcrumb, captureException, flush, init, setTag, setUser, withScope } from '../src/index.ts'
+import { o11y } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
 type SentEvent = Record<string, any>
@@ -17,12 +17,12 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
+  o11y.init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
   await server.close()
 })
 
 async function eventsByMessage(): Promise<Record<string, SentEvent>> {
-  await flush()
+  await o11y.flush()
   const request = await server.next()
   expect(request.schemaErrors).toEqual([])
   return Object.fromEntries(request.events.map(event => [event.exceptions[0].message, event]))
@@ -42,16 +42,16 @@ function gate(): Gate {
 
 describe('withScope', () => {
   it('keeps the context of two concurrent requests apart', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     const identified = gate()
     const queried = gate()
-    const handle = (name: string): Promise<void> => withScope(async () => {
-      setUser({ id: name })
-      setTag('request', name)
+    const handle = (name: string): Promise<void> => o11y.withScope(async () => {
+      o11y.setUser({ id: name })
+      o11y.setTag('request', name)
       await identified.opened
-      addBreadcrumb({ message: `${name} queried` })
+      o11y.addBreadcrumb({ message: `${name} queried` })
       await queried.opened
-      captureException(new Error(name))
+      o11y.captureException(new Error(name))
     })
 
     const handled = Promise.all([
@@ -75,16 +75,16 @@ describe('withScope', () => {
   })
 
   it('starts from the global context and leaves it as it was', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    setTag('region', 'eu')
-    addBreadcrumb({ message: 'booted' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.setTag('region', 'eu')
+    o11y.addBreadcrumb({ message: 'booted' })
 
-    withScope(() => {
-      setTag('request', 'r1')
-      addBreadcrumb({ message: 'handled' })
-      captureException(new Error('inside'))
+    o11y.withScope(() => {
+      o11y.setTag('request', 'r1')
+      o11y.addBreadcrumb({ message: 'handled' })
+      o11y.captureException(new Error('inside'))
     })
-    captureException(new Error('outside'))
+    o11y.captureException(new Error('outside'))
     const events = await eventsByMessage()
 
     expect(events.inside!.tags).toEqual({ region: 'eu', request: 'r1' })
@@ -97,6 +97,6 @@ describe('withScope', () => {
     vi.resetModules()
     const fresh = await import('../src/index.ts')
 
-    expect(fresh.withScope(() => 'ran')).toBe('ran')
+    expect(fresh.o11y.withScope(() => 'ran')).toBe('ran')
   })
 })

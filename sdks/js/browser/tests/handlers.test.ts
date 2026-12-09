@@ -1,7 +1,7 @@
 import type { IngestServer } from '../../node/tests/support/ingest-server.ts'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { startIngestServer } from '../../node/tests/support/ingest-server.ts'
-import { captureException, close, flush, init } from '../src/index.ts'
+import { o11y } from '../src/index.ts'
 
 let server: IngestServer
 
@@ -11,7 +11,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  await close()
+  await o11y.close()
   window.removeEventListener('error', appListener)
   window.onerror = null
   window.onunhandledrejection = null
@@ -24,11 +24,11 @@ describe('an uncaught error', () => {
     window.onerror = (_message, _source, _line, _column, error) => {
       seenByApp.push(error)
     }
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     const error = new RangeError('boom')
 
     const event = throwUncaught(error)
-    await flush()
+    await o11y.flush()
     const request = await server.next()
 
     expect(seenByApp).toEqual([error])
@@ -53,11 +53,11 @@ describe('an unhandled rejection', () => {
     window.onunhandledrejection = (event) => {
       seenByApp.push(event.reason)
     }
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     const reason = new TypeError('rejected')
 
     const event = rejectUnhandled(reason)
-    await flush()
+    await o11y.flush()
     const request = await server.next()
 
     expect(seenByApp).toEqual([reason])
@@ -78,20 +78,20 @@ describe('an unhandled rejection', () => {
 
 describe('a muted cross-origin "Script error."', () => {
   it('is dropped by default, and the next real error is still sent', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
     throwUncaught(null, 'Script error.')
     throwUncaught(new Error('real'))
-    await flush()
+    await o11y.flush()
 
     expect(sentMessages()).toEqual(['real'])
   })
 
   it('is sent as the protocol says with ignoreScriptErrors: false', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k', ignoreScriptErrors: false })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k', ignoreScriptErrors: false })
 
     throwUncaught(null, 'Script error.')
-    await flush()
+    await o11y.flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
@@ -103,12 +103,12 @@ describe('a muted cross-origin "Script error."', () => {
 
 describe('autoCapture: false', () => {
   it('leaves uncaught errors and rejections alone, and still sends what is captured by hand', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k', autoCapture: false })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k', autoCapture: false })
 
     throwUncaught(new Error('uncaught'))
     rejectUnhandled(new Error('rejected'))
-    captureException(new Error('by hand'))
-    await flush()
+    o11y.captureException(new Error('by hand'))
+    await o11y.flush()
 
     expect(sentMessages()).toEqual(['by hand'])
   })

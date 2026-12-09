@@ -1,9 +1,9 @@
 import process from 'node:process'
-import { init } from '../../src/index.ts'
+import { o11y } from '../../src/index.ts'
 
 const { O11Y_ENDPOINT, O11Y_FAILURE, O11Y_OWN_LISTENER, O11Y_ON_FATAL_ERROR, O11Y_AUTO_CAPTURE } = process.env
 
-init({
+o11y.init({
   endpoint: O11Y_ENDPOINT!,
   ingestKey: 'k',
   autoCapture: O11Y_AUTO_CAPTURE !== 'false',

@@ -1,10 +1,32 @@
-export type { BreadcrumbInput } from './breadcrumbs.ts'
-export { BaseClient, LOG_PREFIX } from './client.ts'
-export type { BeforeSend, CaptureContext, ClientOptions, EventHint, Level, Mechanism, Runtime } from './client.ts'
-export type { ContextName, User } from './context.ts'
-export type { Context, O11YEvent as O11yEvent } from './event.generated.ts'
-export { createModuleApi } from './module-api.ts'
-export type { Enabled, ModuleApi } from './module-api.ts'
-export type { Scope } from './scope.ts'
-export type { InAppPattern } from './stack.ts'
-export type { Transport, TransportResponse } from './transport.ts'
+import type { BeforeSend, CaptureContext, ClientOptions, EventHint, Level, Mechanism, Runtime } from './client.ts'
+import type { Enabled, O11y } from './define-o11y.ts'
+import type { BreadcrumbInput } from './event/breadcrumbs.ts'
+import type { ContextName, User } from './event/context.ts'
+import type { Context, O11YEvent as O11yEvent } from './event/event.generated.ts'
+import type { Scope } from './event/scope.ts'
+import type { InAppPattern } from './event/stack.ts'
+import type { Transport, TransportResponse } from './transport/transport.ts'
+import { BaseClient, LOG_PREFIX } from './client.ts'
+import { defineO11y } from './define-o11y.ts'
+
+export { BaseClient, defineO11y, LOG_PREFIX }
+export type {
+  BeforeSend,
+  BreadcrumbInput,
+  CaptureContext,
+  ClientOptions,
+  Context,
+  ContextName,
+  Enabled,
+  EventHint,
+  InAppPattern,
+  Level,
+  Mechanism,
+  O11y,
+  O11yEvent,
+  Runtime,
+  Scope,
+  Transport,
+  TransportResponse,
+  User,
+}

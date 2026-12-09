@@ -56,7 +56,7 @@ still shows the behavior a caller sees.
 | Seam | Helper | Use it for |
 | --- | --- | --- |
 | The binary | `execute` in [`cmd/helpers_test.go`](../cmd/helpers_test.go): runs the cobra commands in process, as `main` does, and returns stdout, stderr and the exit code | Flags, env variables, the offline commands and their errors. |
-| The HTTP server | `NewApp`, `StartApp` and `Case` in [`apis/`](../apis/app_test.go) | Routes, health, the web UI, proxies, shutdown. |
+| The HTTP server | `NewApp`, `StartApp` and `Case` in [`apis/helpers_test.go`](../apis/helpers_test.go) | Routes, health, the web UI, proxies, shutdown. |
 | The ingest endpoint | `newEndpoint`, `send`, `postEvents` in [`core/ingest_test.go`](../core/ingest_test.go) | The protocol, rate limits, overload, grouping and lifecycle end to end. |
 | A package's exported API | `openDatabase(t, t.TempDir())` in [`core/helpers_test.go`](../core/helpers_test.go) | Pure rules with many cases: `NormalizeFilename`, `Redact`, `ComputeGroupKey`, `Limiter`. |
 | Fixtures | [`docs/raw/fixtures/`](./raw/fixtures/) | A new valid or invalid body, or a Redaction case: add a file, not a test. |

@@ -2,7 +2,10 @@ package core_test
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -49,9 +52,40 @@ type endpoint struct {
 // once full rather than block the queue.
 type changeFeed chan core.Change
 
+func (f changeFeed) Publish(change core.Change) {
+	select {
+	case f <- change:
+	default:
+	}
+}
+
 type syncBuffer struct {
 	mu  sync.Mutex
 	out bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.out.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.out.String()
+}
+
+func (b *syncBuffer) find(t *testing.T, msg string) map[string]any {
+	t.Helper()
+
+	for _, line := range strings.Split(b.String(), "\n") {
+		var record map[string]any
+		if line != "" && json.Unmarshal([]byte(line), &record) == nil && record["msg"] == msg {
+			return record
+		}
+	}
+	return nil
 }
 
 type request struct {
@@ -68,25 +102,6 @@ type setup struct {
 	release <-chan struct{}
 	config  core.IngestConfig
 	logs    io.Writer
-}
-
-func (f changeFeed) Publish(change core.Change) {
-	select {
-	case f <- change:
-	default:
-	}
-}
-
-func (b *syncBuffer) Write(p []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.out.Write(p)
-}
-
-func (b *syncBuffer) String() string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.out.String()
 }
 
 func TestAcceptedEventIsProcessedIntoAnIssue(t *testing.T) {
@@ -249,6 +264,393 @@ func TestInvalidFixturesAreRejectedWithTheirCode(t *testing.T) {
 				t.Errorf("pending = %d, want 0", got)
 			}
 		})
+	}
+}
+
+func TestIngestKeyMayGoInTheQuery(t *testing.T) {
+	e := newEndpoint(t)
+	_, key := createProject(t, e)
+
+	res, body := send(t, e, request{Query: "ingest_key=" + key, Body: batchOf(1)})
+
+	if res.StatusCode != http.StatusAccepted {
+		t.Errorf("response = %d %s, want 202", res.StatusCode, body)
+	}
+}
+
+func TestDifferentKeysInHeaderAndQueryConflict(t *testing.T) {
+	e := newEndpoint(t)
+	_, key := createProject(t, e)
+	_, other := createProject(t, e)
+
+	res, body := send(t, e, request{
+		Query:   "ingest_key=" + other,
+		Headers: map[string]string{"X-O11y-Ingest-Key": key},
+		Body:    batchOf(1),
+	})
+
+	assertError(t, res, body, http.StatusBadRequest, "ingest_key_conflict")
+}
+
+func TestSameKeyInHeaderAndQueryIsAccepted(t *testing.T) {
+	e := newEndpoint(t)
+	_, key := createProject(t, e)
+
+	res, body := send(t, e, request{
+		Query:   "ingest_key=" + key,
+		Headers: map[string]string{"X-O11y-Ingest-Key": key},
+		Body:    batchOf(1),
+	})
+
+	if res.StatusCode != http.StatusAccepted {
+		t.Errorf("response = %d %s, want 202", res.StatusCode, body)
+	}
+}
+
+func TestContentTypes(t *testing.T) {
+	cases := []struct {
+		contentType string
+		status      int
+	}{
+		{"application/json", http.StatusAccepted},
+		{"application/json; charset=utf-8", http.StatusAccepted},
+		{"text/plain", http.StatusAccepted},
+		{"text/plain;charset=UTF-8", http.StatusAccepted},
+		{"application/x-www-form-urlencoded", http.StatusUnsupportedMediaType},
+		{"application/xml", http.StatusUnsupportedMediaType},
+	}
+
+	for _, c := range cases {
+		t.Run(c.contentType, func(t *testing.T) {
+			e := newEndpoint(t)
+			_, key := createProject(t, e)
+
+			res, body := send(t, e, request{
+				Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Type": c.contentType},
+				Body:    batchOf(1),
+			})
+
+			if c.status == http.StatusAccepted {
+				if res.StatusCode != c.status {
+					t.Errorf("response = %d %s, want 202", res.StatusCode, body)
+				}
+				return
+			}
+			assertError(t, res, body, c.status, "unsupported_media_type")
+		})
+	}
+}
+
+func TestGzipBodyIsAccepted(t *testing.T) {
+	e := newEndpoint(t)
+	_, key := createProject(t, e)
+	raw, _ := io.ReadAll(batchOf(2))
+
+	res, body := send(t, e, request{
+		Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": "gzip"},
+		Body:    bytes.NewReader(compress(t, raw)),
+	})
+
+	if res.StatusCode != http.StatusAccepted || strings.TrimSpace(body) != `{"accepted":2}` {
+		t.Errorf("response = %d %s, want 202 {\"accepted\":2}", res.StatusCode, body)
+	}
+}
+
+func TestUnsupportedContentEncodingIsRejected(t *testing.T) {
+	e := newEndpoint(t)
+	_, key := createProject(t, e)
+
+	res, body := send(t, e, request{
+		Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": "br"},
+		Body:    batchOf(1),
+	})
+
+	assertError(t, res, body, http.StatusUnsupportedMediaType, "unsupported_media_type")
+}
+
+func TestPreflightAllowsAnyOriginWithoutCredentials(t *testing.T) {
+	e := newEndpoint(t)
+
+	res, body := send(t, e, request{
+		Method: http.MethodOptions,
+		Headers: map[string]string{
+			"Origin":                         "https://shop.example.com",
+			"Access-Control-Request-Method":  "POST",
+			"Access-Control-Request-Headers": "content-type, x-o11y-ingest-key",
+		},
+	})
+
+	if res.StatusCode != http.StatusNoContent {
+		t.Errorf("status = %d %s, want 204", res.StatusCode, body)
+	}
+	if got := res.Header.Get("Access-Control-Allow-Origin"); got != "*" {
+		t.Errorf("Access-Control-Allow-Origin = %q, want *", got)
+	}
+	if got := res.Header.Get("Access-Control-Allow-Credentials"); got != "" {
+		t.Errorf("Access-Control-Allow-Credentials = %q, want none", got)
+	}
+	allowed := strings.ToLower(res.Header.Get("Access-Control-Allow-Headers"))
+	for _, header := range []string{"content-type", "content-encoding", "x-o11y-ingest-key"} {
+		if !strings.Contains(allowed, header) {
+			t.Errorf("Access-Control-Allow-Headers = %q, want it to hold %s", allowed, header)
+		}
+	}
+}
+
+func TestEveryResponseAllowsAnyOrigin(t *testing.T) {
+	e := newEndpoint(t)
+	_, key := createProject(t, e)
+
+	accepted, _ := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(1)})
+	rejected, _ := send(t, e, request{Body: batchOf(1)})
+
+	for _, res := range []*http.Response{accepted, rejected} {
+		if got := res.Header.Get("Access-Control-Allow-Origin"); got != "*" {
+			t.Errorf("%d: Access-Control-Allow-Origin = %q, want *", res.StatusCode, got)
+		}
+	}
+}
+
+func TestGzipBombIsRejected(t *testing.T) {
+	e := newEndpoint(t)
+	_, key := createProject(t, e)
+	// 64 MiB of spaces compress to about 64 KiB.
+	bomb := compress(t, bytes.Repeat([]byte(" "), 64<<20))
+
+	res, body := send(t, e, request{
+		Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": "gzip"},
+		Body:    bytes.NewReader(bomb),
+	})
+
+	assertError(t, res, body, http.StatusRequestEntityTooLarge, "payload_too_large")
+}
+
+func TestBodyOverTheSentLimitIsRejected(t *testing.T) {
+	cases := []struct {
+		name     string
+		encoding string
+		body     []byte
+	}{
+		// Random hex barely compresses, so the gzip body stays over 256 KiB.
+		{"gzip", "gzip", compress(t, []byte(randomHex(t, 600<<10)))},
+		{"identity", "", bytes.Repeat([]byte(" "), 300<<10)},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := newEndpoint(t)
+			_, key := createProject(t, e)
+
+			res, body := send(t, e, request{
+				Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": c.encoding},
+				Body:    bytes.NewReader(c.body),
+			})
+
+			assertError(t, res, body, http.StatusRequestEntityTooLarge, "payload_too_large")
+		})
+	}
+}
+
+func TestEventOverTheSerializedLimitIsRejected(t *testing.T) {
+	e := newEndpoint(t)
+	_, key := createProject(t, e)
+	// extra stays under its own 16 KiB, but the raw_stack of the Event
+	// takes it past 128 KiB.
+	large := `{
+		"event_id": "0190b7a4-7c1e-7000-8000-000000000002",
+		"timestamp": "2026-11-27T10:00:00.000Z",
+		"platform": "javascript",
+		"sdk": {"name": "o11y-js", "version": "0.1.0"},
+		"exceptions": [{"type": "TypeError", "raw_stack": "` + strings.Repeat("a", 130<<10) + `"}]
+	}`
+	raw := `{"events":[` + minimalEvent("0190b7a4-7c1e-7000-8000-000000000001") + `,` + large + `]}`
+
+	res, body := send(t, e, request{
+		Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Encoding": "gzip"},
+		Body:    bytes.NewReader(compress(t, []byte(raw))),
+	})
+
+	assertError(t, res, body, http.StatusRequestEntityTooLarge, "payload_too_large")
+	if !strings.Contains(body, `"index":1`) {
+		t.Errorf("body = %s, want details with index 1", body)
+	}
+	if got := e.Queue.Pending(); got != 0 {
+		t.Errorf("pending = %d, want 0", got)
+	}
+}
+
+func TestProjectOverItsRateLimitIsRateLimited(t *testing.T) {
+	// 1 Event/s allows a burst of 100 Events, one full batch.
+	e := newEndpoint(t, withRateLimit(1))
+	_, key := createProject(t, e)
+	post(t, e, key, 100, http.StatusAccepted)
+
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(1)})
+
+	assertError(t, res, body, http.StatusTooManyRequests, "rate_limited")
+	if got := res.Header.Get("Retry-After"); got != "1" {
+		t.Errorf("Retry-After = %q, want 1", got)
+	}
+}
+
+func TestRateLimitedBatchConsumesNoTokens(t *testing.T) {
+	e := newEndpoint(t, withRateLimit(1))
+	_, key := createProject(t, e)
+	post(t, e, key, 60, http.StatusAccepted)
+
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(50)})
+
+	assertError(t, res, body, http.StatusTooManyRequests, "rate_limited")
+	// 40 tokens are left, and 1 Event/s adds the 10 missing in 10 s.
+	if got := res.Header.Get("Retry-After"); got != "10" {
+		t.Errorf("Retry-After = %q, want 10", got)
+	}
+	post(t, e, key, 40, http.StatusAccepted)
+}
+
+func TestRateLimitOfAProjectDoesNotAffectAnother(t *testing.T) {
+	e := newEndpoint(t, withRateLimit(1))
+	_, noisy := createProject(t, e)
+	_, quiet := createProject(t, e)
+	post(t, e, noisy, 100, http.StatusAccepted)
+	post(t, e, noisy, 1, http.StatusTooManyRequests)
+
+	post(t, e, quiet, 100, http.StatusAccepted)
+}
+
+func TestProjectRateLimitOverridesTheDefault(t *testing.T) {
+	e := newEndpoint(t)
+	limited, limitedKey := createProject(t, e)
+	_, defaultKey := createProject(t, e)
+	limited.RateLimit = 1
+	if _, err := e.Projects.Update(t.Context(), limited); err != nil {
+		t.Fatalf("set rate limit: %v", err)
+	}
+
+	post(t, e, limitedKey, 100, http.StatusAccepted)
+	post(t, e, limitedKey, 1, http.StatusTooManyRequests)
+	// The default of 200 Events/s allows a burst of 1000.
+	for range 10 {
+		post(t, e, defaultKey, 100, http.StatusAccepted)
+	}
+}
+
+func TestBacklogOverTheMaximumIsOverloaded(t *testing.T) {
+	e := newEndpoint(t, withMaxPending(2))
+	_, key := createProject(t, e)
+	post(t, e, key, 2, http.StatusAccepted)
+
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(1)})
+
+	assertOverloaded(t, res, body)
+	if got := e.Queue.Pending(); got != 2 {
+		t.Errorf("pending = %d, want 2", got)
+	}
+}
+
+func TestStalledWriterIsOverloadedAndAcceptedEventsAreProcessed(t *testing.T) {
+	e := newEndpoint(t, withProcess(), withRateLimit(1e6))
+	project, key := createProject(t, e)
+	// Holding the only write connection of ingest.db stalls the writer.
+	stall, err := e.Database.Ingest.Write.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatalf("stall writer: %v", err)
+	}
+
+	const batches = 120
+	type result struct {
+		res  *http.Response
+		body string
+	}
+	results := make([]result, batches)
+	answered := make(chan struct{}, batches)
+	var wg sync.WaitGroup
+	for i := range batches {
+		wg.Go(func() {
+			res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: numberedBatch(i*10, 10)})
+			results[i] = result{res, body}
+			answered <- struct{}{}
+		})
+	}
+	// Nothing is accepted while the writer stalls, so the first answer is a
+	// refusal. Releasing the writer after a fixed delay would let a slow
+	// machine send every batch too late to be refused.
+	select {
+	case <-answered:
+	case <-time.After(timeout):
+		t.Error("no batch was refused while the writer stalled")
+	}
+	if err := stall.Rollback(); err != nil {
+		t.Fatalf("release writer: %v", err)
+	}
+	wg.Wait()
+
+	var accepted, overloaded int
+	for _, r := range results {
+		switch r.res.StatusCode {
+		case http.StatusAccepted:
+			accepted += 10
+		default:
+			assertOverloaded(t, r.res, r.body)
+			overloaded++
+		}
+	}
+	if overloaded == 0 || accepted == 0 {
+		t.Fatalf("accepted %d Events and overloaded %d batches, want both", accepted, overloaded)
+	}
+	waitPending(t, e.Queue, 0)
+	if got := len(listEvents(t, e, project.ID)); got != accepted {
+		t.Errorf("stored Events = %d, want the %d accepted", got, accepted)
+	}
+}
+
+func TestFullDiskIsOverloaded(t *testing.T) {
+	e := newEndpoint(t)
+	_, key := createProject(t, e)
+	// ingest.db cannot grow past the pages it has, as on a full disk.
+	if _, err := e.Database.Ingest.Write.Exec("PRAGMA max_page_count = 1"); err != nil {
+		t.Fatalf("limit ingest.db: %v", err)
+	}
+
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: numberedBatch(0, 100)})
+
+	assertOverloaded(t, res, body)
+}
+
+func TestRejectionsAreLoggedByProjectAndCode(t *testing.T) {
+	logs := &syncBuffer{}
+	e := newEndpoint(t, withRateLimit(1), withLogs(logs, time.Hour))
+	project, key := createProject(t, e)
+	post(t, e, key, 100, http.StatusAccepted)
+	post(t, e, key, 50, http.StatusTooManyRequests)
+	post(t, e, key, 50, http.StatusTooManyRequests)
+	send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Type": "application/xml"}, Body: batchOf(1)})
+
+	// Close logs what is left, so both rejections land in one record
+	// whatever the timing.
+	e.Handler.Close()
+	record := waitRecord(t, logs, "ingest rejections")
+
+	// Only refusals to retry later count: an invalid request is the SDK's
+	// own error.
+	want := []any{
+		map[string]any{"project_id": project.ID, "code": "rate_limited", "count": float64(2)},
+	}
+	if got := record["rejections"]; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("rejections = %v, want %v", got, want)
+	}
+}
+
+func TestNoRejectionsLogNothing(t *testing.T) {
+	logs := &syncBuffer{}
+	e := newEndpoint(t, withLogs(logs, 10*time.Millisecond))
+	_, key := createProject(t, e)
+	post(t, e, key, 1, http.StatusAccepted)
+
+	time.Sleep(100 * time.Millisecond)
+
+	if record := logs.find(t, "ingest rejections"); record != nil {
+		t.Errorf("log record = %v, want none without rejections", record)
 	}
 }
 
@@ -440,14 +842,74 @@ func assertError(t *testing.T, res *http.Response, body string, status int, code
 	}
 }
 
-func (b *syncBuffer) find(t *testing.T, msg string) map[string]any {
+func batchOf(n int) io.Reader {
+	events := make([]string, n)
+	for i := range events {
+		events[i] = minimalEvent(eventID(i + 1))
+	}
+	return strings.NewReader(`{"events":[` + strings.Join(events, ",") + `]}`)
+}
+
+func compress(t *testing.T, raw []byte) []byte {
 	t.Helper()
 
-	for _, line := range strings.Split(b.String(), "\n") {
-		var record map[string]any
-		if line != "" && json.Unmarshal([]byte(line), &record) == nil && record["msg"] == msg {
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	if _, err := w.Write(raw); err != nil {
+		t.Fatalf("compress: %v", err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatalf("compress: %v", err)
+	}
+	return b.Bytes()
+}
+
+func randomHex(t *testing.T, n int) string {
+	t.Helper()
+
+	b := make([]byte, n/2)
+	if _, err := rand.Read(b); err != nil {
+		t.Fatalf("read random: %v", err)
+	}
+	return hex.EncodeToString(b)
+}
+
+func post(t *testing.T, e *endpoint, key string, n, status int) {
+	t.Helper()
+
+	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(n)})
+	if res.StatusCode != status {
+		t.Fatalf("batch of %d: response = %d %s, want %d", n, res.StatusCode, body, status)
+	}
+}
+
+func numberedBatch(first, n int) *strings.Reader {
+	events := make([]string, n)
+	for i := range events {
+		events[i] = minimalEvent(eventID(first + i + 1))
+	}
+	return strings.NewReader(`{"events":[` + strings.Join(events, ",") + `]}`)
+}
+
+func assertOverloaded(t *testing.T, res *http.Response, body string) {
+	t.Helper()
+
+	assertError(t, res, body, http.StatusServiceUnavailable, "ingest_overloaded")
+	if got := res.Header.Get("Retry-After"); got != "5" {
+		t.Errorf("Retry-After = %q, want 5", got)
+	}
+}
+
+func waitRecord(t *testing.T, logs *syncBuffer, msg string) map[string]any {
+	t.Helper()
+
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if record := logs.find(t, msg); record != nil {
 			return record
 		}
+		time.Sleep(10 * time.Millisecond)
 	}
+	t.Fatalf("no %q log record", msg)
 	return nil
 }

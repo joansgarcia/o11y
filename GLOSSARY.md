@@ -39,6 +39,10 @@ _Avoid_: Customer, visitor, end user
 The replacement of sensitive values in an Event with a fixed marker before it is stored.
 _Avoid_: Scrubbing, sanitization, filtering
 
+**Retention period**:
+How long an o11y instance keeps an Event; an Issue left without Events is removed with them.
+_Avoid_: TTL, expiry, cleanup
+
 ### Grouping
 
 **Issue**:

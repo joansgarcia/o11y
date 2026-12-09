@@ -1,6 +1,4 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/jetbrains-mono';
 
 :root {
   color-scheme: light dark;
@@ -55,8 +53,8 @@
 }
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
 
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
@@ -86,7 +84,6 @@
   html {
     @apply bg-canvas font-sans text-ink antialiased;
     font-size: 100%;
-    font-feature-settings: 'cv11', 'ss01';
     accent-color: var(--ink);
     caret-color: var(--brand);
     scrollbar-color: var(--line-strong) transparent;

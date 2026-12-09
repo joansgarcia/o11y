@@ -33,8 +33,6 @@ catalogs:
     svelte: ^5.57.3
     svelte-check: ^4.7.8
   styles:
-    '@fontsource-variable/inter': ^5.3.1
-    '@fontsource-variable/jetbrains-mono': ^5.3.1
     '@tailwindcss/vite': ^4.3.5
     bits-ui: ^2.24.0
     tailwindcss: ^4.3.5

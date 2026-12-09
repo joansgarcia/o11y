@@ -23,43 +23,38 @@ colors:
   info: "light-dark(oklch(0.52 0.13 250), oklch(0.74 0.11 250))"
 typography:
   headline:
-    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: "1.75rem"
     letterSpacing: "-0.015em"
-    fontFeature: "'cv11', 'ss01'"
   title:
-    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
     lineHeight: "1.5rem"
     letterSpacing: "-0.01em"
-    fontFeature: "'cv11', 'ss01'"
   body:
-    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
-    fontFeature: "'cv11', 'ss01'"
   label:
-    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: "1.25rem"
-    fontFeature: "'cv11', 'ss01'"
   data:
-    fontFamily: "JetBrains Mono Variable, ui-monospace, monospace"
+    fontFamily: "ui-monospace, monospace"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
     fontFeature: "'zero', 'tnum'"
   wordmark:
-    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
     letterSpacing: "-0.02em"
-    fontFeature: "'cv11', 'ss01'"
 rounded:
   control: "4px"
   panel: "6px"
@@ -168,13 +163,13 @@ o11y is read during incidents, often at night and under pressure. The interface 
 
 Dark mode was designed first; light mode is its warm-paper counterpart. Both come from one set of `light-dark()` tokens, so the theme follows `prefers-color-scheme` by default. Setting `data-theme="light"` or `data-theme="dark"` on `<html>` pins one mode. There is no theme toggle yet. The system rejects the dashboard-card grid and the neon-on-black "observability" look.
 
-Stack: Tailwind CSS v4 configured CSS-first (`@theme inline` in `ui/src/lib/assets/css/main.css`, no config file, `@tailwindcss/vite`). Every token is exposed as a utility (`bg-panel`, `text-ink-muted`, `border-line-control`, `rounded-control`). Bits UI is the only headless component library and is in use (the Issue tabs are Bits UI `Tabs`, wrapped as o11y's `Tabs` in `ui/src/lib/components/ui/`); overlays, menus, popovers and comboboxes are built on it and styled with these tokens. Fonts are self-hosted through `@fontsource-variable` because the product must not depend on external services.
+Stack: Tailwind CSS v4 configured CSS-first (`@theme inline` in `ui/src/lib/assets/css/main.css`, no config file, `@tailwindcss/vite`). Every token is exposed as a utility (`bg-panel`, `text-ink-muted`, `border-line-control`, `rounded-control`). Bits UI is the only headless component library and is in use (the Issue tabs are Bits UI `Tabs`, wrapped as o11y's `Tabs` in `ui/src/lib/components/ui/`); overlays, menus, popovers and comboboxes are built on it and styled with these tokens. No web fonts are loaded yet: the UI uses the system sans and monospace stacks until the project picks its own faces, which must be self-hosted because the product must not depend on external services.
 
 **Key Characteristics:**
 - Zinc neutrals with no pure black or pure white: a dark canvas near oklch 0.15 and a warm light canvas near oklch 0.97.
 - The accent is ink itself: primary actions use inverted ink, not a hue.
 - Lime appears only as a signal (live dot, dark focus ring, selection, change flash).
-- Inter for the interface, JetBrains Mono only for data.
+- System sans for the interface, system monospace only for data.
 - text-sm (0.875rem) is the floor: nothing on screen is smaller.
 - 32px controls at 4px radius, 6px panels, 1px lines, no shadows.
 
@@ -209,8 +204,8 @@ The palette is a near-monochrome zinc scale with one lime signal and five reserv
 
 ## Typography
 
-**Body Font:** Inter Variable (with ui-sans-serif, system-ui), with features `cv11` and `ss01`
-**Data Font:** JetBrains Mono Variable (with ui-monospace), with features `zero` and tabular numerals
+**Body Font:** system sans (`ui-sans-serif`, `system-ui`, `sans-serif`)
+**Data Font:** system monospace (`ui-monospace`, `monospace`), with feature `zero` and tabular numerals
 
 **Character:** a neutral, compact UI sans paired with a mono that marks exact values. The split between the two faces tells the reader what is interface and what is data.
 
@@ -220,12 +215,12 @@ The palette is a near-monochrome zinc scale with one lime signal and five reserv
 - **Body** (400, 0.875rem/1.25rem): the base and the minimum size; table cells, controls, links, count line, live status, field errors.
 - **Label** (500, 0.875rem): field labels and table headers (muted, sentence case), buttons, tabs, marks.
 - **Data** (mono, 0.875rem, tabular): Issue levels (lowercase), culprits, event and user counts, tab counts, timestamps (`<time>`), the version string, code.
-- **Wordmark** (Inter 600, 1rem, -0.02em; 1.125rem on the auth screen): "o11y", always lowercase. There is no logo.
+- **Wordmark** (sans 600, 1rem, -0.02em; 1.125rem on the auth screen): "o11y", always lowercase. There is no logo.
 
 ### Named Rules
 **The text-sm Floor Rule.** Never use text-xs or any size below text-sm (0.875rem / 14px). text-sm is the minimum for every element.
 
-**The Mono Means Data Rule.** JetBrains Mono is used only for values read exactly: levels, culprits, counts, timestamps, versions, code. No exceptions: the wordmark, labels, headers and navigation stay in Inter.
+**The Mono Means Data Rule.** The monospace face is used only for values read exactly: levels, culprits, counts, timestamps, versions, code. No exceptions: the wordmark, labels, headers and navigation stay in the sans face.
 
 **The One Size Rule.** The interface is set at 0.875rem. Hierarchy comes from weight and color (ink, muted, faint), not from smaller sizes or uppercase. Nothing goes above 1.125rem.
 
@@ -303,7 +298,7 @@ Inline links are underlined with a `line-strong` decoration at a 3px offset, and
 - **Do** use text-sm (0.875rem / 14px) as the minimum size for every element.
 - **Do** take every color from the tokens (`bg-panel`, `text-ink-muted`, `border-line-control`), and add new ones as `light-dark()` pairs in `main.css`, mapped through `@theme inline`.
 - **Do** design the dark value first, then tune its warm light counterpart.
-- **Do** set counts, timestamps, levels, culprits, IDs and versions in JetBrains Mono with tabular figures.
+- **Do** set counts, timestamps, levels, culprits, IDs and versions in the monospace face with tabular figures.
 - **Do** keep every control at 32px with 4px radius, and panels at 6px with a 1px `line` border.
 - **Do** border inputs, selects and textareas with `line-control` so they hold 3:1 contrast.
 - **Do** build tabs, overlays, menus, popovers and comboboxes on Bits UI, styled with these tokens: `panel` fill, `line-strong` border, no shadow.
@@ -314,7 +309,7 @@ Inline links are underlined with a `line-strong` decoration at a 3px offset, and
 ### Don't:
 - **Don't** use text-xs or any size below text-sm (0.875rem / 14px). text-sm is the minimum for every element.
 - **Don't** uppercase labels, headers or levels; hierarchy comes from weight and color.
-- **Don't** use JetBrains Mono for anything that is not data, including the wordmark.
+- **Don't** use the monospace face for anything that is not data, including the wordmark.
 - **Don't** make controls shorter than 32px.
 - **Don't** animate status indicators; the live dot is static.
 - **Don't** use `box-shadow` for elevation; use a hairline or a tonal step.

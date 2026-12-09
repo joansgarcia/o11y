@@ -40,12 +40,6 @@ catalogs:
       specifier: ^8.3.8
       version: 8.3.8
   styles:
-    '@fontsource-variable/inter':
-      specifier: ^5.3.1
-      version: 5.3.1
-    '@fontsource-variable/jetbrains-mono':
-      specifier: ^5.3.1
-      version: 5.3.1
     '@tailwindcss/vite':
       specifier: ^4.3.5
       version: 4.3.5
@@ -220,12 +214,6 @@ importers:
 
   ui:
     devDependencies:
-      '@fontsource-variable/inter':
-        specifier: catalog:styles
-        version: 5.3.1
-      '@fontsource-variable/jetbrains-mono':
-        specifier: catalog:styles
-        version: 5.3.1
       '@playwright/test':
         specifier: catalog:testing
         version: 1.65.2
@@ -576,12 +564,6 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
-
-  '@fontsource-variable/inter@5.3.1':
-    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
-
-  '@fontsource-variable/jetbrains-mono@5.3.1':
-    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3447,10 +3429,6 @@ snapshots:
       '@floating-ui/utils': 0.2.12
 
   '@floating-ui/utils@0.2.12': {}
-
-  '@fontsource-variable/inter@5.3.1': {}
-
-  '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

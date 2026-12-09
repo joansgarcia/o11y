@@ -398,7 +398,7 @@
     "stack": {
       "css": "Tailwind CSS v4, CSS-first @theme inline in ui/src/lib/assets/css/main.css, no config file, @tailwindcss/vite",
       "headless": "Bits UI (only headless library; in use for the Issue tabs; future overlays, menus, comboboxes)",
-      "fonts": "Self-hosted via @fontsource-variable/inter and @fontsource-variable/jetbrains-mono"
+      "fonts": "System font stacks; no web fonts loaded yet"
     },
     "focus": {
       "value": "outline: 2px solid var(--ring); outline-offset: 2px",
@@ -418,7 +418,7 @@
       "refersTo": "button",
       "description": "Default outlined button; same height as inputs.",
       "html": "<button class=\"ds-btn\">Resolve</button>",
-      "css": ".ds-btn{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:4px;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);font-size:.875rem;font-weight:500;cursor:pointer;transition:color,background-color,border-color 150ms}.ds-btn:hover{background:var(--hover)}.ds-btn:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-btn:disabled{opacity:.5;cursor:not-allowed}"
+      "css": ".ds-btn{font-family:ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:4px;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);font-size:.875rem;font-weight:500;cursor:pointer;transition:color,background-color,border-color 150ms}.ds-btn:hover{background:var(--hover)}.ds-btn:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-btn:disabled{opacity:.5;cursor:not-allowed}"
     },
     {
       "name": "Primary Button",
@@ -426,7 +426,7 @@
       "refersTo": "button-primary",
       "description": "Every submit button: inverted ink, one per form.",
       "html": "<button type=\"submit\" class=\"ds-btn-primary\">Sign in</button>",
-      "css": ".ds-btn-primary{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--ink-inverse);font-size:.875rem;font-weight:500;cursor:pointer;transition:opacity 150ms}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+      "css": ".ds-btn-primary{font-family:ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--ink-inverse);font-size:.875rem;font-weight:500;cursor:pointer;transition:opacity 150ms}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
     },
     {
       "name": "Input",
@@ -434,7 +434,7 @@
       "refersTo": "input",
       "description": "Input component (ui/src/lib/components/ui/input) over Bits UI Input.Root: 32px input with a 3:1 line-control border; hover steps to ink-muted, aria-invalid sets an error border, disabled drops to 60%.",
       "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Checkout\"><input class=\"ds-input\" type=\"email\" aria-invalid=\"true\"><input class=\"ds-input\" type=\"text\" disabled>",
-      "css": ".ds-input{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';height:32px;padding:0 10px;border-radius:4px;border:1px solid var(--line-control);background:var(--panel);color:var(--ink);font-size:.875rem;caret-color:var(--brand);transition:border-color 150ms}.ds-input:hover{border-color:var(--ink-muted)}.ds-input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-input[aria-invalid=true]{border-color:var(--error)}.ds-input:disabled{cursor:not-allowed;opacity:.6}"
+      "css": ".ds-input{font-family:ui-sans-serif,system-ui,sans-serif;height:32px;padding:0 10px;border-radius:4px;border:1px solid var(--line-control);background:var(--panel);color:var(--ink);font-size:.875rem;caret-color:var(--brand);transition:border-color 150ms}.ds-input:hover{border-color:var(--ink-muted)}.ds-input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-input[aria-invalid=true]{border-color:var(--error)}.ds-input:disabled{cursor:not-allowed;opacity:.6}"
     },
     {
       "name": "Field",
@@ -442,7 +442,7 @@
       "refersTo": "input",
       "description": "Field wraps the Input component with a label above and an error message below (aria-describedby); aria-invalid shows an error border.",
       "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-email\">Email</label><input id=\"ds-email\" class=\"ds-input\" type=\"email\"></div><div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-pw\">Password</label><input id=\"ds-pw\" class=\"ds-input\" type=\"password\" aria-invalid=\"true\"><p class=\"ds-field-error\">Password is required</p></div>",
-      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}.ds-label{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';font-size:.875rem;font-weight:500;color:var(--ink-muted)}.ds-input{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';height:32px;padding:0 10px;border-radius:4px;border:1px solid var(--line-control);background:var(--panel);color:var(--ink);font-size:.875rem;caret-color:var(--brand);transition:border-color 150ms}.ds-input:hover{border-color:var(--ink-muted)}.ds-input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-input[aria-invalid=true]{border-color:var(--error)}.ds-field-error{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';margin:0;font-size:.875rem;color:var(--error)}"
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}.ds-label{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.875rem;font-weight:500;color:var(--ink-muted)}.ds-input{font-family:ui-sans-serif,system-ui,sans-serif;height:32px;padding:0 10px;border-radius:4px;border:1px solid var(--line-control);background:var(--panel);color:var(--ink);font-size:.875rem;caret-color:var(--brand);transition:border-color 150ms}.ds-input:hover{border-color:var(--ink-muted)}.ds-input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-input[aria-invalid=true]{border-color:var(--error)}.ds-field-error{font-family:ui-sans-serif,system-ui,sans-serif;margin:0;font-size:.875rem;color:var(--error)}"
     },
     {
       "name": "Select",
@@ -450,7 +450,7 @@
       "refersTo": "select",
       "description": "Native select, appearance-none, with a token-colored SVG chevron per scheme.",
       "html": "<label class=\"ds-select-label\">Sort by <select class=\"ds-select\"><option>Last seen</option><option>First seen</option><option>Events</option></select></label>",
-      "css": ".ds-select-label{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';display:inline-flex;align-items:center;gap:8px;font-size:.875rem;font-weight:500;color:var(--ink-muted)}.ds-select{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';appearance:none;height:32px;padding:0 32px 0 10px;border-radius:4px;border:1px solid var(--line-control);background-color:var(--panel);color:var(--ink);font-size:.875rem;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2367676f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right .625rem center;background-size:.75rem;transition:border-color 150ms}@media (prefers-color-scheme:dark){.ds-select{background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a6a6ae' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E\")}}.ds-select:hover{border-color:var(--ink-muted)}.ds-select:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+      "css": ".ds-select-label{font-family:ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;font-size:.875rem;font-weight:500;color:var(--ink-muted)}.ds-select{font-family:ui-sans-serif,system-ui,sans-serif;appearance:none;height:32px;padding:0 32px 0 10px;border-radius:4px;border:1px solid var(--line-control);background-color:var(--panel);color:var(--ink);font-size:.875rem;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2367676f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right .625rem center;background-size:.75rem;transition:border-color 150ms}@media (prefers-color-scheme:dark){.ds-select{background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a6a6ae' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E\")}}.ds-select:hover{border-color:var(--ink-muted)}.ds-select:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
     },
     {
       "name": "Top Navigation",
@@ -458,7 +458,7 @@
       "refersTo": "nav-link",
       "description": "Sticky 48px bar: Inter semibold wordmark, nav links with a current-page wash.",
       "html": "<header class=\"ds-bar\"><strong class=\"ds-wordmark\">o11y</strong><nav class=\"ds-nav\"><a href=\"#\">Home</a><a href=\"#\" aria-current=\"page\">Issues</a><a href=\"#\">Projects</a><a href=\"#\">Admins</a></nav></header>",
-      "css": ".ds-bar{display:flex;align-items:center;gap:24px;height:48px;padding:0 20px;border-bottom:1px solid var(--line);background:color-mix(in oklch,var(--canvas) 90%,transparent);backdrop-filter:blur(8px)}.ds-wordmark{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';font-size:1rem;font-weight:600;letter-spacing:-.02em;color:var(--ink)}.ds-nav{display:flex;gap:4px}.ds-nav a{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';font-size:.875rem;padding:6px 10px;border-radius:4px;color:var(--ink-muted);text-decoration:none;transition:color,background-color 150ms}.ds-nav a:hover,.ds-nav a[aria-current=page]{background:var(--hover);color:var(--ink)}.ds-nav a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
+      "css": ".ds-bar{display:flex;align-items:center;gap:24px;height:48px;padding:0 20px;border-bottom:1px solid var(--line);background:color-mix(in oklch,var(--canvas) 90%,transparent);backdrop-filter:blur(8px)}.ds-wordmark{font-family:ui-sans-serif,system-ui,sans-serif;font-size:1rem;font-weight:600;letter-spacing:-.02em;color:var(--ink)}.ds-nav{display:flex;gap:4px}.ds-nav a{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.875rem;padding:6px 10px;border-radius:4px;color:var(--ink-muted);text-decoration:none;transition:color,background-color 150ms}.ds-nav a:hover,.ds-nav a[aria-current=page]{background:var(--hover);color:var(--ink)}.ds-nav a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}"
     },
     {
       "name": "Tabs with Counts",
@@ -466,7 +466,7 @@
       "refersTo": "tab",
       "description": "Tabs component (ui/src/lib/components/ui/tabs: Root, List, Trigger, Content) over Bits UI Tabs on the band's rule; active trigger (data-state=active) gets an ink underline; Trigger's count prop renders a mono chip; padding tightens below sm.",
       "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\" data-state=\"active\">Open <span class=\"ds-count\">6</span></button><button role=\"tab\" aria-selected=\"false\" data-state=\"inactive\">Resolved <span class=\"ds-count\">0</span></button><button role=\"tab\" aria-selected=\"false\" data-state=\"inactive\">All <span class=\"ds-count\">6</span></button></div>",
-      "css": ".ds-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}.ds-tabs button{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ink-muted);font-size:.875rem;font-weight:500;cursor:pointer;transition:color 150ms}.ds-tabs button:hover{color:var(--ink)}.ds-tabs button[data-state=active]{border-bottom-color:var(--ink);color:var(--ink)}.ds-tabs button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-count{font-family:'JetBrains Mono Variable',ui-monospace,monospace;font-feature-settings:'zero';font-variant-numeric:tabular-nums;font-size:.875rem;padding:0 6px;border-radius:4px;background:var(--hover);color:var(--ink-muted)}"
+      "css": ".ds-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}.ds-tabs button{font-family:ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ink-muted);font-size:.875rem;font-weight:500;cursor:pointer;transition:color 150ms}.ds-tabs button:hover{color:var(--ink)}.ds-tabs button[data-state=active]{border-bottom-color:var(--ink);color:var(--ink)}.ds-tabs button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-count{font-family:ui-monospace,monospace;font-feature-settings:'zero';font-variant-numeric:tabular-nums;font-size:.875rem;padding:0 6px;border-radius:4px;background:var(--hover);color:var(--ink-muted)}"
     },
     {
       "name": "Marks",
@@ -474,7 +474,7 @@
       "refersTo": "mark-regression",
       "description": "Small outlined tags after an Issue title: New (muted) and Regression (error).",
       "html": "<span class=\"ds-mark ds-mark-regression\">Regression</span> <span class=\"ds-mark ds-mark-new\">New</span>",
-      "css": ".ds-mark{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';display:inline-block;padding:0 6px;border-radius:4px;font-size:.875rem;line-height:1.25rem;font-weight:500}.ds-mark-new{border:1px solid var(--line-strong);color:var(--ink-muted)}.ds-mark-regression{border:1px solid color-mix(in oklch,var(--error) 40%,transparent);color:var(--error)}"
+      "css": ".ds-mark{font-family:ui-sans-serif,system-ui,sans-serif;display:inline-block;padding:0 6px;border-radius:4px;font-size:.875rem;line-height:1.25rem;font-weight:500}.ds-mark-new{border:1px solid var(--line-strong);color:var(--ink-muted)}.ds-mark-regression{border:1px solid color-mix(in oklch,var(--error) 40%,transparent);color:var(--error)}"
     },
     {
       "name": "Issue Table",
@@ -482,7 +482,7 @@
       "refersTo": "table-panel",
       "description": "Signature dense table in one bordered panel: mono levels (fatal as a tinted chip), title link with marks and culprit, right-aligned mono numbers.",
       "html": "<div class=\"ds-table-panel\"><table class=\"ds-table\"><thead><tr><th>Level</th><th>Issue</th><th class=\"ds-num\">Events</th><th>Last seen</th></tr></thead><tbody><tr><td><span class=\"ds-level ds-level-fatal\"><i></i>fatal</span></td><td><a href=\"#\">RangeError: Maximum call stack size exceeded</a> <span class=\"ds-mark-r\">Regression</span><div class=\"ds-culprit\">walk @ lib/tree.js</div></td><td class=\"ds-num ds-mono\">2</td><td class=\"ds-mono ds-muted\">Dec 9, 2:23 PM</td></tr><tr><td><span class=\"ds-level\" style=\"color:var(--error)\"><i></i>error</span></td><td><a href=\"#\">ValidationError: \"quantity\" must be a positive integer</a><div class=\"ds-culprit\">validateOrder @ handlers/orders.js</div></td><td class=\"ds-num ds-mono\">4</td><td class=\"ds-mono ds-muted\">Dec 9, 2:23 PM</td></tr><tr class=\"ds-flash\"><td><span class=\"ds-level\" style=\"color:var(--warning)\"><i></i>warning</span></td><td><a href=\"#\">DeprecationWarning: Intl.v8BreakIterator is deprecated</a><div class=\"ds-culprit\">formatPrice @ src/lib/price.ts</div></td><td class=\"ds-num ds-mono\">1</td><td class=\"ds-mono ds-muted\">Dec 9, 2:23 PM</td></tr></tbody></table></div>",
-      "css": ".ds-table-panel{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}.ds-table{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';width:100%;border-collapse:collapse;text-align:left;font-size:.875rem;color:var(--ink);font-variant-numeric:tabular-nums}.ds-table th{padding:8px 12px;border-bottom:1px solid var(--line);font-size:.875rem;font-weight:500;white-space:nowrap;color:var(--ink-muted)}.ds-table td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:baseline}.ds-table tbody tr:last-child td{border-bottom:0}.ds-table tbody tr:hover{background:color-mix(in oklch,var(--hover) 60%,transparent)}.ds-num{text-align:right}.ds-mono{font-family:'JetBrains Mono Variable',ui-monospace,monospace;font-feature-settings:'zero';font-variant-numeric:tabular-nums;font-size:.875rem}.ds-muted{color:var(--ink-muted)}.ds-level{font-family:'JetBrains Mono Variable',ui-monospace,monospace;font-feature-settings:'zero';font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px;border-radius:4px;font-size:.875rem;font-weight:500}.ds-level-fatal{padding:0 6px;border:1px solid color-mix(in oklch,var(--fatal) 50%,transparent);background:color-mix(in oklch,var(--fatal) 15%,transparent);color:var(--fatal);font-weight:600}.ds-level i{width:6px;height:6px;border-radius:9999px;background:currentColor}.ds-table a{font-weight:500;color:var(--ink);text-decoration:none}.ds-table a:hover{text-decoration:underline}.ds-table a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-mark-r{display:inline-block;padding:0 6px;border-radius:4px;font-size:.875rem;font-weight:500;border:1px solid color-mix(in oklch,var(--error) 40%,transparent);color:var(--error)}.ds-culprit{font-family:'JetBrains Mono Variable',ui-monospace,monospace;font-feature-settings:'zero';font-variant-numeric:tabular-nums;margin-top:4px;font-size:.875rem;color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@keyframes ds-flash{from{background-color:var(--highlight)}}.ds-flash{animation:ds-flash 1.6s cubic-bezier(.16,1,.3,1) infinite}@media (prefers-reduced-motion:reduce){.ds-flash{animation-timing-function:step-end}}"
+      "css": ".ds-table-panel{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}.ds-table{font-family:ui-sans-serif,system-ui,sans-serif;width:100%;border-collapse:collapse;text-align:left;font-size:.875rem;color:var(--ink);font-variant-numeric:tabular-nums}.ds-table th{padding:8px 12px;border-bottom:1px solid var(--line);font-size:.875rem;font-weight:500;white-space:nowrap;color:var(--ink-muted)}.ds-table td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:baseline}.ds-table tbody tr:last-child td{border-bottom:0}.ds-table tbody tr:hover{background:color-mix(in oklch,var(--hover) 60%,transparent)}.ds-num{text-align:right}.ds-mono{font-family:ui-monospace,monospace;font-feature-settings:'zero';font-variant-numeric:tabular-nums;font-size:.875rem}.ds-muted{color:var(--ink-muted)}.ds-level{font-family:ui-monospace,monospace;font-feature-settings:'zero';font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px;border-radius:4px;font-size:.875rem;font-weight:500}.ds-level-fatal{padding:0 6px;border:1px solid color-mix(in oklch,var(--fatal) 50%,transparent);background:color-mix(in oklch,var(--fatal) 15%,transparent);color:var(--fatal);font-weight:600}.ds-level i{width:6px;height:6px;border-radius:9999px;background:currentColor}.ds-table a{font-weight:500;color:var(--ink);text-decoration:none}.ds-table a:hover{text-decoration:underline}.ds-table a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-mark-r{display:inline-block;padding:0 6px;border-radius:4px;font-size:.875rem;font-weight:500;border:1px solid color-mix(in oklch,var(--error) 40%,transparent);color:var(--error)}.ds-culprit{font-family:ui-monospace,monospace;font-feature-settings:'zero';font-variant-numeric:tabular-nums;margin-top:4px;font-size:.875rem;color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@keyframes ds-flash{from{background-color:var(--highlight)}}.ds-flash{animation:ds-flash 1.6s cubic-bezier(.16,1,.3,1) infinite}@media (prefers-reduced-motion:reduce){.ds-flash{animation-timing-function:step-end}}"
     },
     {
       "name": "Live Status",
@@ -490,7 +490,7 @@
       "refersTo": "brand",
       "description": "Static lime dot while connected; static warning dot while reconnecting. No pulse.",
       "html": "<p class=\"ds-live\" role=\"status\"><span class=\"ds-dot\"></span>Live</p><p class=\"ds-live\" role=\"status\"><span class=\"ds-dot ds-dot-warn\"></span>Reconnecting</p>",
-      "css": ".ds-live{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:.875rem;color:var(--ink-muted)}.ds-dot{width:6px;height:6px;border-radius:9999px;background:var(--brand)}.ds-dot-warn{background:var(--warning)}"
+      "css": ".ds-live{font-family:ui-sans-serif,system-ui,sans-serif;display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:.875rem;color:var(--ink-muted)}.ds-dot{width:6px;height:6px;border-radius:9999px;background:var(--brand)}.ds-dot-warn{background:var(--warning)}"
     },
     {
       "name": "Alert",
@@ -498,17 +498,17 @@
       "refersTo": "alert",
       "description": "role=alert box tinted with error.",
       "html": "<p class=\"ds-alert\" role=\"alert\">Invalid email or password.</p>",
-      "css": ".ds-alert{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'cv11','ss01';margin:0;padding:8px 12px;border-radius:4px;border:1px solid color-mix(in oklch,var(--error) 40%,transparent);background:color-mix(in oklch,var(--error) 10%,transparent);color:var(--ink);font-size:.875rem}"
+      "css": ".ds-alert{font-family:ui-sans-serif,system-ui,sans-serif;margin:0;padding:8px 12px;border-radius:4px;border:1px solid color-mix(in oklch,var(--error) 40%,transparent);background:color-mix(in oklch,var(--error) 10%,transparent);color:var(--ink);font-size:.875rem}"
     }
   ],
   "narrative": {
     "northStar": "The Calm Instrument",
-    "overview": "o11y is read during incidents, often at night and under pressure. The interface behaves like a well-made instrument: zinc neutrals, hairline rules, dense tables, and data set exactly in a monospace face. Color appears only where it carries a state. Nothing is decorated, and the screen does not move unless something actually changed.\n\nDark mode was designed first; light mode is its warm-paper counterpart. Both come from one set of `light-dark()` tokens, so the theme follows `prefers-color-scheme` by default. Setting `data-theme=\"light\"` or `data-theme=\"dark\"` on `<html>` pins one mode. There is no theme toggle yet. The system rejects the dashboard-card grid and the neon-on-black \"observability\" look.\n\nStack: Tailwind CSS v4 configured CSS-first (`@theme inline` in `ui/src/lib/assets/css/main.css`, no config file, `@tailwindcss/vite`). Every token is exposed as a utility (`bg-panel`, `text-ink-muted`, `border-line-control`, `rounded-control`). Bits UI is the only headless component library and is in use (the Issue tabs are Bits UI `Tabs`); overlays, menus, popovers and comboboxes are built on it and styled with these tokens. Fonts are self-hosted through `@fontsource-variable` because the product must not depend on external services.",
+    "overview": "o11y is read during incidents, often at night and under pressure. The interface behaves like a well-made instrument: zinc neutrals, hairline rules, dense tables, and data set exactly in a monospace face. Color appears only where it carries a state. Nothing is decorated, and the screen does not move unless something actually changed.\n\nDark mode was designed first; light mode is its warm-paper counterpart. Both come from one set of `light-dark()` tokens, so the theme follows `prefers-color-scheme` by default. Setting `data-theme=\"light\"` or `data-theme=\"dark\"` on `<html>` pins one mode. There is no theme toggle yet. The system rejects the dashboard-card grid and the neon-on-black \"observability\" look.\n\nStack: Tailwind CSS v4 configured CSS-first (`@theme inline` in `ui/src/lib/assets/css/main.css`, no config file, `@tailwindcss/vite`). Every token is exposed as a utility (`bg-panel`, `text-ink-muted`, `border-line-control`, `rounded-control`). Bits UI is the only headless component library and is in use (the Issue tabs are Bits UI `Tabs`); overlays, menus, popovers and comboboxes are built on it and styled with these tokens. No web fonts are loaded yet: the UI uses the system sans and monospace stacks until the project picks its own faces, which must be self-hosted because the product must not depend on external services.",
     "keyCharacteristics": [
       "Zinc neutrals with no pure black or pure white: a dark canvas near oklch 0.15 and a warm light canvas near oklch 0.97.",
       "The accent is ink itself: primary actions use inverted ink, not a hue.",
       "Lime appears only as a signal (live dot, dark focus ring, selection, change flash).",
-      "Inter for the interface, JetBrains Mono only for data.",
+      "System sans for the interface, system monospace only for data.",
       "text-sm (0.875rem) is the floor: nothing on screen is smaller.",
       "32px controls at 4px radius, 6px panels, 1px lines, no shadows."
     ],
@@ -540,7 +540,7 @@
       },
       {
         "name": "The Mono Means Data Rule",
-        "body": "JetBrains Mono is used only for values read exactly: levels, culprits, counts, timestamps, versions, code. No exceptions: the wordmark, labels, headers and navigation stay in Inter.",
+        "body": "The monospace face is used only for values read exactly: levels, culprits, counts, timestamps, versions, code. No exceptions: the wordmark, labels, headers and navigation stay in the sans face.",
         "section": "typography"
       },
       {
@@ -558,7 +558,7 @@
       "**Do** use text-sm (0.875rem / 14px) as the minimum size for every element.",
       "**Do** take every color from the tokens (`bg-panel`, `text-ink-muted`, `border-line-control`), and add new ones as `light-dark()` pairs in `main.css`, mapped through `@theme inline`.",
       "**Do** design the dark value first, then tune its warm light counterpart.",
-      "**Do** set counts, timestamps, levels, culprits, IDs and versions in JetBrains Mono with tabular figures.",
+      "**Do** set counts, timestamps, levels, culprits, IDs and versions in the monospace face with tabular figures.",
       "**Do** keep every control at 32px with 4px radius, and panels at 6px with a 1px `line` border.",
       "**Do** border inputs, selects and textareas with `line-control` so they hold 3:1 contrast.",
       "**Do** build tabs, overlays, menus, popovers and comboboxes on Bits UI, styled with these tokens: `panel` fill, `line-strong` border, no shadow.",
@@ -569,7 +569,7 @@
     "donts": [
       "**Don't** use text-xs or any size below text-sm (0.875rem / 14px). text-sm is the minimum for every element.",
       "**Don't** uppercase labels, headers or levels; hierarchy comes from weight and color.",
-      "**Don't** use JetBrains Mono for anything that is not data, including the wordmark.",
+      "**Don't** use the monospace face for anything that is not data, including the wordmark.",
       "**Don't** make controls shorter than 32px.",
       "**Don't** animate status indicators; the live dot is static.",
       "**Don't** use `box-shadow` for elevation; use a hairline or a tonal step.",

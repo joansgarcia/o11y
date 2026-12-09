@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/joansgarcia/o11y/core"
 )
 
 func TestBootstrapTokenCreatesOnlyOneAdmin(t *testing.T) {
@@ -305,6 +307,54 @@ func TestLogoutWithAnEndedSessionClearsTheCookie(t *testing.T) {
 	if cleared := res.Cookies(); len(cleared) != 1 || cleared[0].Name != "o11y_session" || cleared[0].MaxAge >= 0 {
 		t.Errorf("Set-Cookie = %v, want o11y_session deleted", res.Header.Values("Set-Cookie"))
 	}
+}
+
+func TestCrossSiteRequestsAreRejected(t *testing.T) {
+	a := NewApp(t)
+	login := map[string]string{"email": "ana@example.com", "password": password}
+
+	cases := []struct {
+		name    string
+		headers map[string]string
+	}{
+		{"without Sec-Fetch-Site or Origin", nil},
+		{"from another site", map[string]string{"Sec-Fetch-Site": "cross-site"}},
+		{"from a sibling subdomain", map[string]string{"Sec-Fetch-Site": "same-site"}},
+		{"with an Origin of another host", map[string]string{"Origin": "http://evil.example"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			res, body := a.send(t, http.MethodPost, "/api/login", login, c.headers)
+
+			assertError(t, res, body, http.StatusForbidden, "csrf_rejected")
+		})
+	}
+}
+
+func TestSameOriginRequestsPass(t *testing.T) {
+	a := NewApp(t)
+	login := map[string]string{"email": "ana@example.com", "password": password}
+
+	for name, headers := range map[string]map[string]string{
+		"with Sec-Fetch-Site same-origin": {"Sec-Fetch-Site": "same-origin"},
+		"with an Origin of the same host": {"Origin": a.URL},
+	} {
+		t.Run(name, func(t *testing.T) {
+			res, body := a.send(t, http.MethodPost, "/api/login", login, headers)
+
+			assertError(t, res, body, http.StatusUnauthorized, "invalid_credentials")
+		})
+	}
+}
+
+// SDKs in browsers send Events from the origin of their host application.
+func TestIngestAcceptsCrossSiteRequests(t *testing.T) {
+	a := NewApp(t)
+
+	res, body := a.send(t, http.MethodPost, core.Path, map[string]any{"events": []any{}},
+		map[string]string{"Sec-Fetch-Site": "cross-site", "Origin": "https://shop.example"})
+
+	assertError(t, res, body, http.StatusUnauthorized, "ingest_key_missing")
 }
 
 func changePassword(t *testing.T, a *App, email, current string) (*http.Response, string) {

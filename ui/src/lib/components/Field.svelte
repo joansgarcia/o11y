@@ -1,4 +1,6 @@
 <script lang='ts'>
+  import { Input } from '#lib/components/ui/input/index.ts'
+
   interface Props {
     name: string
     label: string
@@ -17,9 +19,9 @@
   const errorId = `${id}-error`
 </script>
 
-<div class='field'>
+<div class='field flex flex-col gap-1.5'>
   <label for={id}>{label}</label>
-  <input
+  <Input
     {id}
     {name}
     {type}
@@ -34,6 +36,6 @@
     oninput={event => oninput?.(event.currentTarget.value)}
   />
   {#if error}
-    <p id={errorId} class='field-error'>{error}</p>
+    <p id={errorId} class='field-error text-sm text-error'>{error}</p>
   {/if}
 </div>

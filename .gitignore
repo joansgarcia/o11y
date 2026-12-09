@@ -59,3 +59,6 @@ node_modules/
 /sdks/js/core/src/event/event.generated.ts
 /sdks/js/browser/.size/
 .eslintcache
+
+# Impeccable design-hook cache.
+.impeccable/hook.cache.json

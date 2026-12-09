@@ -42,11 +42,11 @@
   }
 </script>
 
-<form onsubmit={send} novalidate>
+<form class='flex flex-col gap-4' onsubmit={send} novalidate>
   <Field name='email' label={t('auth.email')} type='email' autocomplete='username' error={fieldError('email')} />
   <Field name='password' label={t('auth.password')} type='password' autocomplete={passwordAutocomplete} error={fieldError('password')} />
   {#if error}
     <p role='alert'>{errorMessage(error.code)}</p>
   {/if}
-  <button type='submit' disabled={busy}>{submit}</button>
+  <button type='submit' class='justify-center' disabled={busy}>{submit}</button>
 </form>

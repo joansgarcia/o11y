@@ -20,10 +20,13 @@
     "@sveltejs/adapter-static": "catalog:svelte",
     "@sveltejs/kit": "catalog:svelte",
     "@sveltejs/vite-plugin-svelte": "catalog:svelte",
+    "@tailwindcss/vite": "catalog:styles",
     "@testing-library/svelte": "catalog:svelte",
+    "bits-ui": "catalog:styles",
     "jsdom": "catalog:testing",
     "svelte": "catalog:svelte",
     "svelte-check": "catalog:svelte",
+    "tailwindcss": "catalog:styles",
     "typescript": "catalog:cli",
     "vite": "catalog:cli",
     "vitest": "catalog:testing"

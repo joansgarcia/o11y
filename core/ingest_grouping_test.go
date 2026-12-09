@@ -164,8 +164,6 @@ func TestStoredEventExplainsItsGroupKey(t *testing.T) {
 	}
 }
 
-// The frames of the grouping tests: f builds one from its function,
-// filename, line and whether it is an In-app frame.
 func f(function, filename string, lineno int, inApp bool) string {
 	return fmt.Sprintf(`{"function": %q, "filename": %q, "lineno": %d, "colno": 7, "in_app": %t}`, function, filename, lineno, inApp)
 }
@@ -178,8 +176,6 @@ func exc(errType, message string, frames ...string) string {
 	return fmt.Sprintf(`{"type": %q, "message": %q, "frames": [%s]}`, errType, message, strings.Join(frames, ","))
 }
 
-// countIssues sends events to a new Project, one batch each, and returns
-// the number of Issues they make.
 func countIssues(t *testing.T, events ...string) int {
 	t.Helper()
 
@@ -194,8 +190,6 @@ func countIssues(t *testing.T, events ...string) int {
 	return len(listIssues(t, e.Data, project.ID))
 }
 
-// eventWith returns the n-th Event of a test with exceptions, the contents
-// of its exceptions array, and fields, more JSON members.
 func eventWith(n int, exceptions string, fields ...string) string {
 	members := append([]string{
 		fmt.Sprintf(`"event_id": %q`, eventID(n)),

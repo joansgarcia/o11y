@@ -193,7 +193,6 @@ func setStatus(t *testing.T, a *App, issueID string, status core.Status) {
 	}
 }
 
-// startAppSignedIn returns the headers of a session that may change state.
 func startAppSignedIn(t *testing.T, options ...Option) (*App, map[string]string) {
 	t.Helper()
 
@@ -230,8 +229,6 @@ func connectStream(t *testing.T, a *App, cookie map[string]string, client *http.
 	return res.Body
 }
 
-// readStream reads the signals of body in the background until the server
-// ends the stream.
 func readStream(body io.Reader) *stream {
 	signals := make(chan signal, 1024)
 	go func() {
@@ -278,7 +275,6 @@ func slowClient(t *testing.T) *http.Client {
 	return &http.Client{Transport: transport}
 }
 
-// eventOf returns the Event number n with one exception of typ and message.
 func eventOf(n int, typ, message string) string {
 	return strings.Replace(eventWith(n, ""), `{"type":"TypeError","message":"x is undefined"}`,
 		fmt.Sprintf(`{"type":%q,"message":%q}`, typ, message), 1)

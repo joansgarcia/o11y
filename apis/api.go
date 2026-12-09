@@ -16,7 +16,6 @@ import (
 	"github.com/joansgarcia/o11y/core"
 )
 
-// maxRequestBody bounds the JSON body of a request, in bytes.
 const maxRequestBody = 64 << 10
 
 const (

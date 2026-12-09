@@ -74,7 +74,6 @@ const (
 	msgGroupKeyPartLength = "group_key[%d] must hold between 1 and %d characters"
 )
 
-// The Levels of an Event, from the most to the least severe.
 const (
 	LevelFatal   Level = "fatal"
 	LevelError   Level = "error"
@@ -129,12 +128,10 @@ type RawEvent struct {
 	Contexts    *Contexts         `json:"contexts,omitempty"`
 	Request     *Request          `json:"request,omitempty"`
 	User        *User             `json:"user,omitempty"`
-	// Extra is a free JSON object, compacted.
-	Extra json.RawMessage `json:"extra,omitempty"`
+	Extra       json.RawMessage   `json:"extra,omitempty"`
 	// Breadcrumbs go from the oldest to the newest.
 	Breadcrumbs []Breadcrumb `json:"breadcrumbs,omitempty"`
-	// GroupKey is the Custom Group Key, if the SDK sent one.
-	GroupKey []string `json:"group_key,omitempty"`
+	GroupKey    []string     `json:"group_key,omitempty"`
 }
 
 type Contexts struct {
@@ -159,11 +156,10 @@ type User struct {
 
 // Exception is one error of an Event, from the outermost to its cause.
 type Exception struct {
-	Type    string  `json:"type"`
-	Message string  `json:"message"`
-	Frames  []Frame `json:"frames"`
-	// RawStack is the stack trace as the runtime printed it.
-	RawStack string `json:"raw_stack,omitempty"`
+	Type     string  `json:"type"`
+	Message  string  `json:"message"`
+	Frames   []Frame `json:"frames"`
+	RawStack string  `json:"raw_stack,omitempty"`
 }
 
 type Frame struct {
@@ -177,13 +173,10 @@ type Frame struct {
 }
 
 type Breadcrumb struct {
-	Timestamp Timestamp `json:"timestamp"`
-	// Type is free, such as "navigation", "http", "console", "ui" or
-	// "custom".
-	Type    string `json:"type"`
-	Message string `json:"message,omitempty"`
-	// Data is a free JSON object, compacted.
-	Data json.RawMessage `json:"data,omitempty"`
+	Timestamp Timestamp       `json:"timestamp"`
+	Type      string          `json:"type"`
+	Message   string          `json:"message,omitempty"`
+	Data      json.RawMessage `json:"data,omitempty"`
 }
 
 // BatchError is a batch that breaks the protocol. Details lists the invalid
@@ -196,7 +189,6 @@ type BatchError struct {
 }
 
 type Detail struct {
-	// Index is the position of the Event in the batch, from 0.
 	Index   int    `json:"index"`
 	Message string `json:"message"`
 }
@@ -307,8 +299,6 @@ func (e *BatchError) Error() string {
 	return e.Message
 }
 
-// decodeEvent decodes one Event of a batch, fills its defaults and checks it
-// against the rules of the protocol.
 func decodeEvent(raw json.RawMessage) (RawEvent, error) {
 	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) {
 		return RawEvent{}, errors.New(msgNotObject)
@@ -424,7 +414,6 @@ func checkExtra(extra json.RawMessage) (json.RawMessage, error) {
 	return compact, nil
 }
 
-// checkBreadcrumbs checks breadcrumbs and compacts their data.
 func checkBreadcrumbs(breadcrumbs []Breadcrumb) error {
 	if len(breadcrumbs) > maxBreadcrumbs {
 		return fmt.Errorf(msgBreadcrumbCount, maxBreadcrumbs)

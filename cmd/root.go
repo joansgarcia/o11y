@@ -17,13 +17,10 @@ import (
 	"github.com/joansgarcia/o11y/ui"
 )
 
-// binary is the product name, used for the binary and the env prefix. It is
-// the only place the name appears, so renaming the product is one edit.
 const binary = "o11y"
 
 const defaultDir = "./o11y_data"
 
-// The exit codes of the process besides 0.
 const (
 	exitError = 1
 	// exitLocked means another process, such as a running server, holds
@@ -31,12 +28,8 @@ const (
 	exitLocked = 3
 )
 
-// EnvPrefix starts the name of the env variable behind every flag.
 var EnvPrefix = strings.ToUpper(binary) + "_"
 
-// NewRoot returns the root command, reporting version on --version along
-// with whether the binary embeds the web UI.
-//
 // Every flag of every command can also be set with an env variable named
 // after it (--log-level → O11Y_LOG_LEVEL). A flag on the command line wins
 // over its env variable, which wins over the default. An empty env variable
@@ -63,8 +56,6 @@ func NewRoot(version string) *cobra.Command {
 	return root
 }
 
-// Execute runs root, reports an error on its stderr, and returns the exit
-// code of the process.
 func Execute(ctx context.Context, root *cobra.Command) int {
 	if err := root.ExecuteContext(ctx); err != nil {
 		_, _ = fmt.Fprintln(root.ErrOrStderr(), "error:", err)

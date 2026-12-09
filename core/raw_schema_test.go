@@ -11,7 +11,6 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
-// protocolDir holds the protocol contract.
 const protocolDir = "../docs/raw"
 
 type schemaFixture struct {
@@ -61,7 +60,6 @@ func compileBatch(t *testing.T) *jsonschema.Schema {
 	return schema
 }
 
-// loadSchemaFixtures loads the fixtures in kind, "valid" or "invalid", by name.
 func loadSchemaFixtures(t *testing.T, kind string) map[string]schemaFixture {
 	t.Helper()
 

@@ -14,7 +14,6 @@ export interface IssueItem {
   first_seen: string
   last_seen: string
   status_changed_at: string
-  // regressed_at is the time of the last Regression, or null if none.
   regressed_at: string | null
 }
 

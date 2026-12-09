@@ -11,9 +11,8 @@
     onsubmit: (email: string, password: string) => Promise<void>
   }
 
-  // Credentials is the email and password form of the login and the
-  // bootstrap. It shows an APIError that onsubmit throws: its code above the
-  // button and the error of each field next to it.
+  // Shows an APIError that onsubmit throws: its code above the button and the
+  // error of each field next to it.
   const { submit, passwordAutocomplete, onsubmit }: Props = $props()
 
   let error = $state.raw<APIError>()

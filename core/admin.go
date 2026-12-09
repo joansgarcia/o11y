@@ -23,9 +23,7 @@ const (
 )
 
 const (
-	minPasswordLength = 10
-	// bootstrapTokenSize is the number of random bytes of the token of the
-	// installation URL.
+	minPasswordLength  = 10
 	bootstrapTokenSize = 32
 )
 
@@ -52,7 +50,6 @@ type Admin struct {
 // LimitError is returned by Authenticate when the IP or the email ran out of
 // sign-in attempts.
 type LimitError struct {
-	// Wait is the time until the next attempt fits.
 	Wait time.Duration
 }
 
@@ -61,13 +58,10 @@ type FieldError struct {
 	Code  string
 }
 
-// ValidationError lists the fields of a request that break a rule.
 type ValidationError struct {
 	Fields []FieldError
 }
 
-// Admins holds the Admins in data.db, their sessions, and the token that
-// creates the first Admin.
 type Admins struct {
 	data    *DB
 	now     func() time.Time
@@ -192,8 +186,8 @@ func (a *Admins) verify(ctx context.Context, ip, email, password string) (Admin,
 }
 
 // ChangePassword replaces the password of the Admin with email, given its
-// current one, temporary or not, and ends every session of that Admin. It needs no session, as
-// the login does not: a wrong email or current password returns
+// current one, temporary or not, and ends every session of that Admin. It needs
+// no session, as the login does not: a wrong email or current password returns
 // ErrInvalidCredentials and counts against the sign-in limits of ip and
 // email, as Authenticate does. An invalid next password returns a
 // *ValidationError before any attempt counts.
@@ -244,7 +238,6 @@ func (e *ValidationError) Error() string {
 	return "invalid " + strings.Join(fields, ", ")
 }
 
-// takeSignIn counts an attempt against the limits of ip and email.
 func (a *Admins) takeSignIn(ip, email string) error {
 	limits := map[string]int{"ip:" + ip: signInPerIP, "email:" + email: signInPerEmail}
 	if ok, wait := a.signIns.take(limits, a.now()); !ok {
@@ -261,8 +254,6 @@ func (a *Admins) exist(ctx context.Context) (bool, error) {
 	return count > 0, nil
 }
 
-// prepareAdmin validates email and password, and returns the new Admin with
-// the hash of password.
 func prepareAdmin(email, password string) (Admin, string, error) {
 	admin := Admin{ID: NewID(), Email: normalizeEmail(email)}
 

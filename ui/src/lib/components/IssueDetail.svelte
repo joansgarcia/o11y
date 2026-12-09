@@ -15,7 +15,6 @@
   }
   const statuses = Object.keys(actions) as IssueStatus[]
 
-  // path is the API path of the Issue.
   const { path }: { path: string } = $props()
 
   let issue = $state.raw<IssueItem>()
@@ -30,7 +29,6 @@
     busy = true
     error = undefined
     try {
-      // A change of status writes its answer over the loaded Issue.
       const updated = await request<{ issue: IssueItem }>('PUT', `${path}/status`, { status })
       issue = updated.issue
     }

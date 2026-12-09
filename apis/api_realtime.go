@@ -12,8 +12,6 @@ import (
 const (
 	// pingInterval keeps proxies from closing an idle stream.
 	pingInterval = 25 * time.Second
-	// sessionCheck is the least time between two checks that the session of
-	// a stream is still valid.
 	sessionCheck = 25 * time.Second
 	// retryDelay is how long a browser waits to reconnect, in milliseconds.
 	retryDelay = 3000
@@ -23,8 +21,6 @@ func (a *API) bindRealtime(routes map[string]http.Handler) {
 	routes["GET /api/realtime"] = a.authenticate(a.streamRealtime)
 }
 
-// streamRealtime sends the Signals of every Project as Server-Sent Events
-// until the client leaves, its session ends or the Hub closes on shutdown.
 // It replays nothing: a client loads what it shows on ready.
 func (a *API) streamRealtime(w http.ResponseWriter, r *http.Request) {
 	if a.streams.Add(1) > int64(a.SSEMaxConnections) {

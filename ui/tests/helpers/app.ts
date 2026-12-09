@@ -5,13 +5,10 @@ import AppLayout from '../../src/routes/(app)/+layout.svelte'
 import AuthLayout from '../../src/routes/(auth)/+layout.svelte'
 import Shell from './Shell.svelte'
 
-// showPage renders a page behind the session, inside its layouts, as the
-// router does at the URL at.
 export function showPage(component: Component, at = '/', params: Record<string, string> = {}) {
   return show(AppLayout, component, at, params)
 }
 
-// showAuthPage renders a page of the login.
 export function showAuthPage(component: Component, at = '/') {
   return show(AuthLayout, component, at, {})
 }

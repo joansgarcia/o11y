@@ -20,8 +20,8 @@ export function takeKey(): KeyItem | undefined {
   return key
 }
 
-// handOverSignIn passes a sign-in with a temporary password to the page
-// that changes it, so the Admin does not type it again.
+// Saves the Admin from typing a temporary password again on the page that
+// changes it.
 export function handOverSignIn(attempt: SignIn): void {
   signIn = attempt
 }

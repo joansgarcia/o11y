@@ -124,7 +124,6 @@ func (a *Admins) SetPassword(ctx context.Context, email, password string) (Admin
 	return admin, nil
 }
 
-// Delete removes the Admin id with its sessions.
 func (a *Admins) Delete(ctx context.Context, id string) error {
 	tx, err := a.data.Write.BeginTx(ctx, nil)
 	if err != nil {

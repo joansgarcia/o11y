@@ -33,15 +33,13 @@ const (
 )
 
 var (
-	ErrKeyNotFound = errors.New("ingest key not found")
-	// ErrProjectNotFound is returned for a Project that does not exist.
+	ErrKeyNotFound     = errors.New("ingest key not found")
 	ErrProjectNotFound = errors.New("project not found")
 )
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9-]+$`)
 
 type Project struct {
-	// ID is a UUIDv7.
 	ID   string
 	Name string
 	Slug string
@@ -54,7 +52,6 @@ type Project struct {
 }
 
 type IngestKey struct {
-	// ID is a UUIDv7.
 	ID    string
 	Label string
 	// Key is empty except on the IngestKey that creates it.

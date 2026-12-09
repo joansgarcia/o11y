@@ -11,13 +11,10 @@ const address = '127.0.0.1:8098'
 
 export interface Server {
   url: string
-  // installationURL is the one the server logs while no Admin exists.
   installationURL: string
   stop: () => Promise<void>
 }
 
-// startServer runs o11y serve on an empty data directory and waits for the
-// installation URL in its log.
 export async function startServer(): Promise<Server> {
   const dir = await mkdtemp(join(tmpdir(), 'o11y-e2e-'))
   const server = spawn(binary, ['serve', `--http=${address}`, `--dir=${dir}`])

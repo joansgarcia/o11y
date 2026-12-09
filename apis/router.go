@@ -23,8 +23,6 @@ type statusRecorder struct {
 	status int
 }
 
-// notFoundWriter replaces a 404 response with the JSON not_found error and
-// passes any other response through.
 type notFoundWriter struct {
 	http.ResponseWriter
 	// replaced is set once the JSON error is written, so the plain-text
@@ -32,11 +30,7 @@ type notFoundWriter struct {
 	replaced bool
 }
 
-// NewRouter serves the HTTP API under /api/ and the web UI in ui everywhere
-// else. ping reports whether the instance is healthy; once stopping is set,
-// every request gets 503 shutting_down. Requests from proxies resolve their
-// client through the forwarding headers. events serves the ingest endpoint,
-// and app the API of the UI.
+// Once stopping is set, every request gets 503 shutting_down.
 func NewRouter(logger *slog.Logger, proxies []netip.Prefix, ping func(context.Context) error, stopping *atomic.Bool, events http.Handler, app *API, ui fs.FS) http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/health", serveHealth(logger, ping))
@@ -86,10 +80,9 @@ func serveAPI(api *http.ServeMux, w http.ResponseWriter, r *http.Request) {
 	api.ServeHTTP(w, r)
 }
 
-// serveUI serves the file of ui at the path of r. Other paths get
-// index.html, so the client-side router of the UI resolves them, except
-// under assetsPrefix: a missing asset, such as a chunk of an older build,
-// gets 404 rather than HTML the browser would fail to run.
+// Paths with no file get index.html, so the client-side router resolves them,
+// except under assetsPrefix: a missing asset, such as a chunk of an older
+// build, gets 404 rather than HTML the browser would fail to run.
 func serveUI(ui fs.FS, w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
@@ -149,8 +142,7 @@ func logRequests(logger *slog.Logger, proxies []netip.Prefix, next http.Handler)
 	})
 }
 
-// resolveClient returns the IP and scheme of the client behind r. The
-// forwarding headers count only when the peer is one of proxies; then the
+// The forwarding headers count only when the peer is one of proxies; then the
 // client is the nearest X-Forwarded-For hop that is not a proxy, so hops a
 // client prepends itself cannot spoof it.
 func resolveClient(r *http.Request, proxies []netip.Prefix) (ip, scheme string) {

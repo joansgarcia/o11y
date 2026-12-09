@@ -9,8 +9,7 @@ export interface Reply {
 // API would.
 export type Routes = Record<string, (body: unknown) => Reply>
 
-// fakeAPI replaces fetch, the boundary of the UI with the server, with
-// routes. A request to any other route fails the test.
+// A request to any route not in routes fails the test.
 export function fakeAPI(routes: Routes): void {
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const route = `${init?.method ?? 'GET'} ${input}`
@@ -42,7 +41,6 @@ export function ok(body: unknown): Reply {
   return { status: 200, body }
 }
 
-// signedIn adds the routes every page behind the Layout calls.
 export function signedIn(routes: Routes): Routes {
   return {
     'GET /api/version': () => ok({ version: '1.0.0' }),

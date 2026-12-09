@@ -25,9 +25,8 @@ import (
 )
 
 const (
-	ingestPath = "/api/ingest/events"
-	keyHeader  = "X-O11y-Ingest-Key"
-	// idPlaceholder stands for the event_id in the body template.
+	ingestPath    = "/api/ingest/events"
+	keyHeader     = "X-O11y-Ingest-Key"
 	idPlaceholder = "00000000-0000-0000-0000-000000000000"
 	// rateHeadroom sets the rate limit of the server above the load, so the
 	// limiter runs on every Event without refusing any.
@@ -37,8 +36,7 @@ const (
 	startTimeout    = 30 * time.Second
 	requestTimeout  = 10 * time.Second
 	shutdownTimeout = 30 * time.Second
-	// logsDelay bounds the wait for the server logs to end once it exits.
-	logsDelay = 5 * time.Second
+	logsDelay       = 5 * time.Second
 )
 
 type options struct {
@@ -50,8 +48,6 @@ type options struct {
 	p99       time.Duration
 }
 
-// logWatch reads the JSON logs of the server and sends the address of its
-// listening record on found, once.
 type logWatch struct {
 	found chan<- string
 	line  []byte
@@ -61,8 +57,7 @@ type logWatch struct {
 // server is a running server process, the leader of its own process group so
 // that stopping it also stops any process the -server command forks.
 type server struct {
-	cmd *exec.Cmd
-	// exited is closed once the process has exited, with its error in err.
+	cmd    *exec.Cmd
 	exited chan struct{}
 	err    error
 }
@@ -77,8 +72,7 @@ type result struct {
 	mu        sync.Mutex
 	latencies []time.Duration
 	failed    int
-	// reasons counts the failed Events by the error or response they got.
-	reasons map[string]int
+	reasons   map[string]int
 }
 
 // Write never fails, so the server never blocks or breaks writing logs.
@@ -126,8 +120,6 @@ func main() {
 	}
 }
 
-// benchmark runs the server, loads it, and prints the report. It reports
-// whether the run met the target.
 func benchmark(o options) (bool, error) {
 	dir, err := os.MkdirTemp("", "o11y-bench-")
 	if err != nil {
@@ -174,8 +166,6 @@ func benchmark(o options) (bool, error) {
 	return summary.Pass, srv.stop()
 }
 
-// prepare migrates a new data directory at dir and creates a Project in it,
-// and returns its Ingest Key.
 func prepare(dir string) (string, error) {
 	s, err := core.Open(dir)
 	if err != nil {
@@ -192,9 +182,6 @@ func prepare(dir string) (string, error) {
 	return key.Key, errors.Join(err, s.Close())
 }
 
-// startServer runs command serve over dir on a free local port, in a process
-// group of its own, with rateLimit Events/s, and returns it with the address
-// it listens on.
 func startServer(command, dir string, rateLimit float64) (*server, string, error) {
 	fields := strings.Fields(command)
 	if len(fields) == 0 {
@@ -284,8 +271,6 @@ func newRequest(ctx context.Context, url, key string, body []byte) (*http.Reques
 	return req, nil
 }
 
-// buildBodies returns a function that returns a batch of one Event of about
-// size bytes, shaped like one an SDK sends, with a new event_id each call.
 // The Events share their stack, so they group into one Issue.
 func buildBodies(size int) func() []byte {
 	inApp, dependency := true, false
@@ -358,8 +343,6 @@ func printReport(w io.Writer, o options, target Target, s Summary, reasons map[s
 	return err
 }
 
-// stop asks the server to shut down and waits for it to exit, killing it
-// after shutdownTimeout. It returns nil if the server exited cleanly.
 func (s *server) stop() error {
 	select {
 	case <-s.exited:
@@ -398,7 +381,6 @@ func (s *server) exitErr() error {
 	return nil
 }
 
-// send posts the Event and records its latency from due, or its failure.
 func (r *result) send(due time.Time) {
 	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 	defer cancel()

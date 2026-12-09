@@ -14,10 +14,8 @@ import (
 // Issues.
 const GroupingVersion = 1
 
-// minHash is the shortest token of a filename taken for a bundler hash.
 const minHash = 8
 
-// The patterns of the variable parts of a message, replaced in order.
 var placeholders = []struct {
 	pattern     *regexp.Regexp
 	placeholder string
@@ -31,8 +29,7 @@ var placeholders = []struct {
 var (
 	// quotedPattern finds a quoted literal, after the character before it
 	// so that the apostrophe of a word, as in "can't", does not open one.
-	quotedPattern = regexp.MustCompile("(^|[^A-Za-z0-9])(\"[^\"]*\"|'[^']*'|`[^`]*`)")
-	// longHexPattern finds runs of hex digits long enough to be ids.
+	quotedPattern  = regexp.MustCompile("(^|[^A-Za-z0-9])(\"[^\"]*\"|'[^']*'|`[^`]*`)")
 	longHexPattern = regexp.MustCompile(`(?i)\b[0-9a-f]{8,}\b`)
 	numberPattern  = regexp.MustCompile(`\b\d+(?:\.\d+)?\b`)
 	hashPattern    = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
@@ -40,7 +37,6 @@ var (
 )
 
 type GroupKey struct {
-	// Version is the version of the algorithm.
 	Version int
 	// Hash is the hex SHA-256 of the components. It is unique within a
 	// Project, not across Projects.

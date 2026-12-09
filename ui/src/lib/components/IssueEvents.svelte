@@ -10,16 +10,15 @@
   import EventGrouping from './EventGrouping.svelte'
   import Time from './Time.svelte'
 
-  // path is the API path of the Issue.
   const { path }: { path: string } = $props()
 
   let event = $state.raw<EventItem>()
   let error = $state.raw<APIError>()
-  // latest numbers the loads, so a slow answer never replaces a newer one.
+  // latest numbers each load, so a slow answer never replaces a newer one.
   let latest = 0
 
-  // show loads the Event with id, or the newest one of the Issue for
-  // "latest", and keeps the Event on screen until the answer arrives.
+  // id may be "latest", for the newest Event of the Issue. The shown Event stays
+  // on screen until the answer arrives.
   async function show(id: string) {
     const load = ++latest
     try {

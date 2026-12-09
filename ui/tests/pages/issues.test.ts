@@ -461,8 +461,6 @@ function issue(fields: Record<string, unknown> = {}) {
   }
 }
 
-// issueRoutes answers each "GET /api/issues?…" route with its Issues and
-// the same counts, next to the Projects every list loads.
 function issueRoutes(routes: Record<string, unknown[] | Routes[string]>): Routes {
   return signedIn({
     'GET /api/projects': () => ok({

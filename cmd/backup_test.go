@@ -171,7 +171,6 @@ func TestRestoreReplacesDamagedData(t *testing.T) {
 	assertProjects(t, dir, "other")
 }
 
-// openMigrated holds dir until the test ends, as a running server does.
 func openMigrated(t *testing.T, dir string) *core.Database {
 	t.Helper()
 

@@ -8,9 +8,8 @@ import (
 )
 
 type Case struct {
-	Name   string
-	Method string
-	// Path is the request path, such as "/api/health".
+	Name    string
+	Method  string
 	Path    string
 	Body    string
 	Headers map[string]string
@@ -22,8 +21,7 @@ type Case struct {
 	ExpectedHeaders map[string]string
 	// ExpectedBody is the exact response body, ignoring surrounding
 	// whitespace. Empty skips the check.
-	ExpectedBody string
-	// ExpectedContent lists substrings the response body must contain.
+	ExpectedBody    string
 	ExpectedContent []string
 }
 

@@ -125,7 +125,6 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
   }
 }
 
-// put writes issue over shown, the version of it in the list, or adds it.
 function put(issues: IssueItem[], shown: IssueItem | undefined, issue: IssueItem): IssueItem[] {
   if (!shown)
     return [issue, ...issues]

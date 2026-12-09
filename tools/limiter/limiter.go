@@ -17,8 +17,6 @@ type bucket struct {
 	at     time.Time
 }
 
-// New returns a Limiter whose bucket at a rate, in tokens/s, holds at most
-// burst(rate) tokens.
 func New(burst func(rate float64) float64) *Limiter {
 	return &Limiter{burst: burst, buckets: map[string]*bucket{}}
 }
@@ -38,7 +36,6 @@ func (l *Limiter) Take(key string, rate float64, n int, now time.Time) (bool, ti
 	return true, 0
 }
 
-// Check is Take without taking the tokens.
 func (l *Limiter) Check(key string, rate float64, n int, now time.Time) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

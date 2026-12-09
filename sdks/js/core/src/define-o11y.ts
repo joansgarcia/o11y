@@ -10,7 +10,8 @@ export interface Enabled {
 
 export interface O11y<Options, Client> {
   init: (options: Options & Enabled) => void
-  // The client of the last init, for what only one runtime has.
+  // The client of the last init, for what only one runtime has (such as
+  // withScope in Node); undefined when init was disabled or failed.
   client: () => Client | undefined
   captureException: (error: unknown, context?: CaptureContext) => string | undefined
   setUser: (user: User | null) => void

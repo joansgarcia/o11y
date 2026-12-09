@@ -17,31 +17,21 @@ import (
 )
 
 const (
-	// DefaultRateLimit is the rate limit of a Project, in Events/s, unless
-	// configured otherwise.
-	DefaultRateLimit = 200
-	// DefaultMaxPending is the largest backlog of the queue, in Events,
-	// unless configured otherwise.
+	DefaultRateLimit  = 200
 	DefaultMaxPending = 100_000
-	// Path is the path of the ingest endpoint.
-	Path = "/api/ingest/events"
-	// keyHeader and keyParam carry the Ingest Key of a request.
-	keyHeader = "X-O11y-Ingest-Key"
-	keyParam  = "ingest_key"
+	Path              = "/api/ingest/events"
+	keyHeader         = "X-O11y-Ingest-Key"
+	keyParam          = "ingest_key"
 	// maxSent is the largest body as sent, compressed or not.
 	maxSent = 256 << 10
 	// maxBody is the largest body after decompression.
 	maxBody = 1 << 20
 	// overloadedRetry is the Retry-After, in seconds, of an overloaded queue.
-	overloadedRetry = 5
-	// defaultReportInterval is how often the rejections are logged.
+	overloadedRetry       = 5
 	defaultReportInterval = time.Minute
-	// preflightMaxAge is how long, in seconds, a browser may cache a
-	// preflight.
-	preflightMaxAge = "86400"
+	preflightMaxAge       = "86400"
 )
 
-// The error codes of the endpoint.
 const (
 	codeInvalidEvent     code = "invalid_event"
 	codeKeyMissing       code = "ingest_key_missing"
@@ -308,7 +298,6 @@ func (h *IngestHandler) chooseRate(project Project) float64 {
 	return h.config.RateLimit
 }
 
-// report logs the rejections every interval, and once more on Close.
 func (h *IngestHandler) report(interval time.Duration) {
 	defer close(h.reported)
 

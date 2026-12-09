@@ -6,11 +6,8 @@ import (
 	"github.com/joansgarcia/o11y/tools/subscriptions"
 )
 
-// The kinds of change of an Issue.
 const (
-	// IssueCreated is the first Event of an Issue.
 	IssueCreated ChangeKind = "created"
-	// IssueUpdated is a later Event of an Issue.
 	IssueUpdated ChangeKind = "updated"
 	// IssueRegressed is a Regression: an Event for a resolved Issue.
 	IssueRegressed ChangeKind = "regressed"

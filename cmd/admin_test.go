@@ -175,7 +175,6 @@ func createAdmin(t *testing.T, dir, email string) {
 	assertSuccess(t, executeWithInput(t, password, "admin", "create", email, "--password-stdin", "--dir="+dir))
 }
 
-// startServer serves dir until the test ends or stop.
 func startServer(t *testing.T, dir string) *runningServer {
 	t.Helper()
 

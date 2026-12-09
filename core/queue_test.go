@@ -279,7 +279,6 @@ func startQueue(t *testing.T, config core.QueueConfig) *core.Queue {
 	return q
 }
 
-// Closing q again is harmless.
 func closeQueue(t *testing.T, q *core.Queue) {
 	t.Helper()
 

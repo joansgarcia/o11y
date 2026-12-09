@@ -33,8 +33,6 @@ func (w *listenWriter) Write(p []byte) (int, error) {
 	return w.output.Write(p)
 }
 
-// execute runs a command that returns on its own, as main does, and returns
-// its output and exit code.
 func execute(t *testing.T, args ...string) result {
 	t.Helper()
 
@@ -56,8 +54,6 @@ func executeWithInput(t *testing.T, stdin string, args ...string) result {
 	return result{Stdout: stdout.String(), Stderr: stderr.String(), Code: code}
 }
 
-// migrateTo leaves ingest.db and data.db of dir at the given versions of the
-// binary's schema, as an earlier binary would.
 func migrateTo(t *testing.T, dir string, ingest, data int) {
 	t.Helper()
 
@@ -78,7 +74,6 @@ func migrateTo(t *testing.T, dir string, ingest, data int) {
 	}
 }
 
-// setVersion leaves data.db of dir at version, as a later binary would.
 func setVersion(t *testing.T, dir string, version int) {
 	t.Helper()
 
@@ -94,7 +89,6 @@ func setVersion(t *testing.T, dir string, version int) {
 	}
 }
 
-// holdDir opens dir until the test ends, as a running server does.
 func holdDir(t *testing.T, dir string) {
 	t.Helper()
 
@@ -138,7 +132,6 @@ func assertFailure(t *testing.T, res result, want string) {
 	}
 }
 
-// serve runs the server on dir until it listens, then stops it.
 func serve(t *testing.T, dir string) string {
 	t.Helper()
 

@@ -18,7 +18,6 @@ const selectIssues = `
 // timeLayout stores times in UTC with a fixed width, so they sort as text.
 const timeLayout = "2006-01-02T15:04:05.000000000Z"
 
-// The lifecycle states of an Issue.
 const (
 	StatusOpen     Status = "open"
 	StatusResolved Status = "resolved"
@@ -49,7 +48,6 @@ var orders = map[IssueSort]string{
 	SortUsers:     "user_count DESC, last_seen DESC",
 }
 
-// severity orders the Levels from the least to the most severe.
 var severity = []Level{LevelWarning, LevelError, LevelFatal}
 
 // Status is the lifecycle state of an Issue. It is global to its Project
@@ -57,7 +55,6 @@ var severity = []Level{LevelWarning, LevelError, LevelFatal}
 type Status string
 
 type Issue struct {
-	// ID is a UUIDv7.
 	ID        string
 	ProjectID string
 	Status    Status
@@ -72,8 +69,6 @@ type Issue struct {
 	// UserCount is the number of distinct Users of its Events. Events
 	// without a User do not count.
 	UserCount int
-	// FirstSeen and LastSeen are when the server received its first and
-	// last Event.
 	FirstSeen time.Time
 	LastSeen  time.Time
 	// StatusChangedAt is the time of the last change of Status, by hand or
@@ -102,7 +97,6 @@ type IssueCounts struct {
 }
 
 type Event struct {
-	// ID is a UUIDv7.
 	ID         string
 	IssueID    string
 	ReceivedAt time.Time
@@ -373,8 +367,6 @@ func ListEvents(ctx context.Context, data *DB, projectID string) ([]Event, error
 	return events, rows.Err()
 }
 
-// applyEvent creates or updates the Issue of groupKey for e, received at
-// now, and returns what it did to which Issue.
 func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string, e RawEvent) (ChangeKind, string, error) {
 	var issueID, firstSeen, lastSeen string
 	var status Status
@@ -418,7 +410,6 @@ func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string
 	return kind, issueID, nil
 }
 
-// countUser adds userID to the Users of the Issue issueID, once.
 func countUser(ctx context.Context, tx *sql.Tx, issueID, userID string) error {
 	result, err := tx.ExecContext(ctx, "INSERT OR IGNORE INTO issue_users (issue_id, user_id) VALUES (?, ?)", issueID, userID)
 	if err != nil {

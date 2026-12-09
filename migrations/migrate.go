@@ -26,8 +26,6 @@ type Migration struct {
 	SQL     string
 }
 
-// Schema holds the independent sequences of migrations of the two files,
-// each ordered by version from 1.
 type Schema struct {
 	Ingest []Migration
 	Data   []Migration
@@ -112,8 +110,6 @@ func Check(ctx context.Context, s *core.Database, schema *Schema) error {
 	return nil
 }
 
-// check validates the sequence and reads the current version of the file,
-// failing if the file is newer than the sequence.
 func (p *plan) check(ctx context.Context) error {
 	for i, m := range p.migrations {
 		if m.Version != i+1 {
@@ -212,7 +208,6 @@ func loadSequence(fsys fs.FS, dir string) ([]Migration, error) {
 	return migrations, nil
 }
 
-// backupData snapshots data.db of s to backups/pre-migrate-<from>-<to>.db.
 func backupData(ctx context.Context, s *core.Database, from, to int) error {
 	dir, err := core.CreateBackupDir(s.Dir())
 	if err != nil {

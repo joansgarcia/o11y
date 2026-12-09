@@ -20,8 +20,7 @@ type windowLimiter struct {
 
 	mu      sync.Mutex
 	windows map[string]attemptWindow
-	// swept is when the ended windows were last deleted.
-	swept time.Time
+	swept   time.Time
 }
 
 type attemptWindow struct {
@@ -61,7 +60,6 @@ func (l *windowLimiter) take(limits map[string]int, now time.Time) (bool, time.D
 	return true, 0
 }
 
-// current returns the window of key, and false if it has none or it ended.
 func (l *windowLimiter) current(key string, now time.Time) (attemptWindow, bool) {
 	w, ok := l.windows[key]
 	return w, ok && now.Before(w.start.Add(l.window))

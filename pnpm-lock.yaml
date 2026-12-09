@@ -108,6 +108,19 @@ importers:
         specifier: catalog:cli
         version: 1.13.0(svelte@5.60.2(@typescript-eslint/types@8.74.0))
 
+  examples/node:
+    dependencies:
+      '@geto11y/node':
+        specifier: workspace:*
+        version: link:../../sdks/js/node
+    devDependencies:
+      '@types/node':
+        specifier: catalog:types
+        version: 24.19.4
+      typescript:
+        specifier: catalog:cli
+        version: 6.0.3
+
   sdks/js/browser:
     dependencies:
       '@geto11y/core':

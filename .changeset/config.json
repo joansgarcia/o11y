@@ -6,6 +6,6 @@
   "commit": false,
   "fixed": [],
   "linked": [],
-  "ignore": [],
+  "ignore": ["@geto11y/example-node", "@geto11y/example-browser"],
   "updateInternalDependencies": "patch"
 }

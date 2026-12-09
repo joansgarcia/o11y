@@ -1,0 +1,17 @@
+{
+  "name": "@geto11y/example-browser",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "start": "vite",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@geto11y/browser": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:cli",
+    "vite": "catalog:cli"
+  }
+}

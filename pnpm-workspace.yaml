@@ -5,6 +5,7 @@ shellEmulator: true
 packages:
   - ui
   - sdks/js/*
+  - examples/js/*
 
 overrides:
   # chokidar 4.0.2 and 4.0.3 were published without provenance, which the

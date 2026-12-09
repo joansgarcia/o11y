@@ -22,7 +22,7 @@ In the UI, create a Project and copy the Ingest Key it shows. The `o11y project 
 In another terminal:
 
 ```sh
-cp examples/node/.env.example examples/node/.env
+cp examples/js/node/.env.example examples/js/node/.env
 # paste the Ingest Key into O11Y_INGEST_KEY
 
 pnpm --filter @geto11y/example-node start

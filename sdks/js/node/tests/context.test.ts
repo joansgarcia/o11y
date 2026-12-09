@@ -2,18 +2,7 @@ import type { IngestServer } from './support/ingest-server.ts'
 import { Buffer } from 'node:buffer'
 import process from 'node:process'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import {
-  addBreadcrumb,
-  captureException,
-  flush,
-  init,
-  O11yClient,
-  setContext,
-  setExtra,
-  setTag,
-  setTags,
-  setUser,
-} from '../src/index.ts'
+import { o11y, O11yClient } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'
@@ -25,22 +14,22 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
+  o11y.init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
   await server.close()
 })
 
 describe('global context', () => {
   it('goes out with every Event captured after it was set', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    setUser({ id: 'u1' })
-    setTag('region', 'eu')
-    setTags({ plan: 'pro', tier: 'gold' })
-    setExtra('cart', { items: 3 })
-    setContext('runtime', { name: 'bun', version: '1.2.0' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.setUser({ id: 'u1' })
+    o11y.setTag('region', 'eu')
+    o11y.setTags({ plan: 'pro', tier: 'gold' })
+    o11y.setExtra('cart', { items: 3 })
+    o11y.setContext('runtime', { name: 'bun', version: '1.2.0' })
 
-    captureException(new Error('first'))
-    captureException(new Error('second'))
-    await flush()
+    o11y.captureException(new Error('first'))
+    o11y.captureException(new Error('second'))
+    await o11y.flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
@@ -61,18 +50,18 @@ describe('global context', () => {
   })
 
   it('yields to the context given to captureException, key by key', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    setUser({ id: 'global' })
-    setTags({ region: 'eu', plan: 'pro' })
-    setExtra('cart', 3)
-    setExtra('step', 'browse')
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.setUser({ id: 'global' })
+    o11y.setTags({ region: 'eu', plan: 'pro' })
+    o11y.setExtra('cart', 3)
+    o11y.setExtra('step', 'browse')
 
-    captureException(new Error('x'), {
+    o11y.captureException(new Error('x'), {
       user: { id: 'local' },
       tags: { region: 'us' },
       extra: { step: 'pay' },
     })
-    await flush()
+    await o11y.flush()
     const { events } = await server.next()
 
     expect(events[0]).toMatchObject({
@@ -83,26 +72,26 @@ describe('global context', () => {
   })
 
   it('keeps the global User when the one given to captureException is not valid', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    setUser({ id: 'u1' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.setUser({ id: 'u1' })
 
-    captureException(new Error('x'), {
+    o11y.captureException(new Error('x'), {
       user: { id: '' },
     })
-    await flush()
+    await o11y.flush()
     const { events } = await server.next()
 
     expect(events[0]!.user).toEqual({ id: 'u1' })
   })
 
   it('keeps the tags given to captureException when the global ones already fill the limit', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    setTags(Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`t${i}`, 'v'])))
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.setTags(Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`t${i}`, 'v'])))
 
-    captureException(new Error('x'), {
+    o11y.captureException(new Error('x'), {
       tags: { request: 'r1' },
     })
-    await flush()
+    await o11y.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -110,18 +99,18 @@ describe('global context', () => {
   })
 
   it('leaves out one extra value it cannot serialize and keeps the rest', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    setExtra('broken', {
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.setExtra('broken', {
       toJSON: () => {
         throw new Error('toJSON')
       },
     })
-    setExtra('cart', 3)
+    o11y.setExtra('cart', 3)
 
-    captureException(new Error('x'), {
+    o11y.captureException(new Error('x'), {
       extra: { step: 'pay' },
     })
-    await flush()
+    await o11y.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -129,7 +118,7 @@ describe('global context', () => {
   })
 
   it('never throws into the host application, whatever it is given', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     const hostile = Object.defineProperty({}, 'region', {
       enumerable: true,
       get: () => {
@@ -138,13 +127,13 @@ describe('global context', () => {
     }) as Record<string, string>
 
     expect(() => {
-      setTags(hostile)
-      setContext('os', hostile)
-      addBreadcrumb(null as never)
-      addBreadcrumb({ data: hostile })
+      o11y.setTags(hostile)
+      o11y.setContext('os', hostile)
+      o11y.addBreadcrumb(null as never)
+      o11y.addBreadcrumb({ data: hostile })
     }).not.toThrow()
-    captureException(new Error('x'))
-    await flush()
+    o11y.captureException(new Error('x'))
+    await o11y.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -152,14 +141,14 @@ describe('global context', () => {
   })
 
   it('stops sending what was cleared', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
-    setUser({ id: 'u1' })
-    setContext('os', { name: 'custom' })
-    setUser(null)
-    setContext('os', null)
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.setUser({ id: 'u1' })
+    o11y.setContext('os', { name: 'custom' })
+    o11y.setUser(null)
+    o11y.setContext('os', null)
 
-    captureException(new Error('x'))
-    await flush()
+    o11y.captureException(new Error('x'))
+    await o11y.flush()
     const { events } = await server.next()
 
     expect(events[0]!.user).toBeUndefined()
@@ -169,17 +158,17 @@ describe('global context', () => {
 
 describe('addBreadcrumb', () => {
   it('sends the Breadcrumbs from the oldest to the newest', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     const before = Date.now()
-    addBreadcrumb({
+    o11y.addBreadcrumb({
       type: 'navigation',
       message: 'opened /cart',
       data: { from: '/home' },
     })
-    addBreadcrumb({ message: 'clicked pay' })
+    o11y.addBreadcrumb({ message: 'clicked pay' })
 
-    captureException(new Error('x'))
-    await flush()
+    o11y.captureException(new Error('x'))
+    await o11y.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -218,13 +207,13 @@ describe('addBreadcrumb', () => {
   })
 
   it('trims a message longer than the protocol accepts', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    addBreadcrumb({
+    o11y.addBreadcrumb({
       message: 'm'.repeat(2000),
     })
-    captureException(new Error('x'))
-    await flush()
+    o11y.captureException(new Error('x'))
+    await o11y.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -232,14 +221,14 @@ describe('addBreadcrumb', () => {
   })
 
   it('leaves out data that is serialized as something other than an object', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    addBreadcrumb({
+    o11y.addBreadcrumb({
       message: 'm',
       data: new Date(0) as never,
     })
-    captureException(new Error('x'))
-    await flush()
+    o11y.captureException(new Error('x'))
+    await o11y.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -253,28 +242,28 @@ describe('addBreadcrumb', () => {
   })
 
   it('redacts a secret that the message limit would have cut in half', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    addBreadcrumb({ message: `${'a'.repeat(1000)} ${JWT}` })
-    captureException(new Error('x'))
-    await flush()
+    o11y.addBreadcrumb({ message: `${'a'.repeat(1000)} ${JWT}` })
+    o11y.captureException(new Error('x'))
+    await o11y.flush()
     const { events } = await server.next()
 
     expect(events[0]!.breadcrumbs[0].message).not.toContain('eyJ')
   })
 
   it('drops the Breadcrumbs when they would push the Event over the size limit', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     for (let i = 0; i < 50; i++) {
-      addBreadcrumb({
+      o11y.addBreadcrumb({
         data: {
           blob: 'x'.repeat(10_000),
         },
       })
     }
 
-    captureException(new Error('boom'))
-    await flush()
+    o11y.captureException(new Error('boom'))
+    await o11y.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -283,14 +272,14 @@ describe('addBreadcrumb', () => {
   })
 
   it('redacts sensitive values in a Breadcrumb', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    addBreadcrumb({
+    o11y.addBreadcrumb({
       type: 'http',
       data: { password: 'hunter2', status: 200 },
     })
-    captureException(new Error('x'))
-    await flush()
+    o11y.captureException(new Error('x'))
+    await o11y.flush()
     const { events } = await server.next()
 
     expect(events[0]!.breadcrumbs[0].data).toEqual({ password: '[redacted]', status: 200 })

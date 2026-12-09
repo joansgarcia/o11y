@@ -1,6 +1,6 @@
 import type { IngestServer } from './support/ingest-server.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { captureException, close, flush, init, O11yClient } from '../src/index.ts'
+import { o11y, O11yClient } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
 const STEP_MS = 100
@@ -178,10 +178,10 @@ describe('flush', () => {
   })
 
   it('sends what the module functions captured', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    const id = captureException(new Error('x'))
-    const drained = await flush()
+    const id = o11y.captureException(new Error('x'))
+    const drained = await o11y.flush()
 
     expect(drained).toBe(true)
     expect(server.received.map(r => r.events.map(e => e.event_id))).toEqual([
@@ -193,7 +193,7 @@ describe('flush', () => {
     vi.resetModules()
     const fresh = await import('../src/index.ts')
 
-    await expect(fresh.flush()).resolves.toBe(true)
+    await expect(fresh.o11y.flush()).resolves.toBe(true)
   })
 })
 
@@ -237,11 +237,11 @@ describe('close', () => {
   })
 
   it('disables the module functions', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    await close()
+    await o11y.close()
 
-    expect(captureException(new Error('x'))).toBeUndefined()
+    expect(o11y.captureException(new Error('x'))).toBeUndefined()
   })
 })
 

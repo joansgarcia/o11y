@@ -1,6 +1,6 @@
-import type { O11YEvent } from './event.generated.ts'
+import type { O11YEvent } from '../event/event.generated.ts'
 import type { Transport, TransportResponse } from './transport.ts'
-import { byteLength } from './json.ts'
+import { byteLength } from '../utils/json.ts'
 
 const FLUSH_INTERVAL_MS = 1000
 const FLUSH_AT = 10
@@ -135,7 +135,7 @@ export class EventQueue {
         this.due = false
         const batch = this.takeBatch()
         this.inFlight = batch.events.length
-        await this.deliver(batch.body)
+        await this.sendWithRetry(batch.body)
       }
     }
     catch (err) {
@@ -180,7 +180,7 @@ export class EventQueue {
 
   // One batch at a time: while it waits to be retried nothing else is sent,
   // which is the pause the protocol asks for after a 429.
-  private async deliver(body: string): Promise<void> {
+  private async sendWithRetry(body: string): Promise<void> {
     for (let attempt = 0; ; attempt++) {
       const response = await this.send(body)
       if (response && !RETRYABLE_STATUSES.includes(response.status)) {

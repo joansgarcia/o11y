@@ -1,7 +1,7 @@
 import type { IngestServer } from './support/ingest-server.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import pkg from '../package.json' with { type: 'json' }
-import { captureException, flush, init, O11yClient } from '../src/index.ts'
+import { o11y, O11yClient } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -14,26 +14,26 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.useRealTimers()
-  init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
+  o11y.init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
   await server.close()
 })
 
 describe('captureException', () => {
   it('sends a protocol-valid Event and returns its UUID v7 synchronously', async () => {
-    init({
+    o11y.init({
       endpoint: server.endpoint,
       ingestKey: 'key-1',
       environment: 'staging',
       release: 'shop@1.2.3',
     })
 
-    const id = captureException(new TypeError('x is undefined'), {
+    const id = o11y.captureException(new TypeError('x is undefined'), {
       tags: { region: 'eu' },
       extra: { cart: 3 },
       user: { id: 'u1' },
       level: 'warning',
     })
-    await flush()
+    await o11y.flush()
     const request = await server.next()
 
     expect(id).toMatch(UUID_V7)
@@ -62,12 +62,12 @@ describe('captureException', () => {
     vi.useFakeTimers({
       toFake: ['Date'],
     })
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
     vi.setSystemTime(new Date('2026-12-08T10:00:00.000Z'))
-    const first = captureException(new Error('first'))
+    const first = o11y.captureException(new Error('first'))
     vi.setSystemTime(new Date('2026-12-08T10:00:00.001Z'))
-    const second = captureException(new Error('second'))
+    const second = o11y.captureException(new Error('second'))
 
     expect(first).toMatch(/^01a25518-8500-7/)
     expect(second).toMatch(/^01a25518-8501-7/)
@@ -75,10 +75,10 @@ describe('captureException', () => {
   })
 
   it('wraps a thrown non-Error as the protocol says', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    captureException('x')
-    await flush()
+    o11y.captureException('x')
+    await o11y.flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
@@ -88,12 +88,12 @@ describe('captureException', () => {
   })
 
   it('sends each cause of the error, outermost first', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    captureException(new Error('outer', {
+    o11y.captureException(new Error('outer', {
       cause: new RangeError('inner'),
     }))
-    await flush()
+    await o11y.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
@@ -101,9 +101,9 @@ describe('captureException', () => {
   })
 
   it('trims what the protocol limits instead of getting the Event rejected', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    captureException(new Error('m'.repeat(9000)), {
+    o11y.captureException(new Error('m'.repeat(9000)), {
       tags: {
         long: 'v'.repeat(300),
       },
@@ -111,7 +111,7 @@ describe('captureException', () => {
         blob: 'x'.repeat(20000),
       },
     })
-    await flush()
+    await o11y.flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
@@ -126,13 +126,13 @@ describe('without a client', () => {
     vi.resetModules()
     const fresh = await import('../src/index.ts')
 
-    expect(fresh.captureException(new Error('x'))).toBeUndefined()
+    expect(fresh.o11y.captureException(new Error('x'))).toBeUndefined()
   })
 
   it('does nothing when enabled is false', async () => {
-    init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
 
-    const id = captureException(new Error('x'))
+    const id = o11y.captureException(new Error('x'))
     await new Promise(r => setTimeout(r, 50))
 
     expect(id).toBeUndefined()
@@ -140,8 +140,8 @@ describe('without a client', () => {
   })
 
   it('stays a no-op when init gets an endpoint that is not a URL', () => {
-    expect(() => init({ endpoint: 'not a url', ingestKey: 'k' })).not.toThrow()
-    expect(captureException(new Error('x'))).toBeUndefined()
+    expect(() => o11y.init({ endpoint: 'not a url', ingestKey: 'k' })).not.toThrow()
+    expect(o11y.captureException(new Error('x'))).toBeUndefined()
   })
 })
 

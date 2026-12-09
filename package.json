@@ -13,7 +13,8 @@
     "test": "pnpm -r --if-present test",
     "clean": "pnpm -r exec rm -rf node_modules && rm -rf node_modules",
     "changeset": "changeset",
-    "version-packages": "changeset version && pnpm install --lockfile-only"
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "release": "pnpm --filter \"./sdks/js/*\" build && pnpm --filter \"./sdks/js/*\" test && changeset publish"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:cli",

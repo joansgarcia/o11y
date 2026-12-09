@@ -6,6 +6,7 @@ related_targets: ["src/routes/(app)/+layout.svelte","src/lib/components/IssueRow
 ---
 
 ---
+
 version: 1
 slug: "src-routes-app-issues-page-svelte"
 primary_target: "src/routes/(app)/issues/+page.svelte"

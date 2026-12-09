@@ -166,6 +166,7 @@ Dark mode was designed first; light mode is its warm-paper counterpart. Both com
 Stack: Tailwind CSS v4 configured CSS-first (`@theme inline` in `ui/src/lib/assets/css/main.css`, no config file, `@tailwindcss/vite`). Every token is exposed as a utility (`bg-panel`, `text-ink-muted`, `border-line-control`, `rounded-control`). Bits UI is the only headless component library and is in use (the Issue tabs are Bits UI `Tabs`, wrapped as o11y's `Tabs` in `ui/src/lib/components/ui/`); overlays, menus, popovers and comboboxes are built on it and styled with these tokens. No web fonts are loaded yet: the UI uses the system sans and monospace stacks until the project picks its own faces, which must be self-hosted because the product must not depend on external services.
 
 **Key Characteristics:**
+
 - Zinc neutrals with no pure black or pure white: a dark canvas near oklch 0.15 and a warm light canvas near oklch 0.97.
 - The accent is ink itself: primary actions use inverted ink, not a hue.
 - Lime appears only as a signal (live dot, dark focus ring, selection, change flash).
@@ -178,10 +179,12 @@ Stack: Tailwind CSS v4 configured CSS-first (`@theme inline` in `ui/src/lib/asse
 The palette is a near-monochrome zinc scale with one lime signal and five reserved state hues. Every token is a `light-dark()` pair (light value first, dark value second).
 
 ### Primary
+
 - **Ink** (`ink`): the primary text color, and the fill of the primary action (submit buttons invert to ink on `ink-inverse`). The light-mode focus ring uses it too.
 - **Signal Lime** (`brand`): the live-connection dot and the text caret. As `ring` in dark mode, it is the focus outline. Its translucent form, `highlight`, is used for text selection and the one-shot change flash.
 
 ### Neutral
+
 - **Canvas** (`canvas`): the page background, warm in light mode and zinc in dark mode.
 - **Panel** (`panel`): bordered surfaces that hold data (the table panel, inputs, selects, buttons).
 - **Sunken** (`sunken`): recessed wells such as `<pre>` blocks.
@@ -191,9 +194,11 @@ The palette is a near-monochrome zinc scale with one lime signal and five reserv
 - **Muted Ink** (`ink-muted`) and **Faint Ink** (`ink-faint`): secondary text (labels, culprits, timestamps, project names, select chevrons) and tertiary metadata (the version string).
 
 ### State
+
 - **Fatal**, **Error**, **Warning**, **Success**, **Info**: used only for states. In the build: Issue levels (fatal, error, warning), the Regression mark and field errors (error), alerts (error at 10% fill and 40% border), and the reconnecting dot (warning).
 
 ### Named Rules
+
 **The Meaning-Only Color Rule.** A hue on screen must name a state. Red, amber, green and blue are reserved for fatal/error, warning, success and info. Never use them for decoration, categories or emphasis.
 
 **The Lime Is a Signal Rule.** `brand` appears only in the live dot, the caret, the dark focus ring, selection and the change flash. It never fills a button, a heading or a background.
@@ -210,6 +215,7 @@ The palette is a near-monochrome zinc scale with one lime signal and five reserv
 **Character:** a neutral, compact UI sans paired with a mono that marks exact values. The split between the two faces tells the reader what is interface and what is data.
 
 ### Hierarchy
+
 - **Headline** (600, 1.125rem, -0.015em): page titles (`h1`), balanced wrap. The largest size in the app.
 - **Title** (600, 1rem, -0.01em): section titles (`h2`). `h3` is 600 at body size.
 - **Body** (400, 0.875rem/1.25rem): the base and the minimum size; table cells, controls, links, count line, live status, field errors.
@@ -218,6 +224,7 @@ The palette is a near-monochrome zinc scale with one lime signal and five reserv
 - **Wordmark** (sans 600, 1rem, -0.02em; 1.125rem on the auth screen): "o11y", always lowercase. There is no logo.
 
 ### Named Rules
+
 **The text-sm Floor Rule.** Never use text-xs or any size below text-sm (0.875rem / 14px). text-sm is the minimum for every element.
 
 **The Mono Means Data Rule.** The monospace face is used only for values read exactly: levels, culprits, counts, timestamps, versions, code. No exceptions: the wordmark, labels, headers and navigation stay in the sans face.
@@ -239,6 +246,7 @@ The spacing rhythm is small and regular: 6px inside clusters, 10–12px for cell
 The system is flat: there are no shadows. Depth comes from tonal steps (`sunken` < `canvas` < `panel`) and 1px hairlines. The one translucent material is the sticky header: canvas at 90% with a small backdrop blur, so rows scrolling underneath stay faintly legible.
 
 ### Named Rules
+
 **The Hairline, Not Shadow Rule.** Separate surfaces with a 1px `line` border or a tonal step, never with `box-shadow`. Overlays built on Bits UI use a `line-strong` border on `panel`.
 
 ## Shapes
@@ -250,7 +258,9 @@ Corners are barely rounded: 4px (`rounded-control`) for buttons, inputs, selects
 Reusable UI components live in `ui/src/lib/components/ui/`. Each one owns its styling through Tailwind token utilities and takes a `class` prop to add layout, so pages never restyle them inline.
 
 ### Buttons
+
 Quiet, outlined, and the same height as inputs.
+
 - **Default:** panel fill, `line-strong` border, ink text, 500 weight, 32px high, 12px horizontal padding. Hover fills with `hover`.
 - **Primary:** every `type="submit"` button inverts to ink fill with `ink-inverse` text. Hover drops to 90% opacity. There is one primary per form.
 - **Size:** one height only, 32px, chrome actions included (sign out).
@@ -258,7 +268,9 @@ Quiet, outlined, and the same height as inputs.
 - **Transitions:** colors over 150ms.
 
 ### Inputs / Fields
+
 `Input` (`ui/input/`) wraps Bits UI `Input.Root`, carries the whole style and spreads every other attribute. `Field` wraps it with the label, the error message and `aria-describedby`.
+
 - **Style:** 32px high, panel fill, `line-control` border, 4px radius, 10px padding. The label (0.875rem, 500, muted) sits 6px above.
 - **Hover:** the border steps to `ink-muted`.
 - **Focus:** the global ring (2px outline at 2px offset, ink in light, lime in dark).
@@ -266,13 +278,16 @@ Quiet, outlined, and the same height as inputs.
 - **Disabled:** 60% opacity.
 
 ### Selects
+
 Native `<select>` with the input metrics, `appearance: none`, 32px right padding, and a 12px stroked chevron drawn as an SVG `--chevron` custom property, sitting 10px from the right edge. The chevron is colored per scheme in `ink-muted` tones (an image cannot use `light-dark()`, so it switches through `prefers-color-scheme` and `data-theme`). Future comboboxes use Bits UI with the same metrics.
 
 ### Navigation
+
 - **Top nav links:** no underline, muted ink, 4px radius, 6px by 10px padding. Hover and `aria-current="page"` both get the `hover` wash with ink text.
 - **Tabs:** `Tabs` (`ui/tabs/`: `Root`, `List`, `Trigger`, `Content`) wraps Bits UI `Tabs` and sits on the band's bottom rule. Each trigger is 36px, transparent and muted, with 8px padding below `sm` and 10px from `sm` up. The active trigger (`data-state="active"`) gets ink text and a 2px ink bottom border. `Trigger` takes an optional formatted `count`, shown as a mono chip on the `hover` wash. The tab strip scrolls horizontally when it does not fit, and the content panel offsets its focus ring by 4px.
 
 ### Data Table (signature)
+
 - One bordered panel (6px, `line`, `panel` fill), horizontally scrollable at `md` and up.
 - **Headers:** 0.875rem, 500, muted, sentence case, with a hairline below.
 - **Rows:** 10px by 12px cells, baseline-aligned, hairline between rows and none after the last row. Hover is a 60% `hover` wash. Numbers are right-aligned mono with tabular figures.
@@ -281,20 +296,25 @@ Native `<select>` with the input metrics, `appearance: none`, 32px right padding
 - **Live change flash:** a row whose data changed flashes `highlight` once and fades out over 1.6s with `cubic-bezier(0.16, 1, 0.3, 1)`. Under reduced motion the flash switches off in one step.
 
 ### Marks
+
 Small outlined tags at 0.875rem, 500 weight, 4px radius, 6px padding. **New** is muted with a `line-strong` border. **Regression** uses error text with a border at 40% error.
 
 ### Live Status
+
 A static 6px dot next to the page title, with muted 0.875rem text. The dot is lime while connected and `warning` while reconnecting. It does not pulse. It is a `role="status"` live region.
 
 ### Alerts
+
 `role="alert"` gets a 4px box with error at 10% fill, error at 40% border, ink text, and 8px by 12px padding.
 
 ### Links
+
 Inline links are underlined with a `line-strong` decoration at a 3px offset, and the underline turns ink on hover.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** use text-sm (0.875rem / 14px) as the minimum size for every element.
 - **Do** take every color from the tokens (`bg-panel`, `text-ink-muted`, `border-line-control`), and add new ones as `light-dark()` pairs in `main.css`, mapped through `@theme inline`.
 - **Do** design the dark value first, then tune its warm light counterpart.
@@ -307,6 +327,7 @@ Inline links are underlined with a `line-strong` decoration at a 3px offset, and
 - **Do** leave room for longer translations: let labels wrap or the row scroll instead of truncating actions.
 
 ### Don't:
+
 - **Don't** use text-xs or any size below text-sm (0.875rem / 14px). text-sm is the minimum for every element.
 - **Don't** uppercase labels, headers or levels; hierarchy comes from weight and color.
 - **Don't** use the monospace face for anything that is not data, including the wordmark.

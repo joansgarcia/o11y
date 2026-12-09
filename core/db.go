@@ -61,6 +61,10 @@ type DB struct {
 	Write *sql.DB
 }
 
+type scanner interface {
+	Scan(dest ...any) error
+}
+
 type connector struct {
 	name   string
 	driver *sqlite.Driver
@@ -149,6 +153,21 @@ func (db *DB) Close() error {
 		return db.Read.Close()
 	}
 	return errors.Join(db.Read.Close(), db.Write.Close())
+}
+
+func (db *DB) withTx(ctx context.Context, name string, fn func(*sql.Tx) error) error {
+	tx, err := db.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin %s: %w", name, err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := fn(tx); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit %s: %w", name, err)
+	}
+	return nil
 }
 
 func (c connector) Connect(ctx context.Context) (driver.Conn, error) {
@@ -250,4 +269,22 @@ func buildFileURI(path, query string) (string, error) {
 	// A URI escapes ? and # in the path.
 	uri := &url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(abs), "/"), RawQuery: query}
 	return uri.String(), nil
+}
+
+func queryAll[T any](ctx context.Context, pool *sql.DB, scan func(scanner) (T, error), query string, args ...any) ([]T, error) {
+	rows, err := pool.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	items := []T{}
+	for rows.Next() {
+		item, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
 }

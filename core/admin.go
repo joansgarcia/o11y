@@ -113,27 +113,24 @@ func (a *Admins) Bootstrap(ctx context.Context, token, email, password string) (
 		return Admin{}, err
 	}
 
-	tx, err := a.data.Write.BeginTx(ctx, nil)
+	err = a.data.withTx(ctx, "bootstrap", func(tx *sql.Tx) error {
+		// The write pool has one connection, so two requests with the same
+		// token cannot both see no Admin.
+		var count int
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM admins").Scan(&count); err != nil {
+			return fmt.Errorf("count admins: %w", err)
+		}
+		if count > 0 {
+			return ErrInvalidBootstrapToken
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT INTO admins (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
+			admin.ID, admin.Email, hash, a.formatNow()); err != nil {
+			return fmt.Errorf("insert admin: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
-		return Admin{}, fmt.Errorf("begin bootstrap: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	// The write pool has one connection, so two requests with the same
-	// token cannot both see no Admin.
-	var count int
-	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM admins").Scan(&count); err != nil {
-		return Admin{}, fmt.Errorf("count admins: %w", err)
-	}
-	if count > 0 {
-		return Admin{}, ErrInvalidBootstrapToken
-	}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO admins (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
-		admin.ID, admin.Email, hash, a.formatNow()); err != nil {
-		return Admin{}, fmt.Errorf("insert admin: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return Admin{}, fmt.Errorf("commit bootstrap: %w", err)
+		return Admin{}, err
 	}
 
 	a.mu.Lock()
@@ -204,21 +201,12 @@ func (a *Admins) ChangePassword(ctx context.Context, ip, email, current, next st
 	if err != nil {
 		return err
 	}
-	tx, err := a.data.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin password change: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ?, temporary_password = 0 WHERE id = ?", newHash, admin.ID); err != nil {
-		return fmt.Errorf("update password: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM admin_sessions WHERE admin_id = ?", admin.ID); err != nil {
-		return fmt.Errorf("delete sessions: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit password change: %w", err)
-	}
-	return nil
+	return a.data.withTx(ctx, "password change", func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ?, temporary_password = 0 WHERE id = ?", newHash, admin.ID); err != nil {
+			return fmt.Errorf("update password: %w", err)
+		}
+		return deleteSessions(ctx, tx, admin.ID)
+	})
 }
 
 func (e *LimitError) Error() string {

@@ -34,6 +34,26 @@ const (
 	codeOwnPassword            = "own_password"
 )
 
+var knownErrors = []struct {
+	err     error
+	status  int
+	code    string
+	message string
+}{
+	{core.ErrInvalidCredentials, http.StatusUnauthorized, codeInvalidCredentials, "the email or the password is wrong"},
+	{core.ErrPasswordChangeRequired, http.StatusForbidden, codePasswordChangeRequired, "change the temporary password first"},
+	{core.ErrAdminNotFound, http.StatusNotFound, codeNotFound, "the admin does not exist"},
+	{core.ErrLastAdmin, http.StatusConflict, codeLastAdmin, "the last admin cannot be deleted"},
+	{core.ErrOwnPassword, http.StatusConflict, codeOwnPassword, "change your own password with your current one"},
+	{core.ErrProjectNotFound, http.StatusNotFound, codeNotFound, "the project does not exist"},
+	{core.ErrKeyNotFound, http.StatusNotFound, codeNotFound, "the ingest key does not exist or is revoked"},
+	{core.ErrIssueNotFound, http.StatusNotFound, codeNotFound, "the issue does not exist"},
+	{core.ErrEventNotFound, http.StatusNotFound, codeNotFound, "the event does not exist"},
+	{core.ErrInvalidStatus, http.StatusBadRequest, codeInvalidRequest, "the status is not valid"},
+	{core.ErrInvalidSort, http.StatusBadRequest, codeInvalidRequest, "the sort is not valid"},
+	{core.ErrInvalidBootstrapToken, http.StatusForbidden, codeInvalidBootstrapToken, "the installation URL is no longer valid"},
+}
+
 // API is the REST API the web UI calls, same-origin and authenticated by
 // the session cookie. Its routes live in one api_<subdomain>.go file each.
 type API struct {
@@ -116,32 +136,34 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 	case errors.As(err, &limited):
 		w.Header().Set("Retry-After", strconv.Itoa(limited.RetryAfter()))
 		writeError(w, http.StatusTooManyRequests, apiError{Code: codeTooManyAttempts, Message: "too many sign-in attempts"})
-	case errors.Is(err, core.ErrInvalidCredentials):
-		writeError(w, http.StatusUnauthorized, apiError{Code: codeInvalidCredentials, Message: "the email or the password is wrong"})
-	case errors.Is(err, core.ErrPasswordChangeRequired):
-		writeError(w, http.StatusForbidden, apiError{Code: codePasswordChangeRequired, Message: "change the temporary password first"})
-	case errors.Is(err, core.ErrAdminNotFound):
-		writeError(w, http.StatusNotFound, apiError{Code: codeNotFound, Message: "the admin does not exist"})
-	case errors.Is(err, core.ErrLastAdmin):
-		writeError(w, http.StatusConflict, apiError{Code: codeLastAdmin, Message: "the last admin cannot be deleted"})
-	case errors.Is(err, core.ErrOwnPassword):
-		writeError(w, http.StatusConflict, apiError{Code: codeOwnPassword, Message: "change your own password with your current one"})
-	case errors.Is(err, core.ErrProjectNotFound):
-		writeError(w, http.StatusNotFound, apiError{Code: codeNotFound, Message: "the project does not exist"})
-	case errors.Is(err, core.ErrKeyNotFound):
-		writeError(w, http.StatusNotFound, apiError{Code: codeNotFound, Message: "the ingest key does not exist or is revoked"})
-	case errors.Is(err, core.ErrIssueNotFound):
-		writeError(w, http.StatusNotFound, apiError{Code: codeNotFound, Message: "the issue does not exist"})
-	case errors.Is(err, core.ErrEventNotFound):
-		writeError(w, http.StatusNotFound, apiError{Code: codeNotFound, Message: "the event does not exist"})
-	case errors.Is(err, core.ErrInvalidStatus), errors.Is(err, core.ErrInvalidSort):
-		writeError(w, http.StatusBadRequest, apiError{Code: codeInvalidRequest, Message: "the status or the sort is not valid"})
-	case errors.Is(err, core.ErrInvalidBootstrapToken):
-		writeError(w, http.StatusForbidden, apiError{Code: codeInvalidBootstrapToken, Message: "the installation URL is no longer valid"})
 	default:
+		for _, known := range knownErrors {
+			if errors.Is(err, known.err) {
+				writeError(w, known.status, apiError{Code: known.code, Message: known.message})
+				return
+			}
+		}
 		a.Logger.Error("api request failed", "err", err)
 		writeError(w, http.StatusInternalServerError, apiError{Code: codeInternal, Message: "internal error"})
 	}
+}
+
+// respondJSON receives body already built, even when err is set, so building
+// it from the zero values of a failed call must be safe.
+func (a *API) respondJSON(w http.ResponseWriter, err error, status int, body any) {
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, status, body)
+}
+
+func (a *API) respondStatus(w http.ResponseWriter, err error, status int) {
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	w.WriteHeader(status)
 }
 
 // rejectCrossSite answers 403 csrf_rejected to a request that may change
@@ -179,6 +201,14 @@ func writeError(w http.ResponseWriter, status int, e apiError) {
 		e.Details = []fieldDetail{}
 	}
 	writeJSON(w, status, map[string]apiError{"error": e})
+}
+
+func mapItems[T, U any](values []T, toItem func(T) U) []U {
+	items := make([]U, len(values))
+	for i, value := range values {
+		items[i] = toItem(value)
+	}
+	return items
 }
 
 func isSameOrigin(r *http.Request) bool {

@@ -39,6 +39,8 @@ var (
 	// ErrInvalidStatus is returned by SetStatus for an unknown status.
 	ErrInvalidStatus = errors.New("invalid issue status")
 	ErrInvalidSort   = errors.New("invalid issue sort")
+	// errAlreadyStored makes Record roll back for an Event it stored before.
+	errAlreadyStored = errors.New("event already stored")
 )
 
 var orders = map[IssueSort]string{
@@ -118,10 +120,6 @@ type IssueEvent struct {
 	NextID     string
 }
 
-type scanner interface {
-	Scan(dest ...any) error
-}
-
 // Record stores event, received at receivedAt for the Project projectID, and
 // applies it to its Issue in one transaction: it creates the Issue for the
 // first Event of a Group Key and updates its aggregates. An Event for a
@@ -143,53 +141,54 @@ func Record(ctx context.Context, data *DB, projectID string, receivedAt time.Tim
 	}
 	now := receivedAt.UTC().Format(timeLayout)
 
-	tx, err := data.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return Change{}, fmt.Errorf("begin record Event: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
+	var change Change
+	err = data.withTx(ctx, "record Event", func(tx *sql.Tx) error {
+		var projectCount, stored int
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM live_projects WHERE id = ?", projectID).Scan(&projectCount); err != nil {
+			return fmt.Errorf("find Project: %w", err)
+		}
+		if projectCount == 0 {
+			return ErrProjectNotFound
+		}
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM events WHERE project_id = ? AND event_id = ?", projectID, event.EventID).Scan(&stored); err != nil {
+			return fmt.Errorf("find Event: %w", err)
+		}
+		if stored > 0 {
+			return errAlreadyStored
+		}
 
-	var projectCount, stored int
-	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM live_projects WHERE id = ?", projectID).Scan(&projectCount); err != nil {
-		return Change{}, fmt.Errorf("find Project: %w", err)
-	}
-	if projectCount == 0 {
-		return Change{}, ErrProjectNotFound
-	}
-	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM events WHERE project_id = ? AND event_id = ?", projectID, event.EventID).Scan(&stored); err != nil {
-		return Change{}, fmt.Errorf("find Event: %w", err)
-	}
-	if stored > 0 {
+		kind, issueID, err := applyEvent(ctx, tx, projectID, key.Hash, now, event)
+		if err != nil {
+			return err
+		}
+
+		_, err = tx.ExecContext(ctx, `
+			INSERT INTO events (id, project_id, event_id, issue_id, received_at, grouping_version, group_components, payload)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			NewID(), projectID, event.EventID, issueID, now, key.Version, string(components), payload)
+		if err != nil {
+			return fmt.Errorf("insert Event: %w", err)
+		}
+
+		if event.User != nil {
+			if err := countUser(ctx, tx, issueID, event.User.ID); err != nil {
+				return err
+			}
+		}
+		issue, err := scanIssue(tx.QueryRowContext(ctx, selectIssues+" WHERE id = ?", issueID))
+		if err != nil {
+			return fmt.Errorf("read Issue: %w", err)
+		}
+		change = Change{Kind: kind, Issue: issue}
+		return nil
+	})
+	if errors.Is(err, errAlreadyStored) {
 		return Change{}, nil
 	}
-
-	kind, issueID, err := applyEvent(ctx, tx, projectID, key.Hash, now, event)
 	if err != nil {
 		return Change{}, err
 	}
-
-	_, err = tx.ExecContext(ctx, `
-		INSERT INTO events (id, project_id, event_id, issue_id, received_at, grouping_version, group_components, payload)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		NewID(), projectID, event.EventID, issueID, now, key.Version, string(components), payload)
-	if err != nil {
-		return Change{}, fmt.Errorf("insert Event: %w", err)
-	}
-
-	if event.User != nil {
-		if err := countUser(ctx, tx, issueID, event.User.ID); err != nil {
-			return Change{}, err
-		}
-	}
-	issue, err := scanIssue(tx.QueryRowContext(ctx, selectIssues+" WHERE id = ?", issueID))
-	if err != nil {
-		return Change{}, fmt.Errorf("read Issue: %w", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return Change{}, fmt.Errorf("commit record Event: %w", err)
-	}
-	return Change{Kind: kind, Issue: issue}, nil
+	return change, nil
 }
 
 // SetStatus changes the status of the Issue issueID by hand, at now. Every
@@ -231,21 +230,11 @@ func SetStatus(ctx context.Context, data *DB, issueID string, status Status, now
 func ListIssues(ctx context.Context, data *DB, projectID string) ([]Issue, error) {
 	// rowid follows the order of insertion, which ids within one
 	// millisecond do not.
-	rows, err := data.Read.QueryContext(ctx, selectIssues+" WHERE (? = '' OR project_id = ?) AND project_id IN (SELECT id FROM live_projects) ORDER BY rowid", projectID, projectID)
+	issues, err := queryAll(ctx, data.Read, scanIssue, selectIssues+" WHERE (? = '' OR project_id = ?) AND project_id IN (SELECT id FROM live_projects) ORDER BY rowid", projectID, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list Issues: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-
-	var issues []Issue
-	for rows.Next() {
-		issue, err := scanIssue(rows)
-		if err != nil {
-			return nil, fmt.Errorf("list Issues: %w", err)
-		}
-		issues = append(issues, issue)
-	}
-	return issues, rows.Err()
+	return issues, nil
 }
 
 // FindIssues returns the Issues of the live Projects that match query, in
@@ -263,23 +252,13 @@ func FindIssues(ctx context.Context, data *DB, query IssueQuery) ([]Issue, error
 		return nil, fmt.Errorf("%w: %q", ErrInvalidSort, query.Sort)
 	}
 	// rowid breaks the last ties by the order of insertion, newest first.
-	rows, err := data.Read.QueryContext(ctx, selectIssues+`
+	issues, err := queryAll(ctx, data.Read, scanIssue, selectIssues+`
 		WHERE (?1 = '' OR project_id = ?1) AND (?2 = '' OR status = ?2) AND project_id IN (SELECT id FROM live_projects)
 		ORDER BY `+order+`, rowid DESC`, query.ProjectID, query.Status)
 	if err != nil {
 		return nil, fmt.Errorf("find Issues: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-
-	issues := []Issue{}
-	for rows.Next() {
-		issue, err := scanIssue(rows)
-		if err != nil {
-			return nil, fmt.Errorf("find Issues: %w", err)
-		}
-		issues = append(issues, issue)
-	}
-	return issues, rows.Err()
+	return issues, nil
 }
 
 // CountIssues counts the Issues of the Project projectID by status, or of
@@ -350,21 +329,12 @@ func GetEvent(ctx context.Context, data *DB, issueID, eventID string) (IssueEven
 
 // ListEvents returns the Events of the Project projectID, oldest first.
 func ListEvents(ctx context.Context, data *DB, projectID string) ([]Event, error) {
-	rows, err := data.Read.QueryContext(ctx, "SELECT id, issue_id, received_at, grouping_version, group_components, payload FROM events WHERE project_id = ? ORDER BY rowid", projectID)
+	events, err := queryAll(ctx, data.Read, func(row scanner) (Event, error) { return scanEvent(row) },
+		"SELECT id, issue_id, received_at, grouping_version, group_components, payload FROM events WHERE project_id = ? ORDER BY rowid", projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list Events: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-
-	var events []Event
-	for rows.Next() {
-		e, err := scanEvent(rows)
-		if err != nil {
-			return nil, fmt.Errorf("list Events: %w", err)
-		}
-		events = append(events, e)
-	}
-	return events, rows.Err()
+	return events, nil
 }
 
 func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string, e RawEvent) (ChangeKind, string, error) {

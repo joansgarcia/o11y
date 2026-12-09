@@ -31,11 +31,7 @@ func (a *API) bootstrap(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_, err := a.Admins.Bootstrap(r.Context(), body.Token, body.Email, body.Password)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusCreated)
+	a.respondStatus(w, err, http.StatusCreated)
 }
 
 func (a *API) login(w http.ResponseWriter, r *http.Request) {

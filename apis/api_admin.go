@@ -25,15 +25,7 @@ func (a *API) bindAdmins(routes map[string]http.Handler) {
 
 func (a *API) listAdmins(w http.ResponseWriter, r *http.Request) {
 	admins, err := a.Admins.List(r.Context())
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	items := make([]adminItem, len(admins))
-	for i, admin := range admins {
-		items[i] = toAdminItem(admin)
-	}
-	writeJSON(w, http.StatusOK, map[string][]adminItem{"admins": items})
+	a.respondJSON(w, err, http.StatusOK, map[string][]adminItem{"admins": mapItems(admins, toAdminItem)})
 }
 
 func (a *API) createAdmin(w http.ResponseWriter, r *http.Request) {
@@ -47,11 +39,7 @@ func (a *API) createAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	admin, err := a.Admins.Create(r.Context(), body.Email, body.Name, body.Password)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusCreated, map[string]adminItem{"admin": toAdminItem(admin)})
+	a.respondJSON(w, err, http.StatusCreated, map[string]adminItem{"admin": toAdminItem(admin)})
 }
 
 func (a *API) updateAdmin(w http.ResponseWriter, r *http.Request) {
@@ -64,11 +52,7 @@ func (a *API) updateAdmin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	admin, err := a.Admins.Update(r.Context(), core.Admin{ID: r.PathValue("id"), Email: body.Email, Name: body.Name})
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]adminItem{"admin": toAdminItem(admin)})
+	a.respondJSON(w, err, http.StatusOK, map[string]adminItem{"admin": toAdminItem(admin)})
 }
 
 func (a *API) resetPassword(w http.ResponseWriter, r *http.Request) {
@@ -79,19 +63,13 @@ func (a *API) resetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := a.Admins.ResetPassword(r.Context(), contextAdmin(r).ID, r.PathValue("id"), body.Password); err != nil {
-		a.fail(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	err := a.Admins.ResetPassword(r.Context(), contextAdmin(r).ID, r.PathValue("id"), body.Password)
+	a.respondStatus(w, err, http.StatusNoContent)
 }
 
 func (a *API) deleteAdmin(w http.ResponseWriter, r *http.Request) {
-	if err := a.Admins.Delete(r.Context(), r.PathValue("id")); err != nil {
-		a.fail(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	err := a.Admins.Delete(r.Context(), r.PathValue("id"))
+	a.respondStatus(w, err, http.StatusNoContent)
 }
 
 func toAdminItem(admin core.Admin) adminItem {

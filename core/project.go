@@ -97,24 +97,18 @@ func (p *Projects) Create(ctx context.Context, name, slug string) (Project, Inge
 		return Project{}, IngestKey{}, err
 	}
 
-	tx, err := p.data.Write.BeginTx(ctx, nil)
+	err = p.data.withTx(ctx, "create project", func(tx *sql.Tx) error {
+		if err := checkSlug(ctx, tx, project); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT INTO projects (id, name, slug, created_at) VALUES (?, ?, ?, ?)",
+			project.ID, project.Name, project.Slug, formatTime(key.CreatedAt)); err != nil {
+			return fmt.Errorf("insert project: %w", err)
+		}
+		return insertKey(ctx, tx, project.ID, key)
+	})
 	if err != nil {
-		return Project{}, IngestKey{}, fmt.Errorf("begin create project: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	if err := checkSlug(ctx, tx, project); err != nil {
 		return Project{}, IngestKey{}, err
-	}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO projects (id, name, slug, created_at) VALUES (?, ?, ?, ?)",
-		project.ID, project.Name, project.Slug, formatTime(key.CreatedAt)); err != nil {
-		return Project{}, IngestKey{}, fmt.Errorf("insert project: %w", err)
-	}
-	if err := insertKey(ctx, tx, project.ID, key); err != nil {
-		return Project{}, IngestKey{}, err
-	}
-	if err := tx.Commit(); err != nil {
-		return Project{}, IngestKey{}, fmt.Errorf("commit create project: %w", err)
 	}
 
 	p.Invalidate()
@@ -122,21 +116,8 @@ func (p *Projects) Create(ctx context.Context, name, slug string) (Project, Inge
 }
 
 func (p *Projects) List(ctx context.Context) ([]Project, error) {
-	rows, err := p.data.Read.QueryContext(ctx, "SELECT "+projectColumns+" FROM live_projects ORDER BY name, slug")
+	projects, err := queryAll(ctx, p.data.Read, scanProject, "SELECT "+projectColumns+" FROM live_projects ORDER BY name, slug")
 	if err != nil {
-		return nil, fmt.Errorf("list projects: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	projects := []Project{}
-	for rows.Next() {
-		project, err := scanProject(rows)
-		if err != nil {
-			return nil, err
-		}
-		projects = append(projects, project)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
 	}
 	return projects, nil
@@ -166,25 +147,19 @@ func (p *Projects) Update(ctx context.Context, project Project) (Project, error)
 		limit = project.RateLimit
 	}
 
-	tx, err := p.data.Write.BeginTx(ctx, nil)
+	err = p.data.withTx(ctx, "update project", func(tx *sql.Tx) error {
+		if err := checkSlug(ctx, tx, project); err != nil {
+			return err
+		}
+		result, err := tx.ExecContext(ctx, "UPDATE projects SET name = ?, slug = ?, redaction_terms = ?, rate_limit = ? WHERE id = ? AND deleted_at IS NULL",
+			project.Name, project.Slug, string(terms), limit, project.ID)
+		if err != nil {
+			return fmt.Errorf("update project: %w", err)
+		}
+		return requireRow(result, ErrProjectNotFound)
+	})
 	if err != nil {
-		return Project{}, fmt.Errorf("begin update project: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	if err := checkSlug(ctx, tx, project); err != nil {
 		return Project{}, err
-	}
-	result, err := tx.ExecContext(ctx, "UPDATE projects SET name = ?, slug = ?, redaction_terms = ?, rate_limit = ? WHERE id = ? AND deleted_at IS NULL",
-		project.Name, project.Slug, string(terms), limit, project.ID)
-	if err != nil {
-		return Project{}, fmt.Errorf("update project: %w", err)
-	}
-	if err := requireRow(result, ErrProjectNotFound); err != nil {
-		return Project{}, err
-	}
-	if err := tx.Commit(); err != nil {
-		return Project{}, fmt.Errorf("commit update project: %w", err)
 	}
 
 	p.Invalidate()
@@ -195,24 +170,21 @@ func (p *Projects) Update(ctx context.Context, project Project) (Project, error)
 // Keys at once. Its Events and Issues stay until the purge removes them.
 func (p *Projects) Delete(ctx context.Context, projectID string, now time.Time) error {
 	at := formatTime(now)
-	tx, err := p.data.Write.BeginTx(ctx, nil)
+	err := p.data.withTx(ctx, "delete project", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, "UPDATE projects SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL", at, projectID)
+		if err != nil {
+			return fmt.Errorf("delete project: %w", err)
+		}
+		if err := requireRow(result, ErrProjectNotFound); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE ingest_keys SET revoked_at = ? WHERE project_id = ? AND revoked_at IS NULL", at, projectID); err != nil {
+			return fmt.Errorf("revoke ingest keys: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
-		return fmt.Errorf("begin delete project: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	result, err := tx.ExecContext(ctx, "UPDATE projects SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL", at, projectID)
-	if err != nil {
-		return fmt.Errorf("delete project: %w", err)
-	}
-	if err := requireRow(result, ErrProjectNotFound); err != nil {
 		return err
-	}
-	if _, err := tx.ExecContext(ctx, "UPDATE ingest_keys SET revoked_at = ? WHERE project_id = ? AND revoked_at IS NULL", at, projectID); err != nil {
-		return fmt.Errorf("revoke ingest keys: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit delete project: %w", err)
 	}
 
 	p.Invalidate()
@@ -233,20 +205,14 @@ func (p *Projects) CreateKey(ctx context.Context, projectID, label string) (Inge
 		return IngestKey{}, err
 	}
 
-	tx, err := p.data.Write.BeginTx(ctx, nil)
+	err = p.data.withTx(ctx, "create ingest key", func(tx *sql.Tx) error {
+		if err := requireProject(ctx, tx, projectID); err != nil {
+			return err
+		}
+		return insertKey(ctx, tx, projectID, key)
+	})
 	if err != nil {
-		return IngestKey{}, fmt.Errorf("begin create ingest key: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	if err := requireProject(ctx, tx, projectID); err != nil {
 		return IngestKey{}, err
-	}
-	if err := insertKey(ctx, tx, projectID, key); err != nil {
-		return IngestKey{}, err
-	}
-	if err := tx.Commit(); err != nil {
-		return IngestKey{}, fmt.Errorf("commit create ingest key: %w", err)
 	}
 
 	p.Invalidate()
@@ -257,31 +223,11 @@ func (p *Projects) ListKeys(ctx context.Context, projectID string) ([]IngestKey,
 	if err := requireProject(ctx, p.data.Read, projectID); err != nil {
 		return nil, err
 	}
-	rows, err := p.data.Read.QueryContext(ctx, `
+	keys, err := queryAll(ctx, p.data.Read, scanKey, `
 		SELECT id, label, last_digits, created_at, coalesce(last_used_at, '')
 		FROM ingest_keys WHERE project_id = ? AND revoked_at IS NULL
 		ORDER BY created_at, id`, projectID)
 	if err != nil {
-		return nil, fmt.Errorf("list ingest keys: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	keys := []IngestKey{}
-	for rows.Next() {
-		var key IngestKey
-		var created, used string
-		if err := rows.Scan(&key.ID, &key.Label, &key.LastDigits, &created, &used); err != nil {
-			return nil, fmt.Errorf("list ingest keys: %w", err)
-		}
-		if key.CreatedAt, err = parseTime(created); err != nil {
-			return nil, fmt.Errorf("parse created_at: %w", err)
-		}
-		if key.LastUsedAt, err = parseTime(used); err != nil {
-			return nil, fmt.Errorf("parse last_used_at: %w", err)
-		}
-		keys = append(keys, key)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("list ingest keys: %w", err)
 	}
 	return keys, nil
@@ -456,7 +402,23 @@ func insertKey(ctx context.Context, tx *sql.Tx, projectID string, key IngestKey)
 	return nil
 }
 
-func scanProject(row interface{ Scan(...any) error }) (Project, error) {
+func scanKey(row scanner) (IngestKey, error) {
+	var key IngestKey
+	var created, used string
+	if err := row.Scan(&key.ID, &key.Label, &key.LastDigits, &created, &used); err != nil {
+		return IngestKey{}, err
+	}
+	var err error
+	if key.CreatedAt, err = parseTime(created); err != nil {
+		return IngestKey{}, fmt.Errorf("parse created_at: %w", err)
+	}
+	if key.LastUsedAt, err = parseTime(used); err != nil {
+		return IngestKey{}, fmt.Errorf("parse last_used_at: %w", err)
+	}
+	return key, nil
+}
+
+func scanProject(row scanner) (Project, error) {
 	var project Project
 	var terms string
 	if err := row.Scan(&project.ID, &project.Name, &project.Slug, &terms, &project.RateLimit); err != nil {

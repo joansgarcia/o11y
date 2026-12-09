@@ -16,4 +16,10 @@ export default eslint(
       'o11y_data/**',
     ],
   },
+  {
+    files: ['DESIGN.md'],
+    rules: {
+      'markdown/no-reversed-media-syntax': 'off',
+    },
+  },
 )

@@ -1,7 +1,7 @@
 <script lang='ts'>
   import type { Snippet } from 'svelte'
   import { t, useDetectedLocale } from '#lib/i18n/locale.svelte.ts'
-  import '#lib/assets/css/styles.css'
+  import '#lib/assets/css/main.css'
 
   const { children }: { children: Snippet } = $props()
 

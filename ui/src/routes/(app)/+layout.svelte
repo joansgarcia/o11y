@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import type { APIError } from '#lib/api.ts'
   import { resolve } from '$app/paths'
+  import { page } from '$app/state'
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import LocaleSelect from '#lib/components/LocaleSelect.svelte'
@@ -14,6 +15,18 @@
   let error = $state.raw<APIError>()
 
   const fail = failWith(err => error = err)
+
+  const linkClass = 'rounded-control px-2.5 py-1.5 text-ink-muted no-underline hover:bg-hover hover:text-ink aria-[current=page]:bg-hover aria-[current=page]:text-ink'
+
+  function isCurrent(href: string): 'page' | undefined {
+    const path = page.url.pathname
+    const current = href === resolve('/(app)')
+      ? path === href
+      : path.startsWith(href)
+    return current
+      ? 'page'
+      : undefined
+  }
 
   async function signOut() {
     try {
@@ -35,23 +48,27 @@
   })
 </script>
 
-<header class='header'>
-  <strong>o11y</strong>
-  <nav>
-    <a href={resolve('/(app)')}>{t('nav.home')}</a>
-    <a href={resolve('/(app)/issues')}>{t('nav.issues')}</a>
-    <a href={resolve('/(app)/projects')}>{t('nav.projects')}</a>
-    <a href={resolve('/(app)/admins')}>{t('nav.admins')}</a>
-  </nav>
-  {#if version}
-    <span class='version'>{t('header.version', { version })}</span>
-  {/if}
-  <LocaleSelect />
-  <button type='button' onclick={signOut}>{t('auth.sign_out')}</button>
+<header class='sticky top-0 z-10 border-b border-line bg-canvas/90 backdrop-blur-sm'>
+  <div class='mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2 sm:h-12 sm:flex-nowrap sm:py-0'>
+    <strong class='text-base font-semibold tracking-[-0.02em]'>o11y</strong>
+    <nav class='order-last -mx-2.5 flex w-full items-center gap-1 overflow-x-auto sm:order-none sm:mx-0 sm:w-auto'>
+      <a href={resolve('/(app)')} aria-current={isCurrent(resolve('/(app)'))} class={linkClass}>{t('nav.home')}</a>
+      <a href={resolve('/(app)/issues')} aria-current={isCurrent(resolve('/(app)/issues'))} class={linkClass}>{t('nav.issues')}</a>
+      <a href={resolve('/(app)/projects')} aria-current={isCurrent(resolve('/(app)/projects'))} class={linkClass}>{t('nav.projects')}</a>
+      <a href={resolve('/(app)/admins')} aria-current={isCurrent(resolve('/(app)/admins'))} class={linkClass}>{t('nav.admins')}</a>
+    </nav>
+    <div class='ml-auto flex items-center gap-3'>
+      {#if version}
+        <span class='hidden font-mono text-sm text-ink-faint lg:inline'>{t('header.version', { version })}</span>
+      {/if}
+      <LocaleSelect />
+      <button type='button' onclick={signOut}>{t('auth.sign_out')}</button>
+    </div>
+  </div>
 </header>
-<main>
+<main class='mx-auto max-w-screen-2xl px-5 py-6'>
   {#if error}
-    <p role='alert'>{errorMessage(error.code)}</p>
+    <p role='alert' class='mb-4'>{errorMessage(error.code)}</p>
   {/if}
   {@render children()}
 </main>

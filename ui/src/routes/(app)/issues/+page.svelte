@@ -4,6 +4,7 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import IssueRow from '#lib/components/IssueRow.svelte'
+  import * as Tabs from '#lib/components/ui/tabs/index.ts'
   import { formatNumber } from '#lib/format.ts'
   import { errorMessage, t, tp } from '#lib/i18n/locale.svelte.ts'
   import { subscribe } from '#lib/realtime.ts'
@@ -55,62 +56,76 @@
   })
 </script>
 
-<h1>{t('issues.title')}</h1>
-<p role='status' class='connection'>{live === undefined
-  ? ''
-  : t(live ? 'issues.live' : 'issues.reconnecting')}</p>
-{#if error}
-  <p role='alert'>{errorMessage(error.code)}</p>
-{/if}
-<div class='filters'>
-  <label>
-    {t('issues.project')}
-    <select value={store.view.project} onchange={event => store.show({ project: event.currentTarget.value })}>
-      <option value="">{t('issues.all_projects')}</option>
-      {#each projects as project (project.id)}
-        <option value={project.id}>{project.name}</option>
-      {/each}
-    </select>
-  </label>
-  <label>
-    {t('issues.sort.label')}
-    <select value={store.view.sort} onchange={event => store.show({ sort: event.currentTarget.value as IssueSort })}>
-      {#each sorts as sort (sort)}
-        <option value={sort}>{t(`issues.sort.${sort}`)}</option>
-      {/each}
-    </select>
-  </label>
+<div class='mb-5 flex items-center gap-3'>
+  <h1>{t('issues.title')}</h1>
+  <p role='status' class='connection flex items-center gap-1.5 text-sm text-ink-muted'>{#if live !== undefined}<span aria-hidden='true' class={[
+    'size-1.5 rounded-full',
+    live ? 'bg-brand' : 'bg-warning',
+  ]}></span>{/if}{live === undefined
+    ? ''
+    : t(live ? 'issues.live' : 'issues.reconnecting')}</p>
 </div>
-{#if store.counts}
-  <div role='tablist' class='tabs'>
-    {#each tabs as tab (tab)}
-      <button type='button' role='tab' aria-selected={store.view.tab === tab} onclick={() => store.show({ tab })}>
-        {t(`issues.status.${tab}`)}
-        <span class='count'>{formatNumber(store.counts[tab])}</span>
-      </button>
-    {/each}
-  </div>
-  <p>{tp('issues.count', store.issues.length)}</p>
-  {#if store.issues.length > 0}
-    <table class='issues'>
-      <thead>
-        <tr>
-          <th scope='col'>{t('issues.column.level')}</th>
-          <th scope='col'>{t('issues.column.issue')}</th>
-          <th scope='col'>{t('issues.column.project')}</th>
-          <th scope='col'>{t('issues.column.events')}</th>
-          <th scope='col'>{t('issues.column.users')}</th>
-          <th scope='col'>{t('issues.column.last_seen')}</th>
-          <th scope='col'>{t('issues.column.first_seen')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each store.issues as issue (issue.id)}
-          <IssueRow {issue} project={nameProject(issue.project_id)} flashes={store.countFlashes(issue.id)} />
-        {/each}
-      </tbody>
-    </table>
-  {:else}
-    <p class='empty'>{t('issues.empty')}</p>
-  {/if}
+{#if error}
+  <p role='alert' class='mb-4'>{errorMessage(error.code)}</p>
 {/if}
+<Tabs.Root value={store.view.tab} onValueChange={value => store.show({ tab: value as Tab })}>
+  <div class='mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line'>
+    {#if store.counts}
+      <Tabs.List>
+        {#each tabs as tab (tab)}
+          <Tabs.Trigger value={tab} count={formatNumber(store.counts[tab])}>
+            {t(`issues.status.${tab}`)}
+          </Tabs.Trigger>
+        {/each}
+      </Tabs.List>
+    {/if}
+    <div class='filters mb-2 flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto sm:flex-nowrap'>
+      <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
+        {t('issues.project')}
+        <select class='min-w-0 flex-1' value={store.view.project} onchange={event => store.show({ project: event.currentTarget.value })}>
+          <option value="">{t('issues.all_projects')}</option>
+          {#each projects as project (project.id)}
+            <option value={project.id}>{project.name}</option>
+          {/each}
+        </select>
+      </label>
+      <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
+        {t('issues.sort.label')}
+        <select class='min-w-0 flex-1' value={store.view.sort} onchange={event => store.show({ sort: event.currentTarget.value as IssueSort })}>
+          {#each sorts as sort (sort)}
+            <option value={sort}>{t(`issues.sort.${sort}`)}</option>
+          {/each}
+        </select>
+      </label>
+    </div>
+  </div>
+  {#if store.counts}
+    <Tabs.Content value={store.view.tab}>
+      <p class='mb-3 text-sm text-ink-muted'>{tp('issues.count', store.issues.length)}</p>
+      {#if store.issues.length > 0}
+        <div class='overflow-x-auto rounded-panel border border-line bg-panel'>
+          <table class='issues max-md:block'>
+            <thead class='max-md:hidden'>
+              <tr>
+                <th scope='col' class='w-24'>{t('issues.column.level')}</th>
+                <th scope='col'>{t('issues.column.issue')}</th>
+                <th scope='col'>{t('issues.column.project')}</th>
+                <th scope='col' class='text-right'>{t('issues.column.events')}</th>
+                <th scope='col' class='text-right'>{t('issues.column.users')}</th>
+                <th scope='col'>{t('issues.column.last_seen')}</th>
+                <th scope='col'>{t('issues.column.first_seen')}</th>
+              </tr>
+            </thead>
+            <tbody class='max-md:block [&>tr:last-child>td]:border-b-0 max-md:[&>tr:last-child]:border-b-0'>
+              {#each store.issues as issue (issue.id)}
+                <IssueRow {issue} project={nameProject(issue.project_id)} flashes={store.countFlashes(issue.id)} />
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {:else}
+        <p class='empty rounded-panel border border-dashed border-line px-6 py-12 text-center text-ink-muted'>{t('issues.empty')}</p>
+      {/if}
+    </Tabs.Content>
+  {/if}
+</Tabs.Root>

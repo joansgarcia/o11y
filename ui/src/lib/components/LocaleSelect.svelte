@@ -5,7 +5,7 @@
 </script>
 
 <label class='locale'>
-  {t('locale.label')}
+  <span class='sr-only'>{t('locale.label')}</span>
   <select value={locale()} onchange={event => setLocale(event.currentTarget.value as Locale)}>
     {#each Object.entries(locales) as [value, name] (value)}
       <option {value}>{name}</option>

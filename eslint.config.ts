@@ -11,7 +11,7 @@ export default eslint(
       '**/*.generated.ts',
       'ui/build/**',
       'ui/.svelte-kit/**',
-      'ui/headless/**',
+      'ui/index.html',
       'docs/**',
       'o11y_data/**',
     ],

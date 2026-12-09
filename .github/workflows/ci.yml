@@ -11,7 +11,7 @@ on:
       - go.sum
       - Makefile
       - .golangci.yml
-      - ui/headless/**
+      - ui/index.html
       - docs/raw/**
       - .github/workflows/ci.yml
   pull_request:

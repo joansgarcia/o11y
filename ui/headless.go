@@ -6,7 +6,5 @@ import "embed"
 
 const Embedded = false
 
-var FS = mustSub(headless, "headless")
-
-//go:embed headless
-var headless embed.FS
+//go:embed index.html
+var FS embed.FS

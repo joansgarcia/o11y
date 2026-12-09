@@ -72,11 +72,32 @@ jobs:
         with:
           node-version-file: package.json
       - run: pnpm install --frozen-lockfile
-      - uses: changesets/action@v2.1.2
+      - run: pnpm --filter "./sdks/js/*" build
+      - run: pnpm --filter "./sdks/js/*" test
+      - id: pack
+        uses: changesets/action/pack@v2.1.2
         with:
-          version-script: pnpm version-packages
-          publish-script: pnpm release
+          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      # Pushes the tags and creates the GitHub releases.
+      contents: write
+      # Trusted publishing: npm takes the OIDC token of this job as credential.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+      - run: pnpm install --frozen-lockfile
+      - uses: changesets/action/publish@v2.1.2
+        with:
+          pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
           # One GitHub release per package, with its entry of CHANGELOG.md.
           create-github-releases: true
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

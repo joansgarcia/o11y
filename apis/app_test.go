@@ -23,15 +23,13 @@ import (
 // package at once on 2 vCPUs with the race detector, where 5 s was too short.
 const timeout = 15 * time.Second
 
-// errHeld is the error of the processing function of WithoutProcess.
 var errHeld = errors.New("held in the queue")
 
 type App struct {
 	*apis.Server
 	DataDir string
-	// URL is the base URL of the HTTP API, such as "http://127.0.0.1:54321".
-	URL    string
-	Client *http.Client
+	URL     string
+	Client  *http.Client
 	// BrokenDatabase makes Stop ignore the shutdown error, for tests that break
 	// the data directory on purpose.
 	BrokenDatabase bool
@@ -98,8 +96,8 @@ func NewApp(t testing.TB) *App {
 	return app
 }
 
-// StartApp starts an app on a free local port over dir, which may not exist
-// yet. It returns the error of a failed start instead of failing the test.
+// dir may not exist yet. It returns the error of a failed start instead of
+// failing the test.
 func StartApp(t testing.TB, dir string, options ...Option) (*App, error) {
 	t.Helper()
 
@@ -131,8 +129,6 @@ func StartApp(t testing.TB, dir string, options ...Option) (*App, error) {
 	return app, nil
 }
 
-// Stop shuts the app down before the test ends, such as to start another one
-// over the same data directory.
 func (a *App) Stop(t testing.TB) {
 	t.Helper()
 

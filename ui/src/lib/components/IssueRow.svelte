@@ -9,7 +9,6 @@
 
   interface Props {
     issue: IssueItem
-    // project is the name of the Project of the Issue.
     project: string
     // flashes counts the Signals that changed the row since the view loaded.
     flashes: number
@@ -21,7 +20,7 @@
 
   const isNew = $derived(now() - new Date(issue.first_seen).getTime() < newForMs)
 
-  // flash runs again on every Signal, as it reads flashes.
+  // Reads flashes so the animation runs again on every Signal.
   function flash(row: HTMLTableRowElement): void {
     if (!flashes)
       return

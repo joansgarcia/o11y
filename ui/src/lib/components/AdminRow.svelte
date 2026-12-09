@@ -6,8 +6,7 @@
 
   interface Props {
     admin: AdminItem
-    // self is true on the row of the signed-in Admin, who changes their own
-    // password from the login instead.
+    // The signed-in Admin changes their own password from the login instead.
     self: boolean
     busy: boolean
     fieldError: (field: string) => string | undefined

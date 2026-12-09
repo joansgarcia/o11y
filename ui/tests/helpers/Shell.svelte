@@ -3,7 +3,6 @@
   import Root from '../../src/routes/+layout.svelte'
 
   interface Props {
-    // layout is the layout of the group of the page.
     layout: Component<{ children: Snippet }>
     page: Component
   }

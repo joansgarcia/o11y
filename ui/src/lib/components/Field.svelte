@@ -1,6 +1,5 @@
 <script lang='ts'>
   interface Props {
-    // name is the key of the value in the FormData of the form.
     name: string
     label: string
     type: 'email' | 'password' | 'text' | 'number'

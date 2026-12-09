@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// RedactionMarker replaces every redacted value or fragment.
 const RedactionMarker = "[redacted]"
 
 // DefaultRedactionTerms are the key terms every Project redacts. A key is
@@ -21,7 +20,6 @@ var DefaultRedactionTerms = []string{
 	"privatekey", "card", "cvv", "ssn",
 }
 
-// The patterns of sensitive fragments of a free string, applied in order.
 var (
 	jwtPattern      = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`)
 	bearerPattern   = regexp.MustCompile(`(?i)\b(bearer)\s+[A-Za-z0-9\-._~+/]+=*`)
@@ -29,11 +27,9 @@ var (
 	// cardPattern finds runs of 13 to 19 digits, optionally grouped by
 	// spaces or dashes; isCard then checks their Luhn digit.
 	cardPattern = regexp.MustCompile(`\b\d(?:[ -]?\d){12,18}\b`)
-	// urlPattern tells a string that is a URL with a scheme.
-	urlPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
+	urlPattern  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
 )
 
-// redactionRules are the key terms of one Project, normalized.
 type redactionRules struct {
 	terms []string
 }
@@ -113,8 +109,6 @@ func (r redactionRules) redactMap(m map[string]string) map[string]string {
 	return m
 }
 
-// redactObject returns raw, a JSON object, with the values of its sensitive
-// keys redacted at any depth, and every other string passed through text.
 func (r redactionRules) redactObject(raw json.RawMessage, text func(string) string) json.RawMessage {
 	if len(raw) == 0 {
 		return raw

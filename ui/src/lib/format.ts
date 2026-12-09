@@ -37,7 +37,6 @@ export function formatOffset(time: string, since: string): string {
   }).format(seconds)
 }
 
-// formatISO is the unambiguous form of time, in UTC, for a tooltip.
 export function formatISO(time: string): string {
   return new Date(time).toISOString()
 }

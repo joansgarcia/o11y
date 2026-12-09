@@ -7,7 +7,6 @@ export type Locale = 'en' | 'es'
 
 type Catalog = typeof en
 
-// Paths is the path of every message of a catalog, its keys joined by dots.
 type Paths<T> = {
   [K in keyof T & string]: T[K] extends string ? K : `${K}.${Paths<T[K]>}`
 }[keyof T & string]
@@ -46,9 +45,8 @@ const dictionaries: Record<Locale, Dictionary> = {
   },
 }
 
-// createTranslator translates into the locale readLocale answers at each
-// call. The module knows no UI framework: whoever holds the locale decides
-// how the markup follows it.
+// The module knows no UI framework: whoever holds the locale decides how the
+// markup follows it.
 export function createTranslator(readLocale: () => Locale): Translator {
   const lookup = (key: string, params: Params = {}): string | undefined =>
     dictionaries[readLocale()][key]?.replace(/\{\{\s*(\w+)\s*\}\}/g, (placeholder, name: string) => String(params[name] ?? placeholder))
@@ -68,8 +66,6 @@ export function createTranslator(readLocale: () => Locale): Translator {
   }
 }
 
-// detectLocale picks the saved choice, else the first browser language
-// o11y has (es-MX → es), else en.
 export function detectLocale(): Locale {
   return readSaved() ?? readBrowser() ?? 'en'
 }
@@ -78,8 +74,6 @@ export function saveLocale(locale: Locale): void {
   localStorage.setItem(storageKey, locale)
 }
 
-// flatten keeps the messages of a catalog under their paths, so
-// { issues: { title } } reads "issues.title".
 export function flatten(catalog: object, prefix = ''): Dictionary {
   const messages: Dictionary = {}
   for (const [name, value] of Object.entries(catalog)) {
@@ -111,8 +105,7 @@ function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && Object.hasOwn(locales, value)
 }
 
-// reportMissing shows the key itself in production, and warns in development so
-// the gap is found before release.
+// Warns in development so the gap is found before release.
 function reportMissing(key: string): string {
   if (import.meta.env.DEV)
     console.warn(`missing translation: ${key}`)

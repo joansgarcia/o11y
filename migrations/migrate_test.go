@@ -12,7 +12,6 @@ import (
 	"github.com/joansgarcia/o11y/migrations"
 )
 
-// The test sequences are made up.
 var (
 	ingestV1 = migrations.Migration{Version: 1, Name: "init", SQL: "CREATE TABLE queue (id INTEGER PRIMARY KEY)"}
 	ingestV2 = migrations.Migration{Version: 2, Name: "payload", SQL: "ALTER TABLE queue ADD COLUMN payload BLOB"}
@@ -157,8 +156,6 @@ func migrate(t *testing.T, s *core.Database, schema *migrations.Schema) {
 	}
 }
 
-// migrateDir leaves dir with its files migrated by schema, as an earlier
-// or later binary would, then runs statements on data.db.
 func migrateDir(t *testing.T, dir string, schema *migrations.Schema, statements ...string) {
 	t.Helper()
 

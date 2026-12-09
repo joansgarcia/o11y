@@ -15,7 +15,6 @@ import (
 	sqlite3 "modernc.org/sqlite/lib"
 )
 
-// The files of the data directory.
 const (
 	// IngestFile holds the queue of accepted Events.
 	IngestFile = "ingest.db"
@@ -31,8 +30,7 @@ const (
 	pingQuery = "SELECT count(*) FROM sqlite_master"
 	// checkpointQuery copies the whole WAL into the file and empties it.
 	checkpointQuery = "PRAGMA wal_checkpoint(TRUNCATE)"
-	// readConns is the size of the read pool of each file.
-	readConns = 8
+	readConns       = 8
 )
 
 var pragmas = []string{
@@ -46,19 +44,15 @@ var pragmas = []string{
 }
 
 var (
-	// ErrLocked reports that another process, such as a running server,
-	// holds the data directory.
 	ErrLocked         = errors.New("in use by another process")
 	errCheckpointBusy = errors.New("WAL checkpoint blocked by another connection")
 )
 
 type Database struct {
-	// Ingest is the queue of accepted Events.
 	Ingest *DB
-	// Data holds Projects, Issues, processed Events and Ingest Keys.
-	Data *DB
-	dir  string
-	lock *os.File
+	Data   *DB
+	dir    string
+	lock   *os.File
 }
 
 type DB struct {

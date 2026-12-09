@@ -54,8 +54,6 @@ type syncBuffer struct {
 	out bytes.Buffer
 }
 
-// request is one request to the endpoint. Empty fields take a default: POST,
-// application/json and no encoding.
 type request struct {
 	Method  string
 	Query   string
@@ -67,7 +65,6 @@ type option func(*setup)
 
 type setup struct {
 	process bool
-	// release, if not nil, holds the processing until it is closed.
 	release <-chan struct{}
 	config  core.IngestConfig
 	logs    io.Writer
@@ -255,14 +252,10 @@ func TestInvalidFixturesAreRejectedWithTheirCode(t *testing.T) {
 	}
 }
 
-// withProcess makes the queue process Events into Issues; without it, they
-// stay queued.
 func withProcess() option {
 	return func(s *setup) { s.process = true }
 }
 
-// withProcessAfter makes the queue process Events into Issues once release
-// is closed.
 func withProcessAfter(release <-chan struct{}) option {
 	return func(s *setup) {
 		s.process = true
@@ -270,7 +263,6 @@ func withProcessAfter(release <-chan struct{}) option {
 	}
 }
 
-// withRateLimit sets the default rate limit, in Events/s, of every Project.
 func withRateLimit(rate float64) option {
 	return func(s *setup) { s.config.RateLimit = rate }
 }
@@ -279,8 +271,6 @@ func withMaxPending(n int) option {
 	return func(s *setup) { s.config.MaxPending = n }
 }
 
-// withLogs makes the endpoint write its logs to w as JSON records, and report
-// its rejections every interval.
 func withLogs(w io.Writer, interval time.Duration) option {
 	return func(s *setup) {
 		s.logs = w
@@ -349,16 +339,12 @@ func createProject(t *testing.T, e *endpoint) (core.Project, string) {
 	return project, key.Key
 }
 
-// postEvents sends a batch of events, JSON objects, with key, if not empty,
-// and returns the status and body of the response.
 func postEvents(t *testing.T, e *endpoint, key string, events ...string) (int, string) {
 	t.Helper()
 
 	return postBody(t, e, key, `{"events":[`+strings.Join(events, ",")+`]}`)
 }
 
-// postBody sends body with key, if not empty, and returns the status and
-// body of the response.
 func postBody(t *testing.T, e *endpoint, key, body string) (int, string) {
 	t.Helper()
 
@@ -416,8 +402,6 @@ func minimalEvent(id string) string {
 	}`, id)
 }
 
-// loadFixtures loads the fixtures of the protocol contract in kind, "valid"
-// or "invalid".
 func loadFixtures(t *testing.T, kind string) []fixture {
 	t.Helper()
 

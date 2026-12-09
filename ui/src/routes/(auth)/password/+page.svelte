@@ -7,11 +7,9 @@
   import { takeSignIn } from '#lib/handover.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
 
-  // The page changes the password of an Admin from the login, without a
-  // session: it asks for the email and the current password, as the login
-  // does. The server ends every session of the Admin, so a change sends the
-  // Admin back to the login. After a sign-in with a temporary password, it
-  // comes filled with that sign-in.
+  // No session here: it asks for the email and the current password, as the
+  // login does. The server ends every session of the Admin, so a change sends
+  // the Admin back to the login.
   const temporary = takeSignIn()
 
   let error = $state.raw<APIError>()

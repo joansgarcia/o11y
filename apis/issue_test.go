@@ -293,8 +293,6 @@ func addProject(t *testing.T, a *App, name string) string {
 	return project.ID
 }
 
-// recordEvent records an Event whose Issue is titled "Error: message", by
-// the User user unless it is empty, and returns the id of its Issue.
 func recordEvent(t *testing.T, a *App, projectID, message string, at time.Time, user string) string {
 	t.Helper()
 
@@ -305,8 +303,6 @@ func recordEvent(t *testing.T, a *App, projectID, message string, at time.Time, 
 	return record(t, a, projectID, at, event)
 }
 
-// recordRelease records an Event of one Issue per Project, told apart by its
-// release, and returns the id of that Issue.
 func recordRelease(t *testing.T, a *App, projectID, release string, at time.Time) string {
 	t.Helper()
 

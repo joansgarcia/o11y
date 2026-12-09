@@ -84,7 +84,7 @@ else {
   render()
 }
 
-// Every button throws on purpose, so its error reaches the SDK uncaught.
+// Every button but the warning fails on purpose, so its error reaches the SDK uncaught.
 function render(): void {
   const list = document.querySelector<HTMLUListElement>('#failures')!
   const user = document.querySelector<HTMLInputElement>('#user')!

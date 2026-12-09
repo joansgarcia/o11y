@@ -80,8 +80,7 @@ export class EventQueue {
     })
   }
 
-  // Gives what is waiting to the transport's beacon. What is already being
-  // sent stays with its request.
+  // What is already being sent stays with its request.
   beacon(): void {
     const send = this.transport.beacon
     if (!send || this.rateLimited)
@@ -178,8 +177,8 @@ export class EventQueue {
     return this.pending.length > 0 && (this.due || this.waiters.size > 0)
   }
 
-  // One batch at a time: while it waits to be retried nothing else is sent,
-  // which is the pause the protocol asks for after a 429.
+  // Nothing else is sent while a batch waits to be retried: the protocol asks
+  // for that pause after a 429.
   private async sendWithRetry(body: string): Promise<void> {
     for (let attempt = 0; ; attempt++) {
       const response = await this.send(body)

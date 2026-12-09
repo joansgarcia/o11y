@@ -88,7 +88,6 @@ func assertError(t *testing.T, res *http.Response, body string, status int, code
 	}
 }
 
-// bootstrapToken reads the token of the installation URL the app logs.
 func bootstrapToken(t *testing.T, logs *Logs) string {
 	t.Helper()
 
@@ -105,7 +104,6 @@ func bootstrapToken(t *testing.T, logs *Logs) string {
 	return token
 }
 
-// send encodes body as JSON unless it is nil.
 func (a *App) send(t *testing.T, method, path string, body any, headers map[string]string) (*http.Response, string) {
 	t.Helper()
 
@@ -140,7 +138,6 @@ func (a *App) send(t *testing.T, method, path string, body any, headers map[stri
 	return res, string(content)
 }
 
-// signIn returns the Cookie header of a session of the Admin email.
 func signIn(t *testing.T, a *App, email string) map[string]string {
 	t.Helper()
 	return signInWith(t, a, email, password)

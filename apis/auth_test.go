@@ -307,8 +307,6 @@ func TestLogoutWithAnEndedSessionClearsTheCookie(t *testing.T) {
 	}
 }
 
-// changePassword changes the password of email to "a brand new password",
-// given current, without a session.
 func changePassword(t *testing.T, a *App, email, current string) (*http.Response, string) {
 	t.Helper()
 	return a.send(t, http.MethodPost, "/api/password", map[string]string{

@@ -16,11 +16,8 @@ const (
 	commitDelay = 5 * time.Millisecond
 	// commitSize is the number of Events that triggers a group commit
 	// without waiting for commitDelay.
-	commitSize = 200
-	// fetchSize is the number of Events the workers read from the queue at
-	// a time.
-	fetchSize = 100
-	// defaultWorkers is the number of workers when Config.Workers is 0.
+	commitSize     = 200
+	fetchSize      = 100
 	defaultWorkers = 4
 	// retryDelay is the wait before retrying a failed Event. It doubles
 	// after each failure, up to maxRetryDelay.
@@ -74,8 +71,7 @@ type Queue struct {
 	logger   *slog.Logger
 	requests chan *request
 	jobs     chan job
-	// wake tells the dispatcher that a commit added Events.
-	wake chan struct{}
+	wake     chan struct{}
 	// pending counts the Events committed and not yet deleted.
 	pending atomic.Int64
 	// waiting counts the Events accepted and not yet committed.
@@ -86,8 +82,7 @@ type Queue struct {
 	// closes it.
 	mu     sync.RWMutex
 	closed bool
-	// stop tells the dispatcher to hand out no more Events.
-	stop chan struct{}
+	stop   chan struct{}
 	// ctx is passed to Process; it ends when Close gives up waiting.
 	ctx        context.Context
 	cancel     context.CancelFunc
@@ -157,8 +152,8 @@ func NewQueue(config QueueConfig) (*Queue, error) {
 
 // Enqueue stores events and returns once they are committed to ingest.db. It
 // fails with ErrOverloaded if the writer cannot keep up, with ErrFull if
-// ingest.db cannot grow, and with ErrStopped once the queue is closing. If ctx ends first, the Events may still be
-// committed.
+// ingest.db cannot grow, and with ErrStopped once the queue is closing. If ctx
+// ends first, the Events may still be committed.
 func (q *Queue) Enqueue(ctx context.Context, events [][]byte) error {
 	if len(events) == 0 {
 		return nil
@@ -248,7 +243,6 @@ func (q *Queue) send(ctx context.Context, r *request) error {
 	}
 }
 
-// write group-commits the requests until q.requests is closed.
 func (q *Queue) write() {
 	defer close(q.writerDone)
 	defer q.alive.Store(false)
@@ -288,7 +282,6 @@ func (q *Queue) write() {
 	}
 }
 
-// commit inserts the Events of batch, size in total, in one transaction.
 func (q *Queue) commit(batch []*request, size int) error {
 	tx, err := q.config.DB.Write.Begin()
 	if err != nil {

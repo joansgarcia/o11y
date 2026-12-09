@@ -63,7 +63,6 @@ export interface Runtime {
   platform: string
   sdk: { name: string, version: string }
   contexts?: O11YEvent['contexts']
-  // The origin of the page, in a browser.
   origin?: string
 }
 

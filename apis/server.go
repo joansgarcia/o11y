@@ -23,40 +23,32 @@ const (
 )
 
 type Config struct {
-	Addr    string
-	Version string
-	// DataDir is the data directory. It is created if it does not exist.
+	Addr            string
+	Version         string
 	DataDir         string
 	ShutdownTimeout time.Duration
-	// Migrations are the schema migrations applied on Start. Nil uses the
-	// ones built into the binary.
+	// Nil uses the ones built into the binary.
 	Migrations *migrations.Schema
-	// Process commits a queued Event to data.db, idempotently by Project
-	// and event_id, and reports whether it changed data.db. Nil uses the
-	// processing of the ingest endpoint.
+	// Must be idempotent by Project and event_id, since a queued Event may be
+	// retried. Nil uses the processing of the ingest endpoint.
 	Process func(ctx context.Context, data *core.DB, event []byte) ([]core.Change, error)
 	// TrustedProxies are the CIDRs of the reverse proxies whose
 	// X-Forwarded-For and X-Forwarded-Proto headers resolve the IP and
 	// scheme of the client. Empty ignores those headers.
 	TrustedProxies []netip.Prefix
-	// IngestRateLimit is the default rate limit of a Project, in Events/s.
-	// Zero uses core.DefaultRateLimit.
+	// In Events/s. Zero uses core.DefaultRateLimit.
 	IngestRateLimit float64
-	// IngestMaxPending is the largest backlog of accepted Events not yet
-	// processed. Zero uses core.DefaultMaxPending.
+	// Zero uses core.DefaultMaxPending.
 	IngestMaxPending int
-	// SSEMaxConnections is the largest number of open Realtime streams;
-	// beyond it, a new one gets 503 realtime_overloaded. Zero uses
+	// Beyond it, a new stream gets 503 realtime_overloaded. Zero uses
 	// DefaultSSEMaxConnections.
 	SSEMaxConnections int
-	// UI holds the files of the web UI, served outside /api/. Nil uses the
-	// ones built into the binary: the real UI with the ui tag, a placeholder
-	// page without it.
+	// Nil uses the ones built into the binary: the real UI with the ui tag, a
+	// placeholder page without it.
 	UI fs.FS
-	// Logger receives the server logs. Nil discards them.
+	// Nil discards the logs.
 	Logger *slog.Logger
-	// Now is the clock of the sessions and of the sign-in limiter. Nil uses
-	// time.Now.
+	// Nil uses time.Now.
 	Now func() time.Time
 }
 
@@ -90,8 +82,6 @@ func NewServer(config Config) *Server {
 	}
 }
 
-// Start opens the data directory, applies the pending migrations, starts the
-// queue, then binds the listener and serves in the background.
 func (s *Server) Start() error {
 	st, err := core.Open(s.config.DataDir)
 	if err != nil {
@@ -217,8 +207,6 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	return nil
 }
 
-// Run starts the server and blocks until ctx ends or serving fails, then
-// shuts down within the configured timeout.
 func (s *Server) Run(ctx context.Context) error {
 	if err := s.Start(); err != nil {
 		return err
@@ -241,9 +229,8 @@ func (s *Server) Run(ctx context.Context) error {
 	return errors.Join(serveErr, s.Shutdown(shutdownCtx))
 }
 
-// openBootstrap logs the installation URL while no Admin exists. Its query
-// is the token, which the request logs never record. It logs at Warn, so
-// the default and a quieter --log-level both show it.
+// The installation URL carries the token, which the request logs never record.
+// Logged at Warn so the default and a quieter --log-level both show it.
 func (s *Server) openBootstrap() error {
 	token, open, err := s.admins.OpenBootstrap(context.Background())
 	if err != nil || !open {

@@ -79,7 +79,6 @@ async function signIn(page: Page) {
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
-// sendEvent sends an Event the way an SDK does, through the ingest endpoint.
 async function sendEvent(key: string) {
   const response = await fetch(`${server.url}/api/ingest/events`, {
     method: 'POST',

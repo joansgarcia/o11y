@@ -116,8 +116,6 @@ func Restore(ctx context.Context, dir, source string, latest SchemaVersions, now
 	return previous, nil
 }
 
-// CreateBackupDir creates the directory of dir that holds the snapshots of
-// data.db, if missing, and returns its path.
 func CreateBackupDir(dir string) (string, error) {
 	path := filepath.Join(dir, backupDir)
 	if err := os.MkdirAll(path, dirMode); err != nil {

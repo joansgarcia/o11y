@@ -11,8 +11,6 @@ import (
 	"github.com/joansgarcia/o11y/core"
 )
 
-// redactionFixture is one Event of the Redaction contract with the Event it
-// must be stored as. Terms are the extra key terms of its Project.
 type redactionFixture struct {
 	Name   string          `json:"-"`
 	Terms  []string        `json:"terms"`
@@ -243,7 +241,7 @@ func decodeEvent(t *testing.T, body json.RawMessage) core.RawEvent {
 	return events[0]
 }
 
-// generic returns e as decoded JSON, so key order does not count.
+// Compared as decoded JSON, so key order does not count.
 func generic(t *testing.T, e core.RawEvent) any {
 	t.Helper()
 

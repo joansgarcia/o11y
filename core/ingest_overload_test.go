@@ -128,7 +128,6 @@ func TestNoRejectionsLogNothing(t *testing.T) {
 	}
 }
 
-// numberedBatch returns a body of n minimal Events numbered from first+1.
 func numberedBatch(first, n int) *strings.Reader {
 	events := make([]string, n)
 	for i := range events {

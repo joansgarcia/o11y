@@ -7,8 +7,7 @@ import { build } from 'tsdown'
 const BUDGET_BYTES = 8000
 const OUT_DIR = '.size'
 
-// What an application pays for the SDK: the published entry with its
-// dependencies, bundled and minified as the application's bundler would.
+// Bundled and minified as an application's bundler would, since that is what it pays for.
 await build({
   config: false,
   entry: ['dist/index.mjs'],

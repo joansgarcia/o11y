@@ -8,7 +8,6 @@
   import { failWith, leave } from '#lib/session.ts'
 
   let admins = $state.raw<AdminItem[]>()
-  // self is the id of the signed-in Admin.
   let self = $state<string>()
   let error = $state.raw<APIError>()
   // errorSource is the id of the Admin whose row sent the request that

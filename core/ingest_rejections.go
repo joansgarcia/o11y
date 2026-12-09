@@ -34,8 +34,6 @@ func (r *rejections) add(projectID string, c code) {
 	r.counts[rejection{ProjectID: projectID, Code: c}]++
 }
 
-// take returns the counts since the last call, by Project and code, and
-// starts counting again.
 func (r *rejections) take() []rejectionCount {
 	r.mu.Lock()
 	counts := r.counts

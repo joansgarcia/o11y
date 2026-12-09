@@ -61,8 +61,6 @@ func TestProjectRateLimitOverridesTheDefault(t *testing.T) {
 	}
 }
 
-// post sends a batch of n minimal Events with key and fails unless it gets
-// status.
 func post(t *testing.T, e *endpoint, key string, n, status int) {
 	t.Helper()
 

@@ -64,7 +64,6 @@ func repeat(n int, d time.Duration) []time.Duration {
 	return latencies
 }
 
-// ramp returns the latencies 1 ms to n ms, last first.
 func ramp(n int) []time.Duration {
 	latencies := make([]time.Duration, n)
 	for i := range latencies {

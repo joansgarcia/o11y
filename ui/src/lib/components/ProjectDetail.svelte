@@ -10,7 +10,6 @@
   import Field from './Field.svelte'
   import KeyRow from './KeyRow.svelte'
 
-  // path is the API path of the Project.
   const { path }: { path: string } = $props()
 
   let project = $state.raw<ProjectItem>()

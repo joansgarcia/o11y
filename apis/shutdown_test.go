@@ -203,8 +203,6 @@ func TestShutdownGivesUpAfterTimeoutWhenProcessIgnoresItsContext(t *testing.T) {
 	}
 }
 
-// holdOpen opens a connection to the SQLite file at path, reads from it, and
-// keeps it open until the test ends.
 func holdOpen(t *testing.T, path string) {
 	t.Helper()
 
@@ -219,9 +217,6 @@ func holdOpen(t *testing.T, path string) {
 	}
 }
 
-// newBlockingProcess returns a processing function that signals started when it
-// receives an Event, then waits for release or for its context to end before
-// saving it like saveEvent.
 func newBlockingProcess() (started <-chan struct{}, release chan struct{}, process func(context.Context, *core.DB, []byte) ([]core.Change, error)) {
 	s := make(chan struct{}, 1)
 	release = make(chan struct{})
@@ -251,8 +246,6 @@ func stopInBackground(t *testing.T, a *App) <-chan struct{} {
 	return stopped
 }
 
-// waitUnhealthy polls the health endpoint of a until it answers other than
-// 200, and returns that answer.
 func waitUnhealthy(t *testing.T, a *App) (int, string) {
 	t.Helper()
 
@@ -291,8 +284,6 @@ func saveEvent(ctx context.Context, data *core.DB, event []byte) ([]core.Change,
 	return []core.Change{{Kind: core.IssueUpdated, Issue: core.Issue{ProjectID: project}}}, nil
 }
 
-// withEventsTable makes the app apply the built-in migrations plus one that
-// adds to data.db the table saveEvent writes to.
 func withEventsTable(t testing.TB) Option {
 	t.Helper()
 

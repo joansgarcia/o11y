@@ -72,9 +72,8 @@ func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// changePassword needs no session: like the login, it takes the email and
-// the current password. It ends every session of the Admin and deletes the
-// cookie of this browser, so the UI signs in again with the new password.
+// Like the login, it takes the email and the current password, so it needs no
+// session. Deleting the cookie makes the UI sign in again with the new password.
 func (a *API) changePassword(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Email           string `json:"email"`

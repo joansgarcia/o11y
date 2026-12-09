@@ -9,7 +9,7 @@ const follow = createSubscriber((update) => {
   return () => clearInterval(timer)
 })
 
-// now is Date.now() for markup and deriveds, which it runs again every minute.
+// Reactive: markup and deriveds that read it run again every minute.
 export function now(): number {
   follow()
   return Date.now()

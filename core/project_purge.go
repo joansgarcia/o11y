@@ -63,21 +63,11 @@ func (p *Projects) purge(ctx context.Context, logger *slog.Logger) error {
 }
 
 func (p *Projects) listDeleted(ctx context.Context) ([]string, error) {
-	rows, err := p.data.Read.QueryContext(ctx, "SELECT id FROM projects WHERE deleted_at IS NOT NULL")
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-
-	var ids []string
-	for rows.Next() {
+	return queryAll(ctx, p.data.Read, func(row scanner) (string, error) {
 		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
+		err := row.Scan(&id)
+		return id, err
+	}, "SELECT id FROM projects WHERE deleted_at IS NOT NULL")
 }
 
 func (p *Projects) purgeProject(ctx context.Context, projectID string) error {

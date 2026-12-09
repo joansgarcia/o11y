@@ -350,22 +350,11 @@ func (q *Queue) dispatch() {
 }
 
 func (q *Queue) fetch(after int64) ([]job, error) {
-	rows, err := q.config.DB.Read.Query("SELECT id, payload FROM queue WHERE id > ? ORDER BY id LIMIT ?", after, fetchSize)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-
-	var jobs []job
-	for rows.Next() {
+	return queryAll(context.Background(), q.config.DB.Read, func(row scanner) (job, error) {
 		var j job
-		if err := rows.Scan(&j.id, &j.payload); err != nil {
-			return nil, err
-		}
-		jobs = append(jobs, j)
-	}
-
-	return jobs, rows.Err()
+		err := row.Scan(&j.id, &j.payload)
+		return j, err
+	}, "SELECT id, payload FROM queue WHERE id > ? ORDER BY id LIMIT ?", after, fetchSize)
 }
 
 func (q *Queue) work() {

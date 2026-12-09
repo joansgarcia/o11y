@@ -70,21 +70,13 @@ func (a *API) listIssues(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	items := make([]issueItem, len(issues))
-	for i, issue := range issues {
-		items[i] = newIssueItem(issue)
-	}
-	writeJSON(w, http.StatusOK, issuePage{Issues: items, Counts: issueCounts{Open: counts.Open, Resolved: counts.Resolved,
+	writeJSON(w, http.StatusOK, issuePage{Issues: mapItems(issues, newIssueItem), Counts: issueCounts{Open: counts.Open, Resolved: counts.Resolved,
 		Ignored: counts.Ignored, All: counts.Open + counts.Resolved + counts.Ignored}})
 }
 
 func (a *API) serveIssue(w http.ResponseWriter, r *http.Request) {
 	issue, err := core.GetIssue(r.Context(), a.Data, r.PathValue("id"))
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]issueItem{"issue": newIssueItem(issue)})
+	a.respondJSON(w, err, http.StatusOK, map[string]issueItem{"issue": newIssueItem(issue)})
 }
 
 func (a *API) setIssueStatus(w http.ResponseWriter, r *http.Request) {
@@ -107,11 +99,7 @@ func (a *API) serveEvent(w http.ResponseWriter, r *http.Request) {
 		eventID = ""
 	}
 	event, err := core.GetEvent(r.Context(), a.Data, r.PathValue("id"), eventID)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]eventItem{"event": newEventItem(event)})
+	a.respondJSON(w, err, http.StatusOK, map[string]eventItem{"event": newEventItem(event)})
 }
 
 func newEventItem(event core.IssueEvent) eventItem {

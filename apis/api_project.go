@@ -38,15 +38,7 @@ func (a *API) bindProjects(routes map[string]http.Handler) {
 
 func (a *API) listProjects(w http.ResponseWriter, r *http.Request) {
 	projects, err := a.Projects.List(r.Context())
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	items := make([]projectItem, len(projects))
-	for i, project := range projects {
-		items[i] = toProjectItem(project)
-	}
-	writeJSON(w, http.StatusOK, map[string][]projectItem{"projects": items})
+	a.respondJSON(w, err, http.StatusOK, map[string][]projectItem{"projects": mapItems(projects, toProjectItem)})
 }
 
 func (a *API) createProject(w http.ResponseWriter, r *http.Request) {
@@ -59,20 +51,12 @@ func (a *API) createProject(w http.ResponseWriter, r *http.Request) {
 	}
 
 	project, key, err := a.Projects.Create(r.Context(), body.Name, body.Slug)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusCreated, map[string]any{"project": toProjectItem(project), "key": toKeyItem(key)})
+	a.respondJSON(w, err, http.StatusCreated, map[string]any{"project": toProjectItem(project), "key": toKeyItem(key)})
 }
 
 func (a *API) serveProject(w http.ResponseWriter, r *http.Request) {
 	project, err := a.Projects.Get(r.Context(), r.PathValue("id"))
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]projectItem{"project": toProjectItem(project)})
+	a.respondJSON(w, err, http.StatusOK, map[string]projectItem{"project": toProjectItem(project)})
 }
 
 func (a *API) updateProject(w http.ResponseWriter, r *http.Request) {
@@ -86,32 +70,17 @@ func (a *API) updateProject(w http.ResponseWriter, r *http.Request) {
 		project.RateLimit = *body.RateLimit
 	}
 	project, err := a.Projects.Update(r.Context(), project)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]projectItem{"project": toProjectItem(project)})
+	a.respondJSON(w, err, http.StatusOK, map[string]projectItem{"project": toProjectItem(project)})
 }
 
 func (a *API) deleteProject(w http.ResponseWriter, r *http.Request) {
-	if err := a.Projects.Delete(r.Context(), r.PathValue("id"), a.Now()); err != nil {
-		a.fail(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	err := a.Projects.Delete(r.Context(), r.PathValue("id"), a.Now())
+	a.respondStatus(w, err, http.StatusNoContent)
 }
 
 func (a *API) listKeys(w http.ResponseWriter, r *http.Request) {
 	keys, err := a.Projects.ListKeys(r.Context(), r.PathValue("id"))
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	items := make([]keyItem, len(keys))
-	for i, key := range keys {
-		items[i] = toKeyItem(key)
-	}
-	writeJSON(w, http.StatusOK, map[string][]keyItem{"keys": items})
+	a.respondJSON(w, err, http.StatusOK, map[string][]keyItem{"keys": mapItems(keys, toKeyItem)})
 }
 
 func (a *API) createKey(w http.ResponseWriter, r *http.Request) {
@@ -123,19 +92,12 @@ func (a *API) createKey(w http.ResponseWriter, r *http.Request) {
 	}
 
 	key, err := a.Projects.CreateKey(r.Context(), r.PathValue("id"), body.Label)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusCreated, map[string]keyItem{"key": toKeyItem(key)})
+	a.respondJSON(w, err, http.StatusCreated, map[string]keyItem{"key": toKeyItem(key)})
 }
 
 func (a *API) revokeKey(w http.ResponseWriter, r *http.Request) {
-	if err := a.Projects.Revoke(r.Context(), r.PathValue("id"), r.PathValue("key")); err != nil {
-		a.fail(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	err := a.Projects.Revoke(r.Context(), r.PathValue("id"), r.PathValue("key"))
+	a.respondStatus(w, err, http.StatusNoContent)
 }
 
 func toProjectItem(project core.Project) projectItem {

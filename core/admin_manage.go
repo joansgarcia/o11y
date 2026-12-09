@@ -33,25 +33,8 @@ func (a *Admins) Provision(ctx context.Context, email, name, password string) (A
 
 // List returns every Admin, the oldest first.
 func (a *Admins) List(ctx context.Context) ([]Admin, error) {
-	rows, err := a.data.Read.QueryContext(ctx, "SELECT id, email, name, created_at, temporary_password FROM admins ORDER BY created_at, email")
+	admins, err := queryAll(ctx, a.data.Read, scanAdmin, "SELECT id, email, name, created_at, temporary_password FROM admins ORDER BY created_at, email")
 	if err != nil {
-		return nil, fmt.Errorf("list admins: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	var admins []Admin
-	for rows.Next() {
-		var admin Admin
-		var created string
-		if err := rows.Scan(&admin.ID, &admin.Email, &admin.Name, &created, &admin.TemporaryPassword); err != nil {
-			return nil, fmt.Errorf("scan admin: %w", err)
-		}
-		if admin.CreatedAt, err = parseTime(created); err != nil {
-			return nil, err
-		}
-		admins = append(admins, admin)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("list admins: %w", err)
 	}
 	return admins, nil
@@ -66,28 +49,24 @@ func (a *Admins) Update(ctx context.Context, admin Admin) (Admin, error) {
 		return Admin{}, &ValidationError{Fields: []FieldError{{Field: "email", Code: CodeInvalid}}}
 	}
 
-	tx, err := a.data.Write.BeginTx(ctx, nil)
+	err := a.data.withTx(ctx, "update admin", func(tx *sql.Tx) error {
+		if err := checkEmail(ctx, tx, admin); err != nil {
+			return err
+		}
+		var created string
+		err := tx.QueryRowContext(ctx, "UPDATE admins SET email = ?, name = ? WHERE id = ? RETURNING created_at, temporary_password",
+			admin.Email, admin.Name, admin.ID).Scan(&created, &admin.TemporaryPassword)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrAdminNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("update admin: %w", err)
+		}
+		admin.CreatedAt, err = parseTime(created)
+		return err
+	})
 	if err != nil {
-		return Admin{}, fmt.Errorf("begin update admin: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := checkEmail(ctx, tx, admin); err != nil {
 		return Admin{}, err
-	}
-	var created string
-	err = tx.QueryRowContext(ctx, "UPDATE admins SET email = ?, name = ? WHERE id = ? RETURNING created_at, temporary_password",
-		admin.Email, admin.Name, admin.ID).Scan(&created, &admin.TemporaryPassword)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Admin{}, ErrAdminNotFound
-	}
-	if err != nil {
-		return Admin{}, fmt.Errorf("update admin: %w", err)
-	}
-	if admin.CreatedAt, err = parseTime(created); err != nil {
-		return Admin{}, err
-	}
-	if err := tx.Commit(); err != nil {
-		return Admin{}, fmt.Errorf("commit update admin: %w", err)
 	}
 	return admin, nil
 }
@@ -125,32 +104,25 @@ func (a *Admins) SetPassword(ctx context.Context, email, password string) (Admin
 }
 
 func (a *Admins) Delete(ctx context.Context, id string) error {
-	tx, err := a.data.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin delete admin: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	// The write pool has one connection, so two Admins who delete each other
-	// at once cannot both see the other one left.
-	var count int
-	var exists bool
-	if err := tx.QueryRowContext(ctx, "SELECT count(*), coalesce(max(id = ?), 0) FROM admins", id).Scan(&count, &exists); err != nil {
-		return fmt.Errorf("count admins: %w", err)
-	}
-	switch {
-	case !exists:
-		return ErrAdminNotFound
-	case count == 1:
-		return ErrLastAdmin
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM admins WHERE id = ?", id); err != nil {
-		return fmt.Errorf("delete admin: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit delete admin: %w", err)
-	}
-	return nil
+	return a.data.withTx(ctx, "delete admin", func(tx *sql.Tx) error {
+		// The write pool has one connection, so two Admins who delete each
+		// other at once cannot both see the other one left.
+		var count int
+		var exists bool
+		if err := tx.QueryRowContext(ctx, "SELECT count(*), coalesce(max(id = ?), 0) FROM admins", id).Scan(&count, &exists); err != nil {
+			return fmt.Errorf("count admins: %w", err)
+		}
+		switch {
+		case !exists:
+			return ErrAdminNotFound
+		case count == 1:
+			return ErrLastAdmin
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM admins WHERE id = ?", id); err != nil {
+			return fmt.Errorf("delete admin: %w", err)
+		}
+		return nil
+	})
 }
 
 func (a *Admins) insert(ctx context.Context, email, name, password string, temporary bool) (Admin, error) {
@@ -162,20 +134,18 @@ func (a *Admins) insert(ctx context.Context, email, name, password string, tempo
 	admin.CreatedAt = a.now().UTC()
 	admin.TemporaryPassword = temporary
 
-	tx, err := a.data.Write.BeginTx(ctx, nil)
+	err = a.data.withTx(ctx, "create admin", func(tx *sql.Tx) error {
+		if err := checkEmail(ctx, tx, admin); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO admins (id, email, name, password_hash, temporary_password, created_at)
+			VALUES (?, ?, ?, ?, ?, ?)`, admin.ID, admin.Email, admin.Name, hash, temporary, formatTime(admin.CreatedAt)); err != nil {
+			return fmt.Errorf("insert admin: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
-		return Admin{}, fmt.Errorf("begin create admin: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := checkEmail(ctx, tx, admin); err != nil {
 		return Admin{}, err
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO admins (id, email, name, password_hash, temporary_password, created_at)
-		VALUES (?, ?, ?, ?, ?, ?)`, admin.ID, admin.Email, admin.Name, hash, temporary, formatTime(admin.CreatedAt)); err != nil {
-		return Admin{}, fmt.Errorf("insert admin: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return Admin{}, fmt.Errorf("commit create admin: %w", err)
 	}
 	return admin, nil
 }
@@ -189,25 +159,16 @@ func (a *Admins) replacePassword(ctx context.Context, id, password string, tempo
 		return err
 	}
 
-	tx, err := a.data.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin replace password: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	result, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ?, temporary_password = ? WHERE id = ?", hash, temporary, id)
-	if err != nil {
-		return fmt.Errorf("replace password: %w", err)
-	}
-	if err := requireAffected(result); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM admin_sessions WHERE admin_id = ?", id); err != nil {
-		return fmt.Errorf("delete sessions: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit replace password: %w", err)
-	}
-	return nil
+	return a.data.withTx(ctx, "replace password", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ?, temporary_password = ? WHERE id = ?", hash, temporary, id)
+		if err != nil {
+			return fmt.Errorf("replace password: %w", err)
+		}
+		if err := requireAffected(result); err != nil {
+			return err
+		}
+		return deleteSessions(ctx, tx, id)
+	})
 }
 
 func checkEmail(ctx context.Context, tx *sql.Tx, admin Admin) error {
@@ -219,6 +180,24 @@ func checkEmail(ctx context.Context, tx *sql.Tx, admin Admin) error {
 		return &ValidationError{Fields: []FieldError{{Field: "email", Code: CodeTaken}}}
 	}
 	return nil
+}
+
+func deleteSessions(ctx context.Context, tx *sql.Tx, adminID string) error {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM admin_sessions WHERE admin_id = ?", adminID); err != nil {
+		return fmt.Errorf("delete sessions: %w", err)
+	}
+	return nil
+}
+
+func scanAdmin(row scanner) (Admin, error) {
+	var admin Admin
+	var created string
+	if err := row.Scan(&admin.ID, &admin.Email, &admin.Name, &created, &admin.TemporaryPassword); err != nil {
+		return Admin{}, fmt.Errorf("scan admin: %w", err)
+	}
+	var err error
+	admin.CreatedAt, err = parseTime(created)
+	return admin, err
 }
 
 func requireAffected(result sql.Result) error {

@@ -6,7 +6,8 @@
 # A fixed address for Caddy, the only one whose X-Forwarded-* headers o11y
 # trusts; not the whole subnet, whose gateway forwards traffic from the host.
 # If Docker reports "Pool overlaps with other one", pick another private /24
-# and an address in it other than .1, the gateway.
+# and an address in it other than .1, the gateway, and put that address in
+# O11Y_TRUSTED_PROXIES too.
 x-subnet: &subnet 172.30.0.0/24
 x-caddy-address: &caddy_address 172.30.0.2
 
@@ -18,7 +19,7 @@ services:
     stop_grace_period: 30s
     environment:
       O11Y_LOG_FORMAT: json
-      O11Y_TRUSTED_PROXIES: *caddy_address
+      O11Y_TRUSTED_PROXIES: 172.30.0.2/32
     volumes:
       - o11y_data:/data
     networks:

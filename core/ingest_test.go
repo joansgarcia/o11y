@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	fixturesDir = "../docs/raw/fixtures"
+	fixturesDir = "../raw/fixtures"
 )
 
 // fixture is one request body of the protocol contract. An invalid one

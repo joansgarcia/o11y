@@ -29,7 +29,7 @@ Worth a test:
   Issue lifecycle (Regression, ignored Issues, manual transitions).
 - **The protocol contract**: what `POST /api/ingest/events` accepts and
   rejects, with which status, code and `Retry-After`
-  ([`docs/raw/spec.md`](./raw/spec.md)).
+  ([`raw/spec.md`](../raw/spec.md)).
 - **Data integrity**: an accepted Event survives a restart, a resent
   `event_id` counts once, a migration backs up `data.db`, a newer schema is
   refused.
@@ -59,7 +59,7 @@ still shows the behavior a caller sees.
 | The HTTP server | `NewApp`, `StartApp` and `Case` in [`apis/helpers_test.go`](../apis/helpers_test.go) | Routes, health, the web UI, proxies, shutdown. |
 | The ingest endpoint | `newEndpoint`, `send`, `postEvents` in [`core/ingest_test.go`](../core/ingest_test.go) | The protocol, rate limits, overload, grouping and lifecycle end to end. |
 | A package's exported API | `openDatabase(t, t.TempDir())` in [`core/helpers_test.go`](../core/helpers_test.go) | Pure rules with many cases: `NormalizeFilename`, `Redact`, `ComputeGroupKey`, `Limiter`. |
-| Fixtures | [`docs/raw/fixtures/`](./raw/fixtures/) | A new valid or invalid body, or a Redaction case: add a file, not a test. |
+| Fixtures | [`raw/fixtures/`](../raw/fixtures/) | A new valid or invalid body, or a Redaction case: add a file, not a test. |
 
 ## Real dependencies, fakes at a boundary
 

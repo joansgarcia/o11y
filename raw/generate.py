@@ -3,7 +3,7 @@
 The JSON files in fixtures/ beside it are the contract; this script only saves writing
 the large ones by hand. Edit it, then run from anywhere:
 
-    python3 docs/raw/generate.py
+    python3 raw/generate.py
 
 It rewrites every fixture it defines; delete a fixture file by hand when you
 remove its definition.

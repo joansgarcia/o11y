@@ -9,7 +9,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js'
 
 const schema = JSON.parse(
   // A path, not a URL: under jsdom the global URL is not the one node:fs takes.
-  readFileSync(join(import.meta.dirname, '../../../../../docs/raw/event.schema.json'), 'utf8'),
+  readFileSync(join(import.meta.dirname, '../../../../../raw/event.schema.json'), 'utf8'),
 )
 
 const ajv = new Ajv2020({ allErrors: true, strict: false })

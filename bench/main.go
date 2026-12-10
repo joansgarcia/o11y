@@ -319,7 +319,7 @@ func printReport(w io.Writer, o options, target Target, s Summary, reasons map[s
 	var b strings.Builder
 	verdict := "PASS"
 	if !s.Pass {
-		verdict = "FAIL: the assumption of ADR 0001 does not hold; reopen the ADR instead of tuning silently"
+		verdict = "FAIL: the capacity target does not hold; revisit the storage design instead of tuning silently"
 	}
 
 	fmt.Fprintf(&b, "## Benchmark: ingest endpoint\n\n")

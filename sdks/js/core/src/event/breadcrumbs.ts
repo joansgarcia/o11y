@@ -1,4 +1,4 @@
-import type { Breadcrumb } from './event.generated.ts'
+import type { Breadcrumb } from './schema.ts'
 import { toJsonRecord } from '../utils/json.ts'
 
 const DEFAULT_MAX_BREADCRUMBS = 50

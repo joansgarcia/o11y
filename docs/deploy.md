@@ -6,7 +6,7 @@ This guide takes an Operator from nothing to an o11y instance in production with
 
 - **Docker with Compose**, on linux/amd64 or linux/arm64.
 - **A local disk for the volume.** o11y keeps its data in SQLite files in WAL mode and locks the directory with `flock`. Network file systems (NFS, SMB/CIFS, EFS and the like) break both, and can corrupt the data. A block volume attached to the machine, such as EBS or a cloud persistent disk, is a local disk.
-- **One o11y container per volume.** A second one on the same volume exits with `data directory ... is in use by another process`. o11y does not scale horizontally ([ADR 0001](adr/0001-sqlite-single-process.md)).
+- **One o11y container per volume.** A second one on the same volume exits with `data directory ... is in use by another process`. o11y keeps its data in SQLite inside a single process, so it does not scale horizontally.
 
 ### Capacity
 
@@ -14,16 +14,11 @@ The reference capacity is ~500 Events/s with an ingest p99 under 50 ms on 2 vCPU
 
 ## Run it
 
-There are two recipes, each a Compose file in [`build/compose/`](../build/compose) that every release attaches as an asset:
+o11y runs from [`compose.yaml`](../compose.yaml), which every release attaches as an asset. It serves o11y on `127.0.0.1:8090`, for a trial on your machine or behind a reverse proxy.
 
-- **o11y alone** (`compose.yaml`): o11y on `127.0.0.1:8090`, for a trial on your machine or behind a reverse proxy you already run.
-- **o11y with Caddy** (`compose.caddy.yaml` and `Caddyfile`): o11y on your domain, with a certificate that Caddy gets and renews. This is the recipe for a server on the internet.
+Download the file of a release, not of `main`: it names the image of its release. The commands below take the newest stable release; to pin one, replace `latest/download` with `download/vX.Y.Z`.
 
-Download the files of a release, not of `main`: the recipes name the image of their release. The commands below take the newest stable release; to pin one, replace `latest/download` with `download/vX.Y.Z`.
-
-The image `ghcr.io/joansgarcia/o11y` runs as the `nonroot` user (uid 65532) on a distroless base, and stores its data in the volume `/data`. Tags: `X.Y.Z` for each release, `X.Y` for the newest stable patch of that minor version, and `latest` for the newest stable release. Pre-releases publish only their `X.Y.Z` tag. The recipes use `X.Y`, so `docker compose pull` brings patches but never a new minor version.
-
-### o11y alone
+The image `ghcr.io/joansgarcia/o11y` runs as the `nonroot` user (uid 65532) on a distroless base, and stores its data in the volume `/data`. Tags: `X.Y.Z` for each release, `X.Y` for the newest stable patch of that minor version, and `latest` for the newest stable release. Pre-releases publish only their `X.Y.Z` tag. `compose.yaml` uses `X.Y`, so `docker compose pull` brings patches but never a new minor version.
 
 ```sh
 mkdir o11y && cd o11y
@@ -39,34 +34,11 @@ The image already sets `O11Y_HTTP=0.0.0.0:8090` and passes `serve --dir=/data`. 
 
 A new named volume takes the right owner from the image. To use a host directory instead, give it to uid 65532 first: `sudo chown 65532:65532 /srv/o11y`.
 
-The port binds to `127.0.0.1`, so only the host reaches o11y. o11y has no built-in TLS, so do not publish the port on a public interface: the Ingest Keys would travel in plain text. To reach it from the internet, use the recipe with Caddy or [your own proxy](#behind-another-reverse-proxy).
+The port binds to `127.0.0.1`, so only the host reaches o11y. o11y has no built-in TLS, so do not publish the port on a public interface: the Ingest Keys would travel in plain text. To reach it from the internet, put [a reverse proxy](#behind-a-reverse-proxy) in front.
 
-### o11y with Caddy
+### Behind a reverse proxy
 
-You need:
-
-- **A Linux server with Docker**, such as a VPS, with a public IP address.
-- **A domain or subdomain** whose DNS `A` record (and `AAAA`, for IPv6) points at that address, such as `o11y.example.com`. Check it with `dig +short o11y.example.com` before you start: Caddy cannot get a certificate until the name resolves to the server.
-- **Ports 80 and 443 open** in the server's firewall and in your provider's, TCP for both and UDP for 443 (HTTP/3). Caddy uses port 80 to prove to Let's Encrypt that it controls the domain, and redirects it to HTTPS.
-
-```sh
-mkdir o11y && cd o11y
-curl -fsSL -o compose.yaml https://github.com/joansgarcia/o11y/releases/latest/download/compose.caddy.yaml
-curl -fsSLO https://github.com/joansgarcia/o11y/releases/latest/download/Caddyfile
-echo DOMAIN=o11y.example.com > .env
-docker compose up -d --wait
-curl -fsS https://o11y.example.com/api/health
-```
-
-Then [create the first Admin](#create-the-first-admin), opening the installation URL on `https://o11y.example.com`. If the health check fails with a TLS error, `docker compose logs caddy` says why Caddy has no certificate yet, most often a DNS record or a closed port.
-
-Only Caddy publishes ports; o11y is reachable only through it. The certificates live in the volume `caddy_data`: keep it, since Let's Encrypt limits how often it issues a certificate for the same domain.
-
-The recipe gives Caddy a fixed address, `172.30.0.2` on its own network `172.30.0.0/24`, and passes it to `O11Y_TRUSTED_PROXIES` as `172.30.0.2/32`, so o11y trusts the `X-Forwarded-For` and `X-Forwarded-Proto` headers from Caddy alone. That is how o11y knows the client's IP address and that the browser reached it over HTTPS, so the session cookie gets the `Secure` attribute. If `docker compose up` fails with `Pool overlaps with other one on this address space`, another network on the server uses that range: move the addresses in `compose.yaml` (`subnet`, `ip_range`, Caddy's `ipv4_address` and `O11Y_TRUSTED_PROXIES`) to another private `/24`.
-
-### Behind another reverse proxy
-
-nginx, Traefik, a load balancer or a platform that terminates TLS all work with the recipe of o11y alone, if the proxy:
+nginx, Traefik, a load balancer or a platform that terminates TLS all work with `compose.yaml`, if the proxy:
 
 - **Terminates HTTPS.** o11y has no TLS of its own.
 - **Sets `X-Forwarded-For` and `X-Forwarded-Proto`**, and o11y lists the proxy's address in `O11Y_TRUSTED_PROXIES`. Without both, o11y sees every request coming from the proxy, rate limits sign-ins of all clients together, and sends the session cookie without `Secure`. List only the proxy: o11y believes those headers from any address in the list.

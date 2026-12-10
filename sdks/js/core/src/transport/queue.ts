@@ -1,4 +1,4 @@
-import type { O11YEvent } from '../event/event.generated.ts'
+import type { O11YEvent } from '../event/schema.ts'
 import type { Transport, TransportResponse } from './transport.ts'
 import { byteLength } from '../utils/json.ts'
 

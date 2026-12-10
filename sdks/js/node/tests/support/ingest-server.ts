@@ -1,21 +1,8 @@
 import type { IncomingMessage, Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Buffer } from 'node:buffer'
-import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { join } from 'node:path'
-import addFormats from 'ajv-formats'
-import { Ajv2020 } from 'ajv/dist/2020.js'
-
-const schema = JSON.parse(
-  // A path, not a URL: under jsdom the global URL is not the one node:fs takes.
-  readFileSync(join(import.meta.dirname, '../../../../../raw/event.schema.json'), 'utf8'),
-)
-
-const ajv = new Ajv2020({ allErrors: true, strict: false })
-addFormats(ajv)
-ajv.addSchema({ ...schema, $id: 'https://o11y.test/event.schema.json' })
-const validateBatch = ajv.getSchema('https://o11y.test/event.schema.json#/$defs/batch')!
+import { batchIssues } from '../../../core/src/event/schema.ts'
 
 const ERROR_CODES: Record<number, string> = {
   400: 'invalid_event',
@@ -66,9 +53,7 @@ export async function startIngestServer(): Promise<IngestServer> {
     let schemaErrors: string[] = []
     try {
       body = JSON.parse(raw)
-      if (!validateBatch(body)) {
-        schemaErrors = (validateBatch.errors ?? []).map(e => `${e.instancePath} ${e.message}`)
-      }
+      schemaErrors = batchIssues(body)
     }
     catch {
       schemaErrors = ['body is not JSON']

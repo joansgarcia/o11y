@@ -1,4 +1,4 @@
-import type { Frame } from './event.generated.ts'
+import type { Frame } from './schema.ts'
 
 const MAX_FRAMES = 100
 const V8_FRAME = /^\s*at (.*)$/

@@ -9,7 +9,7 @@ import (
 // run that keeps up still ends a little under the rate it sends at.
 const rateTolerance = 0.95
 
-// Target is the assumption of ADR 0001 that a run verifies.
+// Target is the capacity target of docs/benchmark.md that a run verifies.
 type Target struct {
 	Rate float64
 	P99  time.Duration

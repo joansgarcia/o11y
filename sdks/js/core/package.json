@@ -30,13 +30,14 @@
     "node": "^24.15.0"
   },
   "scripts": {
-    "generate": "node scripts/generate-types.ts",
-    "build": "pnpm generate && tsdown",
-    "typecheck": "pnpm generate && tsc -p tsconfig.json"
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "valibot": "catalog:validation"
   },
   "devDependencies": {
     "@types/node": "catalog:types",
-    "json-schema-to-typescript": "catalog:cli",
     "tsdown": "catalog:cli",
     "typescript": "catalog:cli"
   }

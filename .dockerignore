@@ -1,0 +1,12 @@
+# The context of docker build . is the source; what follows is either built
+# inside the image or never belongs in it.
+.git/
+**/node_modules/
+/bin/
+/dist/
+/o11y_data/
+/ui/build/
+/ui/.svelte-kit/
+/ui/test-results/
+/sdks/js/*/dist/
+.env

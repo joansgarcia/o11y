@@ -1,4 +1,4 @@
-import type { Context, O11YEvent } from './event.generated.ts'
+import type { Context, O11YEvent } from './schema.ts'
 import { byteLength, isRecord, toJsonRecord } from '../utils/json.ts'
 import { truncateCodePoints } from '../utils/text.ts'
 

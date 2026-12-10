@@ -38,8 +38,6 @@
   },
   "devDependencies": {
     "@types/node": "catalog:types",
-    "ajv": "catalog:testing",
-    "ajv-formats": "catalog:testing",
     "jsdom": "catalog:testing",
     "tsdown": "catalog:cli",
     "typescript": "catalog:cli",

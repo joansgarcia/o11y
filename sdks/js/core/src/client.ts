@@ -1,6 +1,6 @@
 import type { BreadcrumbInput } from './event/breadcrumbs.ts'
 import type { ContextName, User } from './event/context.ts'
-import type { Context, O11YEvent } from './event/event.generated.ts'
+import type { Context, O11YEvent } from './event/schema.ts'
 import type { InAppPattern, InAppRules } from './event/stack.ts'
 import type { RedactionTerms } from './processing/redaction.ts'
 import type { Transport } from './transport/transport.ts'

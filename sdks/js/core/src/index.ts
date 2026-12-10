@@ -2,7 +2,7 @@ import type { BeforeSend, CaptureContext, ClientOptions, EventHint, Level, Mecha
 import type { Enabled, O11y } from './define-o11y.ts'
 import type { BreadcrumbInput } from './event/breadcrumbs.ts'
 import type { ContextName, User } from './event/context.ts'
-import type { Context, O11YEvent as O11yEvent } from './event/event.generated.ts'
+import type { Context, O11YEvent as O11yEvent } from './event/schema.ts'
 import type { Scope } from './event/scope.ts'
 import type { InAppPattern } from './event/stack.ts'
 import type { Transport, TransportResponse } from './transport/transport.ts'

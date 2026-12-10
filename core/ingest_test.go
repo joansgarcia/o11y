@@ -10,10 +10,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -22,20 +21,6 @@ import (
 
 	"github.com/joansgarcia/o11y/core"
 )
-
-const (
-	fixturesDir = "../raw/fixtures"
-)
-
-// fixture is one request body of the protocol contract. An invalid one
-// carries the error code it must get and, if one Event breaks the protocol,
-// its index.
-type fixture struct {
-	Name  string          `json:"-"`
-	Body  json.RawMessage `json:"body"`
-	Code  string          `json:"code"`
-	Index *int            `json:"index"`
-}
 
 type endpoint struct {
 	URL      string
@@ -212,13 +197,76 @@ func TestInvalidEventRejectsTheWholeBatch(t *testing.T) {
 	}
 }
 
-func TestValidFixturesAreAccepted(t *testing.T) {
-	for _, f := range loadFixtures(t, "valid") {
-		t.Run(f.Name, func(t *testing.T) {
+func TestValidBodiesAreAccepted(t *testing.T) {
+	frame := func(i int) any {
+		return object{"function": fmt.Sprintf("handler%d", i), "filename": "https://app.example.com/assets/app-3f2a1b.js", "lineno": 10, "colno": 5, "in_app": true}
+	}
+	crumb := func(i int) any {
+		return object{"timestamp": fmt.Sprintf("2026-11-27T09:59:00.%03dZ", i), "type": "navigation", "message": fmt.Sprintf("step %d", i), "data": object{"from": "/cart", "to": "/checkout"}}
+	}
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"an Event with only the required fields", batch(protocolEvent(1))},
+		{"a batch of 100 Events", batch(times(100, func(i int) any { return protocolEvent(i + 1) })...)},
+		{"a Breadcrumb with only timestamp and type", batch(protocolEvent(1, set("breadcrumbs", []any{object{"timestamp": "2026-11-27T09:59:00.000Z", "type": "console"}})))},
+		{"100 Breadcrumbs with data", batch(protocolEvent(1, set("breadcrumbs", times(100, crumb))))},
+		{"5 exceptions at their limits", batch(protocolEvent(1, set("exceptions", times(5, func(i int) any {
+			return object{"type": fmt.Sprintf("Error%d", i), "message": strings.Repeat("m", 8192), "frames": times(100, frame), "raw_stack": "Error: m\n    at f (app.js:1:1)"}
+		}))))},
+		{"the context fields at their limits", batch(protocolEvent(1,
+			set("environment", "staging"),
+			set("release", "checkout@1.4.2"),
+			set("tags", tags(50, strings.Repeat("v", 200))),
+			set("contexts", object{"runtime": object{"name": "node"}, "os": object{"name": "macOS"}, "browser": object{"name": "chrome"}}),
+			set("request", object{"url": "https://shop.example.com/cart", "method": "POST"}),
+			set("user", object{"id": strings.Repeat("u", 200)}),
+			set("extra", object{"payload": strings.Repeat("p", 16000)}),
+		))},
+		{"extra with any JSON inside", batch(protocolEvent(1, set("extra", object{"cart": object{"items": []any{1, 2.5, "three", nil, true}}, "empty": object{}})))},
+		{"frames with every field optional", batch(protocolEvent(1, set("exceptions", []any{object{"type": "TypeError", "frames": []any{object{"filename": "app.js"}, object{"function": "f", "lineno": 0, "colno": 0}, object{}}}})))},
+		{"a Custom Group Key at its limits", batch(
+			protocolEvent(1, set("group_key", []any{"checkout"})),
+			protocolEvent(2, set("group_key", times(10, func(int) any { return strings.Repeat("k", 200) }))),
+		)},
+		{"every level, handled and mechanism", batch(
+			protocolEvent(1, set("level", "fatal"), set("handled", false), set("mechanism", "onerror")),
+			protocolEvent(2, set("level", "error"), set("handled", false), set("mechanism", "unhandledrejection")),
+			protocolEvent(3, set("level", "warning"), set("handled", false), set("mechanism", "uncaughtException")),
+			protocolEvent(4, set("handled", true), set("mechanism", "manual")),
+		)},
+		{"thrown values that are not Errors", batch(
+			protocolEvent(1, set("exceptions", []any{object{"type": "Error", "message": "x"}})),
+			protocolEvent(2, set("exceptions", []any{object{"type": "Error", "message": "Script error."}})),
+			protocolEvent(3, set("exceptions", []any{object{"type": "Error"}})),
+		)},
+		{"a +00:00 offset and an uppercase event_id", batch(
+			protocolEvent(1, set("timestamp", "2026-11-27T10:00:00.123+00:00")),
+			protocolEvent(2, set("event_id", strings.ToUpper(eventID(2)))),
+		)},
+		{"unknown fields at every level", batch(protocolEvent(1,
+			set("sdk", object{"name": "o11y-js", "version": "0.1.0", "integrations": []any{"browser"}}),
+			set("exceptions", []any{object{"type": "TypeError", "frames": []any{object{"filename": "app.js", "module": "app"}}, "kind": "x"}}),
+			set("breadcrumbs", []any{object{"timestamp": "2026-11-27T09:59:00.000Z", "type": "console", "level": "info"}}),
+			set("transaction", "checkout"),
+		))},
+		{"case variants of known fields", batch(protocolEvent(1,
+			set("sdk", object{"name": "o11y-js", "version": "0.1.0", "Name": 1}),
+			set("exceptions", []any{object{"type": "TypeError", "Type": 7, "FRAMES": "x"}}),
+			set("Level", "bogus"),
+			set("PLATFORM", 1),
+			set("Exceptions", "x"),
+		))},
+		{"a case variant of events", encode(object{"events": []any{protocolEvent(1)}, "EVENTS": 1})},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
 			e := newEndpoint(t)
 			_, key := createProject(t, e)
 
-			status, body := postBody(t, e, key, string(f.Body))
+			status, body := postBody(t, e, key, c.body)
 
 			if status != http.StatusAccepted {
 				t.Errorf("response = %d %s, want 202", status, body)
@@ -227,13 +275,89 @@ func TestValidFixturesAreAccepted(t *testing.T) {
 	}
 }
 
-func TestInvalidFixturesAreRejectedWithTheirCode(t *testing.T) {
-	for _, f := range loadFixtures(t, "invalid") {
-		t.Run(f.Name, func(t *testing.T) {
+func TestInvalidBodiesAreRejected(t *testing.T) {
+	first := 0
+	second := 1
+	withException := func(fields object) func(object) {
+		exception := object{"type": "TypeError", "message": "x is undefined"}
+		maps.Copy(exception, fields)
+		return set("exceptions", []any{exception})
+	}
+	withFrame := func(fields object) func(object) {
+		frame := object{"function": "handler0", "filename": "app.js", "lineno": 10, "colno": 5, "in_app": true}
+		maps.Copy(frame, fields)
+		return withException(object{"frames": []any{frame}})
+	}
+	withCrumb := func(crumb object) func(object) {
+		return set("breadcrumbs", []any{crumb})
+	}
+	cases := []struct {
+		name  string
+		body  string
+		index *int
+	}{
+		{"no events", encode(object{"event": protocolEvent(1)}), nil},
+		{"an empty batch", batch(), nil},
+		{"101 Events", batch(times(101, func(i int) any { return protocolEvent(i + 1) })...), nil},
+		{"a body that is not an object", encode([]any{protocolEvent(1)}), nil},
+		{"an Event that is not an object", batch("event"), &first},
+		{"a second Event that is invalid", batch(protocolEvent(1), protocolEvent(2, unset("exceptions"))), &second},
+		{"event_id missing", batch(protocolEvent(1, unset("event_id"))), &first},
+		{"event_id not a UUID", batch(protocolEvent(1, set("event_id", "0190b7a4-7c1e-7000-8000"))), &first},
+		{"timestamp missing", batch(protocolEvent(1, unset("timestamp"))), &first},
+		{"timestamp not RFC 3339", batch(protocolEvent(1, set("timestamp", "2026-11-27 10:00:00"))), &first},
+		{"timestamp not in UTC", batch(protocolEvent(1, set("timestamp", "2026-11-27T11:00:00.000+01:00"))), &first},
+		{"timestamp with an unknown offset", batch(protocolEvent(1, set("timestamp", "2026-11-27T10:00:00.000-00:00"))), &first},
+		{"timestamp without milliseconds", batch(protocolEvent(1, set("timestamp", "2026-11-27T10:00:00Z"))), &first},
+		{"platform missing", batch(protocolEvent(1, unset("platform"))), &first},
+		{"platform not a string", batch(protocolEvent(1, set("platform", []any{"javascript"}))), &first},
+		{"a required field that is null", batch(protocolEvent(1, set("platform", nil))), &first},
+		{"sdk missing", batch(protocolEvent(1, unset("sdk"))), &first},
+		{"sdk.version missing", batch(protocolEvent(1, set("sdk", object{"name": "o11y-js"}))), &first},
+		{"level empty", batch(protocolEvent(1, set("level", ""))), &first},
+		{"level unknown", batch(protocolEvent(1, set("level", "info"))), &first},
+		{"mechanism empty", batch(protocolEvent(1, set("mechanism", ""))), &first},
+		{"mechanism unknown", batch(protocolEvent(1, set("mechanism", "console"))), &first},
+		{"handled not a boolean", batch(protocolEvent(1, set("handled", "yes"))), &first},
+		{"no exceptions", batch(protocolEvent(1, set("exceptions", []any{}))), &first},
+		{"6 exceptions", batch(protocolEvent(1, set("exceptions", times(6, func(int) any { return object{"type": "TypeError"} })))), &first},
+		{"exception type missing", batch(protocolEvent(1, set("exceptions", []any{object{"message": "x"}}))), &first},
+		{"exception message over 8192 characters", batch(protocolEvent(1, withException(object{"message": strings.Repeat("m", 8193)}))), &first},
+		{"raw_stack not a string", batch(protocolEvent(1, withException(object{"raw_stack": []any{"at f"}}))), &first},
+		{"101 frames", batch(protocolEvent(1, withException(object{"frames": times(101, func(int) any { return object{"filename": "app.js"} })}))), &first},
+		{"lineno not an integer", batch(protocolEvent(1, withFrame(object{"lineno": "10"}))), &first},
+		{"colno negative", batch(protocolEvent(1, withFrame(object{"colno": -1}))), &first},
+		{"in_app not a boolean", batch(protocolEvent(1, withFrame(object{"in_app": 1}))), &first},
+		{"environment not a string", batch(protocolEvent(1, set("environment", 1))), &first},
+		{"51 tags", batch(protocolEvent(1, set("tags", tags(51, "v")))), &first},
+		{"a tag value over 200 characters", batch(protocolEvent(1, set("tags", object{"plan": strings.Repeat("v", 201)}))), &first},
+		{"a tag value not a string", batch(protocolEvent(1, set("tags", object{"retries": 3}))), &first},
+		{"a context not an object of strings", batch(protocolEvent(1, set("contexts", object{"os": "macOS"}))), &first},
+		{"request.url not a string", batch(protocolEvent(1, set("request", object{"url": 42, "method": "GET"}))), &first},
+		{"user.id missing", batch(protocolEvent(1, set("user", object{}))), &first},
+		{"user.id over 200 characters", batch(protocolEvent(1, set("user", object{"id": strings.Repeat("u", 201)}))), &first},
+		{"extra not an object", batch(protocolEvent(1, set("extra", []any{"a", "b"}))), &first},
+		{"extra over 16384 bytes", batch(protocolEvent(1, set("extra", object{"payload": strings.Repeat("p", 16384)}))), &first},
+		{"101 Breadcrumbs", batch(protocolEvent(1, set("breadcrumbs", times(101, func(int) any {
+			return object{"timestamp": "2026-11-27T09:59:00.000Z", "type": "console"}
+		})))), &first},
+		{"Breadcrumb timestamp missing", batch(protocolEvent(1, withCrumb(object{"type": "console"}))), &first},
+		{"Breadcrumb type missing", batch(protocolEvent(1, withCrumb(object{"timestamp": "2026-11-27T09:59:00.000Z"}))), &first},
+		{"Breadcrumb message over 1024 characters", batch(protocolEvent(1, withCrumb(object{"timestamp": "2026-11-27T09:59:00.000Z", "type": "console", "message": strings.Repeat("m", 1025)}))), &first},
+		{"Breadcrumb data not an object", batch(protocolEvent(1, withCrumb(object{"timestamp": "2026-11-27T09:59:00.000Z", "type": "console", "data": "x"}))), &first},
+		{"group_key empty", batch(protocolEvent(1, set("group_key", []any{}))), &first},
+		{"group_key with 11 strings", batch(protocolEvent(1, set("group_key", times(11, func(i int) any { return fmt.Sprintf("k%d", i) })))), &first},
+		{"group_key with an empty string", batch(protocolEvent(1, set("group_key", []any{""}))), &first},
+		{"group_key with a string over 200 characters", batch(protocolEvent(1, set("group_key", []any{strings.Repeat("k", 201)}))), &first},
+		{"group_key not an array", batch(protocolEvent(1, set("group_key", "checkout"))), &first},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
 			e := newEndpoint(t)
 			_, key := createProject(t, e)
 
-			status, body := postBody(t, e, key, string(f.Body))
+			status, body := postBody(t, e, key, c.body)
 
 			var got struct {
 				Error struct {
@@ -246,16 +370,16 @@ func TestInvalidFixturesAreRejectedWithTheirCode(t *testing.T) {
 			if err := json.Unmarshal([]byte(body), &got); err != nil {
 				t.Fatalf("response = %d %s, want a JSON error", status, body)
 			}
-			if status != http.StatusBadRequest || got.Error.Code != f.Code {
-				t.Errorf("response = %d %s, want 400 %s", status, body, f.Code)
+			if status != http.StatusBadRequest || got.Error.Code != "invalid_event" {
+				t.Errorf("response = %d %s, want 400 invalid_event", status, body)
 			}
 			var indexes []int
 			for _, d := range got.Error.Details {
 				indexes = append(indexes, d.Index)
 			}
 			var want []int
-			if f.Index != nil {
-				want = []int{*f.Index}
+			if c.index != nil {
+				want = []int{*c.index}
 			}
 			if !reflect.DeepEqual(indexes, want) {
 				t.Errorf("details indexes = %v, want %v; body: %s", indexes, want, body)
@@ -804,25 +928,59 @@ func minimalEvent(id string) string {
 	}`, id)
 }
 
-func loadFixtures(t *testing.T, kind string) []fixture {
-	t.Helper()
+type object = map[string]any
 
-	paths, err := filepath.Glob(filepath.Join(fixturesDir, kind, "*.json"))
-	if err != nil || len(paths) == 0 {
-		t.Fatalf("find %s fixtures: %v", kind, err)
+func protocolEvent(n int, change ...func(object)) object {
+	e := object{
+		"event_id":   eventID(n),
+		"timestamp":  "2026-11-27T10:00:00.000Z",
+		"platform":   "javascript",
+		"sdk":        object{"name": "o11y-js", "version": "0.1.0"},
+		"exceptions": []any{object{"type": "TypeError", "message": "x is undefined"}},
 	}
-	fixtures := make([]fixture, len(paths))
-	for i, path := range paths {
-		content, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatalf("read fixture: %v", err)
-		}
-		if err := json.Unmarshal(content, &fixtures[i]); err != nil {
-			t.Fatalf("decode fixture %s: %v", path, err)
-		}
-		fixtures[i].Name = strings.TrimSuffix(filepath.Base(path), ".json")
+	for _, c := range change {
+		c(e)
 	}
-	return fixtures
+	return e
+}
+
+func set(key string, value any) func(object) {
+	return func(e object) { e[key] = value }
+}
+
+func unset(key string) func(object) {
+	return func(e object) { delete(e, key) }
+}
+
+func batch(events ...any) string {
+	if events == nil {
+		events = []any{}
+	}
+	return encode(object{"events": events})
+}
+
+func encode(v any) string {
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+	return string(encoded)
+}
+
+func times(n int, item func(i int) any) []any {
+	items := make([]any, n)
+	for i := range items {
+		items[i] = item(i)
+	}
+	return items
+}
+
+func tags(n int, value string) object {
+	t := object{}
+	for i := range n {
+		t[fmt.Sprintf("tag%02d", i)] = value
+	}
+	return t
 }
 
 func eventID(n int) string {

@@ -8,7 +8,6 @@ export default eslint(
     ignores: [
       '**/dist/**',
       'sdks/js/browser/.size/**',
-      '**/*.generated.ts',
       'ui/build/**',
       'ui/.svelte-kit/**',
       'ui/index.html',

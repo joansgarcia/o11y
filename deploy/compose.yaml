@@ -11,7 +11,7 @@ services:
     # Only the host reaches o11y: it has no TLS of its own, so a public port
     # would carry the Ingest Keys in plain text.
     ports:
-      - "127.0.0.1:8090:8090"
+      - '127.0.0.1:8090:8090'
     environment:
       O11Y_LOG_FORMAT: json
     volumes:

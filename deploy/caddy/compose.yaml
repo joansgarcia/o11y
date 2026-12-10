@@ -23,9 +23,9 @@ services:
     depends_on:
       - o11y
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env to the domain that serves o11y}
     volumes:

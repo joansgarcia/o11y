@@ -4,11 +4,11 @@
 
 o11y is pre-1.0. Only the latest release receives security fixes.
 
-| Component                 | Supported         |
-| ------------------------- | ----------------- |
-| o11y server (latest `v0.x`) | ✅              |
-| `@geto11y/node` (latest)  | ✅                |
-| Older releases            | ❌                |
+| Component                   | Supported |
+| --------------------------- | --------- |
+| o11y server (latest `v0.x`) | ✅        |
+| `@geto11y/node` (latest)    | ✅        |
+| Older releases              | ❌        |
 
 ## Reporting a Vulnerability
 

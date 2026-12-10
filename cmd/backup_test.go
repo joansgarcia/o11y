@@ -89,7 +89,7 @@ func TestBackupListShowsNewestFirstWithWhatEachHolds(t *testing.T) {
 	assertSuccess(t, execute(t, "backup", "--out="+older, "--dir="+dir))
 	createProject(t, s, "blog")
 	recordIssue(t, s, shop, 2)
-	newer := filepath.Join(backups, "pre-restore-20261202T090000Z.db")
+	newer := filepath.Join(backups, "pre-restore-20261202T090000.000Z.db")
 	assertSuccess(t, execute(t, "backup", "--out="+newer, "--dir="+dir))
 
 	got := listBackups(t, dir)
@@ -127,12 +127,15 @@ func TestBackupListShowsDamagedCopyWithoutContents(t *testing.T) {
 
 func TestBackupListCountsPreMigrateCopyOfOlderSchema(t *testing.T) {
 	dir := t.TempDir()
-	migrateTo(t, dir, len(loadSchema(t).Ingest), 7)
+	schema := loadSchema(t)
+	// Version 7 predates live_projects.
+	migrateTo(t, dir, len(schema.Ingest), 7)
 	assertSuccess(t, execute(t, "migrate", "apply", "--dir="+dir))
 
 	got := listBackups(t, dir)
 
-	want := listedBackup{Path: filepath.Join(dir, "backups", "pre-migrate-7-9.db"), Kind: "pre-migrate", Projects: ptr(0), Issues: ptr(0)}
+	name := fmt.Sprintf("pre-migrate-7-%d.db", len(schema.Data))
+	want := listedBackup{Path: filepath.Join(dir, "backups", name), Kind: "pre-migrate", Projects: ptr(0), Issues: ptr(0)}
 	if len(got) != 1 {
 		t.Fatalf("backups = %v, want %s", got, want)
 	}
@@ -172,16 +175,64 @@ func TestBackupPruneKeepsNewestPreRestoresAndOtherCopies(t *testing.T) {
 	}
 }
 
-func TestBackupPruneRequiresKeep(t *testing.T) {
+func TestBackupPruneDoesNotCountCopiesRestoreRefuses(t *testing.T) {
 	dir := t.TempDir()
 	createProjects(t, dir, "shop")
-	assertSuccess(t, execute(t, "restore", writeBackup(t), "--dir="+dir))
+	backup := writeBackup(t)
+	for range 3 {
+		assertSuccess(t, execute(t, "restore", backup, "--dir="+dir))
+	}
+	before := listBackups(t, dir)
+	writeFile(t, before[0].Path+"-wal", []byte("wal"))
 
-	res := execute(t, "backup", "prune", "--dir="+dir)
+	assertSuccess(t, execute(t, "backup", "prune", "--keep=1", "--dir="+dir))
 
-	assertFailure(t, res, "--keep is required")
-	if got := listBackups(t, dir); len(got) != 1 {
-		t.Errorf("backups = %v, want the pre-restore copy kept", got)
+	got := make([]string, 0, 2)
+	for _, b := range listBackups(t, dir) {
+		got = append(got, b.Path)
+	}
+	want := []string{before[0].Path, before[1].Path}
+	if !slices.Equal(got, want) {
+		t.Errorf("backups = %v, want %v", got, want)
+	}
+}
+
+func TestBackupPruneKeepZeroRemovesEveryPreRestore(t *testing.T) {
+	dir := t.TempDir()
+	createProjects(t, dir, "shop")
+	backup := filepath.Join(createBackupDir(t, dir), "o11y-20261201T090000Z.db")
+	assertSuccess(t, execute(t, "backup", "--out="+backup, "--dir="+dir))
+	assertSuccess(t, execute(t, "restore", backup, "--dir="+dir))
+
+	assertSuccess(t, execute(t, "backup", "prune", "--keep=0", "--dir="+dir))
+
+	if got := listBackups(t, dir); len(got) != 1 || got[0].Path != backup {
+		t.Errorf("backups = %v, want only %s", got, backup)
+	}
+}
+
+func TestBackupPruneRefusesBadKeep(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"missing", nil, "--keep is required"},
+		{"negative", []string{"--keep=-1"}, "--keep must be 0 or more"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			createProjects(t, dir, "shop")
+			assertSuccess(t, execute(t, "restore", writeBackup(t), "--dir="+dir))
+
+			res := execute(t, append([]string{"backup", "prune", "--dir=" + dir}, c.args...)...)
+
+			assertFailure(t, res, c.want)
+			if got := listBackups(t, dir); len(got) != 1 {
+				t.Errorf("backups = %v, want the pre-restore copy kept", got)
+			}
+		})
 	}
 }
 
@@ -213,7 +264,7 @@ func TestRestoreReplacesDataAndKeepsPreviousAndQueue(t *testing.T) {
 	assertProjects(t, other, "blog", "shop")
 }
 
-func TestRestoreUndoRestoresDataBeforeLastRestore(t *testing.T) {
+func TestRestoreUndoUndoesAndRedoesLastRestore(t *testing.T) {
 	dir := t.TempDir()
 	createProjects(t, dir, "shop")
 	backup := filepath.Join(t.TempDir(), "copy.db")
@@ -227,6 +278,54 @@ func TestRestoreUndoRestoresDataBeforeLastRestore(t *testing.T) {
 
 	assertSuccess(t, res)
 	assertProjects(t, dir, "docs", "shop")
+	assertSuccess(t, execute(t, "restore", "--undo", "--dir="+dir))
+	assertProjects(t, dir, "shop")
+}
+
+func TestRestoreUndoSkipsCopyWithWAL(t *testing.T) {
+	dir := t.TempDir()
+	createProjects(t, dir, "shop")
+	backup := writeBackup(t)
+	createProjects(t, dir, "blog")
+	assertSuccess(t, execute(t, "restore", backup, "--dir="+dir))
+	createProjects(t, dir, "docs")
+	assertSuccess(t, execute(t, "restore", backup, "--dir="+dir))
+	writeFile(t, listBackups(t, dir)[0].Path+"-wal", []byte("wal"))
+
+	res := execute(t, "restore", "--undo", "--dir="+dir)
+
+	assertSuccess(t, res)
+	assertProjects(t, dir, "blog", "shop")
+}
+
+func TestRestoreUndoRefusesAfterRestoreWithoutData(t *testing.T) {
+	dir := t.TempDir()
+	createProjects(t, dir, "shop")
+	backup := writeBackup(t)
+	assertSuccess(t, execute(t, "restore", backup, "--dir="+dir))
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		if err := os.Remove(filepath.Join(dir, core.DataFile+suffix)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+	}
+	assertSuccess(t, execute(t, "restore", backup, "--dir="+dir))
+
+	res := execute(t, "restore", "--undo", "--dir="+dir)
+
+	assertFailure(t, res, "nothing to undo")
+	assertProjects(t, dir, "other")
+}
+
+func TestRestoreUndoRefusesFile(t *testing.T) {
+	dir := t.TempDir()
+	createProjects(t, dir, "shop")
+	backup := writeBackup(t)
+	assertSuccess(t, execute(t, "restore", backup, "--dir="+dir))
+
+	res := execute(t, "restore", backup, "--undo", "--dir="+dir)
+
+	assertFailure(t, res, "--undo takes no <file>")
+	assertProjects(t, dir, "other")
 }
 
 func TestRestoreUndoRefusesWithoutPreviousRestore(t *testing.T) {
@@ -436,8 +535,8 @@ func writeFile(t *testing.T, path string, content []byte) {
 func createBackupDir(t *testing.T, dir string) string {
 	t.Helper()
 
-	path := filepath.Join(dir, "backups")
-	if err := os.Mkdir(path, 0o750); err != nil {
+	path, err := core.CreateBackupDir(dir)
+	if err != nil {
 		t.Fatal(err)
 	}
 	return path

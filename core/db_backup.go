@@ -152,80 +152,60 @@ func Restore(ctx context.Context, dir, source string, latest SchemaVersions, now
 // ListBackups lists the copies of data.db in the backups directory of dir,
 // newest first. It only reads them, so it works while a server runs.
 func ListBackups(ctx context.Context, dir string) ([]BackupFile, error) {
-	entries, err := os.ReadDir(filepath.Join(dir, backupDir))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
+	backups, err := listBackupFiles(dir)
 	if err != nil {
-		return nil, fmt.Errorf("list backups: %w", err)
+		return nil, err
 	}
-
-	backups := make([]BackupFile, 0, len(entries))
-	for _, entry := range entries {
-		kind, stamp, ok := parseBackupName(entry.Name())
-		if !ok || !entry.Type().IsRegular() {
-			continue
-		}
-		info, err := entry.Info()
-		if err != nil {
-			return nil, fmt.Errorf("list backups: %w", err)
-		}
-		// Only o11y- and pre-restore- carry the time in their name. Parsing
-		// accepts the milliseconds of pre-restore- too.
-		created, err := time.Parse(backupTimeFormat, stamp)
-		if err != nil {
-			created = info.ModTime()
-		}
-		path := filepath.Join(dir, backupDir, entry.Name())
-		backups = append(backups, BackupFile{
-			Path:      path,
-			Kind:      kind,
-			CreatedAt: created.UTC(),
-			Size:      info.Size(),
-			Contents:  readContents(ctx, path),
-		})
+	for i := range backups {
+		backups[i].Contents = readContents(ctx, backups[i].Path)
 	}
-
-	slices.SortFunc(backups, func(a, b BackupFile) int {
-		return cmp.Or(b.CreatedAt.Compare(a.CreatedAt), strings.Compare(b.Path, a.Path))
-	})
 	return backups, nil
 }
 
-// LatestPreRestore returns the newest pre-restore copy in dir, the data.db
-// that the last restore replaced.
-func LatestPreRestore(ctx context.Context, dir string) (string, error) {
-	backups, err := ListBackups(ctx, dir)
+// LatestPreRestore returns the newest pre-restore copy in dir that a
+// restore accepts, the data.db that the last restore replaced. It refuses
+// if that restore found no data.db to replace, since restoring an older
+// copy would not undo it.
+func LatestPreRestore(dir string) (string, error) {
+	backups, err := listBackupFiles(dir)
 	if err != nil {
 		return "", err
 	}
 	for _, b := range backups {
-		if b.Kind == BackupKindPreRestore {
-			return b.Path, nil
+		switch {
+		case b.Kind != BackupKindPreRestore || hasWAL(b.Path):
+			continue
+		case b.Size == 0:
+			return "", fmt.Errorf("nothing to undo: the restore that left %s had no %s to keep", filepath.Base(b.Path), DataFile)
 		}
+		return b.Path, nil
 	}
 	return "", errors.New("nothing to undo: backups/ has no pre-restore-*.db")
 }
 
-// PrunePreRestores deletes all but the keep newest pre-restore copies in
-// dir, with the WAL kept beside any of them, and returns what it deleted.
-// It leaves the other kinds of copy alone.
-func PrunePreRestores(ctx context.Context, dir string, keep int) ([]string, error) {
+// PrunePreRestores deletes the pre-restore copies in dir older than the keep
+// newest that a restore accepts, together with the -wal file beside each one
+// it deletes, and returns what it deleted. It leaves the other kinds of copy
+// alone.
+func PrunePreRestores(dir string, keep int) ([]string, error) {
 	if keep < 0 {
-		return nil, fmt.Errorf("keep must be 0 or more, not %d", keep)
+		return nil, fmt.Errorf("--keep must be 0 or more, not %d", keep)
 	}
-	backups, err := ListBackups(ctx, dir)
+	backups, err := listBackupFiles(dir)
 	if err != nil {
 		return nil, err
 	}
 
-	var removed []string
+	removed := []string{}
+	kept := 0
 	for _, b := range backups {
 		if b.Kind != BackupKindPreRestore {
 			continue
 		}
-		if keep > 0 {
-			keep--
+		if kept < keep {
+			if isRestorable(b) {
+				kept++
+			}
 			continue
 		}
 		if err := errors.Join(removeIfPresent(b.Path+"-wal"), os.Remove(b.Path)); err != nil {
@@ -355,13 +335,14 @@ func openImmutable(path string) (*sql.DB, error) {
 }
 
 // keepPrevious gives data.db of dir a second name, leaving it in place, and
-// returns that name, or empty if there is no data.db.
+// returns that name, or empty if there is no data.db. Without data.db it
+// leaves an empty copy under that name, so an undo knows that the newest
+// restore replaced nothing.
 func keepPrevious(ctx context.Context, dir string, now time.Time) (string, error) {
 	data := filepath.Join(dir, DataFile)
-	if _, err := os.Stat(data); errors.Is(err, fs.ErrNotExist) {
-		return "", nil
-	} else if err != nil {
-		return "", err
+	_, statErr := os.Stat(data)
+	if statErr != nil && !errors.Is(statErr, fs.ErrNotExist) {
+		return "", statErr
 	}
 	if _, err := CreateBackupDir(dir); err != nil {
 		return "", err
@@ -369,6 +350,9 @@ func keepPrevious(ctx context.Context, dir string, now time.Time) (string, error
 	previous := formatBackupPath(dir, BackupKindPreRestore, now.UTC().Format(preRestoreTimeFormat))
 	if err := requireAbsent(previous); err != nil {
 		return "", err
+	}
+	if statErr != nil {
+		return "", os.WriteFile(previous, nil, backupMode)
 	}
 
 	foldWAL(ctx, data)
@@ -430,6 +414,51 @@ func removeIfPresent(path string) error {
 	return err
 }
 
+func listBackupFiles(dir string) ([]BackupFile, error) {
+	entries, err := os.ReadDir(filepath.Join(dir, backupDir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("list backups: %w", err)
+	}
+
+	backups := make([]BackupFile, 0, len(entries))
+	for _, entry := range entries {
+		kind, stamp, ok := parseBackupName(entry.Name())
+		if !ok || !entry.Type().IsRegular() {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return nil, fmt.Errorf("list backups: %w", err)
+		}
+		// Only o11y- and pre-restore- carry the time in their name. Parsing
+		// accepts the milliseconds of pre-restore- too.
+		created, err := time.Parse(backupTimeFormat, stamp)
+		if err != nil {
+			created = info.ModTime()
+		}
+		backups = append(backups, BackupFile{
+			Path:      filepath.Join(dir, backupDir, entry.Name()),
+			Kind:      kind,
+			CreatedAt: created.UTC(),
+			Size:      info.Size(),
+		})
+	}
+
+	slices.SortFunc(backups, func(a, b BackupFile) int {
+		return cmp.Or(b.CreatedAt.Compare(a.CreatedAt), strings.Compare(b.Path, a.Path))
+	})
+	return backups, nil
+}
+
+// isRestorable leaves out the empty copy that marks a restore with no
+// data.db to keep, and a copy whose WAL could not be folded into it.
+func isRestorable(b BackupFile) bool {
+	return b.Size > 0 && !hasWAL(b.Path)
+}
+
 func parseBackupName(name string) (kind BackupKind, stamp string, ok bool) {
 	base, isDB := strings.CutSuffix(name, ".db")
 	if !isDB {
@@ -444,6 +473,11 @@ func parseBackupName(name string) (kind BackupKind, stamp string, ok bool) {
 }
 
 func readContents(ctx context.Context, path string) *BackupContents {
+	// An immutable open ignores the WAL, so the counts would leave out what
+	// it holds.
+	if hasWAL(path) {
+		return nil
+	}
 	db, err := openImmutable(path)
 	if err != nil {
 		return nil

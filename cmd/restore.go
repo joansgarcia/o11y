@@ -43,11 +43,11 @@ func newRestore() *cobra.Command {
 			}
 			var source string
 			if undo {
-				latest, err := core.LatestPreRestore(cmd.Context(), dir)
+				newest, err := core.LatestPreRestore(dir)
 				if err != nil {
 					return err
 				}
-				source = latest
+				source = newest
 			} else {
 				source = args[0]
 			}

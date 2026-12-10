@@ -135,12 +135,12 @@ func newBackupPrune() *cobra.Command {
 			if err := requireDir(dir); err != nil {
 				return err
 			}
-			removed, err := core.PrunePreRestores(cmd.Context(), dir, keep)
+			removed, err := core.PrunePreRestores(dir, keep)
 			if err != nil {
 				return err
 			}
 			if asJSON {
-				return printJSON(cmd.OutOrStdout(), backupPruneOutput{Removed: append([]string{}, removed...)})
+				return printJSON(cmd.OutOrStdout(), backupPruneOutput{Removed: removed})
 			}
 			for _, path := range removed {
 				if _, err := fmt.Fprintln(cmd.OutOrStdout(), "removed", path); err != nil {

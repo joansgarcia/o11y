@@ -62,7 +62,7 @@ Then [create the first Admin](#create-the-first-admin), opening the installation
 
 Only Caddy publishes ports; o11y is reachable only through it. The certificates live in the volume `caddy_data`: keep it, since Let's Encrypt limits how often it issues a certificate for the same domain.
 
-The recipe gives Caddy a fixed address, `172.30.0.2` on its own network `172.30.0.0/24`, and passes it to `O11Y_TRUSTED_PROXIES` as `172.30.0.2/32`, so o11y trusts the `X-Forwarded-For` and `X-Forwarded-Proto` headers from Caddy alone. That is how o11y knows the client's IP address and that the browser reached it over HTTPS, so the session cookie gets the `Secure` attribute. If `docker compose up` fails with `Pool overlaps with other one on this address space`, another network on the server uses that range: move the four addresses of the network in `compose.yaml` (`x-caddy-address`, `O11Y_TRUSTED_PROXIES`, `subnet` and `ip_range`) to another private `/24`.
+The recipe gives Caddy a fixed address, `172.30.0.2` on its own network `172.30.0.0/24`, and passes it to `O11Y_TRUSTED_PROXIES` as `172.30.0.2/32`, so o11y trusts the `X-Forwarded-For` and `X-Forwarded-Proto` headers from Caddy alone. That is how o11y knows the client's IP address and that the browser reached it over HTTPS, so the session cookie gets the `Secure` attribute. If `docker compose up` fails with `Pool overlaps with other one on this address space`, another network on the server uses that range: move the addresses in `compose.yaml` (`subnet`, `ip_range`, Caddy's `ipv4_address` and `O11Y_TRUSTED_PROXIES`) to another private `/24`.
 
 ### Behind another reverse proxy
 

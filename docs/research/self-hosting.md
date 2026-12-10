@@ -15,6 +15,8 @@ Fecha de investigación: 2026-12-06.
 
 **Actualización (2026-12-09).** Se implementó la opción (a) de 5.4: subcomando `o11y healthcheck` y `HEALTHCHECK` en el `Dockerfile` (ver [ADR 0007](../adr/0007-compose-caddy-self-hosting.md)). Las menciones de "la imagen no declara `HEALTHCHECK`" en las secciones 2, 5.1 y 6 describen el estado a fecha de la investigación.
 
+**Actualización (2026-12-09, #105).** `deploy/compose.yaml`, `deploy/caddy/compose.yaml` y `deploy/caddy/Caddyfile` están versionados y se adjuntan a cada release. La subred fija de 6.3 funciona con el código de o11y: `deploy/smoke_test.sh`, en CI, comprueba a través de Caddy (con `localhost` y la CA interna de Caddy) que la cookie de sesión sale con `Secure` y que el SSE llega sin buffer. Sigue pendiente la prueba con un certificado real en un VPS limpio.
+
 ---
 
 ## 1. Modelo mental para principiantes

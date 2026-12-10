@@ -62,7 +62,7 @@ Then [create the first Admin](#create-the-first-admin), opening the installation
 
 Only Caddy publishes ports; o11y is reachable only through it. The certificates live in the volume `caddy_data`: keep it, since Let's Encrypt limits how often it issues a certificate for the same domain.
 
-o11y trusts the `X-Forwarded-For` and `X-Forwarded-Proto` headers only from the Compose network of the recipe, `172.30.0.0/24`, given to `O11Y_TRUSTED_PROXIES`. That is how o11y knows the client's IP address and that the browser reached it over HTTPS, so the session cookie gets the `Secure` attribute. If `docker compose up` fails with `Pool overlaps with other one on this address space`, another network on the server uses that range: change the subnet in the `x-subnet` line at the top of `compose.yaml` to another private `/24`.
+The recipe gives Caddy a fixed address, `172.30.0.2` on its own network `172.30.0.0/24`, and passes it to `O11Y_TRUSTED_PROXIES`, so o11y trusts the `X-Forwarded-For` and `X-Forwarded-Proto` headers from Caddy alone. That is how o11y knows the client's IP address and that the browser reached it over HTTPS, so the session cookie gets the `Secure` attribute. If `docker compose up` fails with `Pool overlaps with other one on this address space`, another network on the server uses that range: change the `x-subnet` and `x-caddy-address` lines at the top of `compose.yaml` to another private `/24` and an address in it other than `.1`.
 
 ### Behind another reverse proxy
 
@@ -70,8 +70,8 @@ nginx, Traefik, a load balancer or a platform that terminates TLS all work with 
 
 - **Terminates HTTPS.** o11y has no TLS of its own.
 - **Sets `X-Forwarded-For` and `X-Forwarded-Proto`**, and o11y lists the proxy's address in `O11Y_TRUSTED_PROXIES`. Without both, o11y sees every request coming from the proxy, rate limits sign-ins of all clients together, and sends the session cookie without `Secure`. List only the proxy: o11y believes those headers from any address in the list.
-- **Keeps the `Host` header** of the request. o11y rejects a sign-in or any other change whose `Origin` is not that host, with `403 csrf_rejected`.
-- **Does not buffer `text/event-stream` responses**, or the UI's live updates (`GET /api/realtime`) arrive late or never. o11y sends `X-Accel-Buffering: no`, which nginx honors unless `proxy_ignore_headers` drops it. o11y writes a comment to an idle stream every 25 s, so a read timeout above 30 s keeps it open.
+- **Keeps the `Host` header** of the request. o11y rejects a sign-in or any other change with `403 csrf_rejected` unless the browser sends `Sec-Fetch-Site: same-origin` or an `Origin` equal to that host; older browsers send only the `Origin`.
+- **Does not buffer `text/event-stream` responses**, or the Realtime streams of the UI (`GET /api/realtime`) arrive late or never. o11y sends `X-Accel-Buffering: no`, which nginx honors unless `proxy_ignore_headers` drops it. o11y writes a comment to an idle stream every 25 s, so a read timeout above 30 s keeps it open.
 - **Keeps `ingest_key` out of its access log.** An SDK that cannot set headers sends the Ingest Key as the query parameter `?ingest_key=`. An Ingest Key is not a secret, but it should not pile up in logs.
 - **Sends all traffic to one o11y.** There is one container per volume, with no replicas.
 
@@ -178,7 +178,7 @@ A server keeps its volume on one disk, so a backup that stays on it goes down wi
 set -eu
 cd "$(dirname "$0")"
 file=$(docker compose exec -T o11y /o11y backup --dir=/data | sed -n 's/^backup written to //p')
-[ -n "$file" ]
+[ -n "$file" ] || { echo "o11y backup reported no file" >&2; exit 1; }
 mkdir -p backups
 docker compose cp "o11y:$file" backups/
 docker run --rm --quiet -v o11y_data:/data alpine rm "$file"

@@ -3,10 +3,12 @@
 # next to them, point the domain at this machine and open ports 80 and 443.
 # Guide: https://github.com/joansgarcia/o11y/blob/main/docs/deploy.md
 
-# o11y trusts the X-Forwarded-* headers only from this subnet, where Caddy is
-# the only other container. If Docker reports "Pool overlaps with other one",
-# pick another private /24 here.
+# A fixed address for Caddy, the only one whose X-Forwarded-* headers o11y
+# trusts; not the whole subnet, whose gateway forwards traffic from the host.
+# If Docker reports "Pool overlaps with other one", pick another private /24
+# and an address in it other than .1, the gateway.
 x-subnet: &subnet 172.30.0.0/24
+x-caddy-address: &caddy_address 172.30.0.2
 
 services:
   o11y:
@@ -16,7 +18,7 @@ services:
     stop_grace_period: 30s
     environment:
       O11Y_LOG_FORMAT: json
-      O11Y_TRUSTED_PROXIES: *subnet
+      O11Y_TRUSTED_PROXIES: *caddy_address
     volumes:
       - o11y_data:/data
     networks:
@@ -40,7 +42,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks:
-      - web
+      web:
+        ipv4_address: *caddy_address
 
 networks:
   web:

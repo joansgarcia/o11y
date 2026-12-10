@@ -70,8 +70,8 @@ curl -fsSk -o /dev/null -D "$tmp/headers" -c "$tmp/cookies" \
 grep -iq '^set-cookie:.*; Secure' "$tmp/headers"
 
 step "o11y with Caddy: a Realtime stream arrives unbuffered"
-# The stream never ends, so curl times out (exit 28) after reading the first
-# event; a buffering proxy would deliver nothing in that time.
+# The stream never ends, so curl times out (exit 28) after reading its ready
+# message; a buffering proxy would deliver nothing in that time.
 curl -sSk -N -b "$tmp/cookies" --max-time 3 https://localhost/api/realtime >"$tmp/stream" || [ $? -eq 28 ]
 cat "$tmp/stream"
 grep -q '^event: ready$' "$tmp/stream"

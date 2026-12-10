@@ -1,5 +1,11 @@
 # @geto11y/core
 
+## 0.2.1
+
+### Patch Changes
+
+- 0b342fb: The Event types come from a Valibot schema instead of a generated JSON Schema file. `valibot` is a new dependency, but the schema is not exported, so the runtime bundle does not include it.
+
 ## 0.2.0
 
 ### Minor Changes

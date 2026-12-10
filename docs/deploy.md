@@ -6,7 +6,7 @@ This guide takes an Operator from nothing to an o11y instance in production with
 
 - **Docker with Compose**, on linux/amd64 or linux/arm64.
 - **A local disk for the volume.** o11y keeps its data in SQLite files in WAL mode and locks the directory with `flock`. Network file systems (NFS, SMB/CIFS, EFS and the like) break both, and can corrupt the data. A block volume attached to the machine, such as EBS or a cloud persistent disk, is a local disk.
-- **One o11y container per volume.** A second one on the same volume exits with `data directory ... is in use by another process`. o11y does not scale horizontally ([ADR 0001](adr/0001-sqlite-single-process.md)).
+- **One o11y container per volume.** A second one on the same volume exits with `data directory ... is in use by another process`. o11y keeps its data in SQLite inside a single process, so it does not scale horizontally.
 
 ### Capacity
 

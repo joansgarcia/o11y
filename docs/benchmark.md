@@ -1,6 +1,6 @@
 # Benchmark
 
-The benchmark verifies the assumption of [ADR 0001](adr/0001-sqlite-single-process.md): ~500 Events/s with a p99 ingest latency under 50 ms on 2 vCPU / 4 GB. It is an acceptance criterion, not a CI test.
+The benchmark verifies the capacity target of o11y, which keeps its data in SQLite inside a single process: ~500 Events/s with a p99 ingest latency under 50 ms on 2 vCPU / 4 GB. It is an acceptance criterion, not a CI test.
 
 ## How it runs
 
@@ -16,7 +16,7 @@ The `bench` workflow (`workflow_dispatch`) runs `make bench` on a GitHub runner 
 
 The generator runs on Unix only: it starts the server in a process group of its own and stops it with SIGTERM, then SIGKILL after 30 s.
 
-If a run on 2 vCPU / 4 GB misses the target, reopen ADR 0001 instead of tuning silently.
+If a run on 2 vCPU / 4 GB misses the target, revisit that storage design instead of tuning silently.
 
 ## Results
 

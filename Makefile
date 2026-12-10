@@ -31,7 +31,8 @@ lint:
 	test -z "$$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w on the files above"; exit 1; }
 	$(GOLANGCI_LINT) run --build-tags "$(TAGS)"
 
-# bench verifies ADR 0001 against a real server, through its ingest endpoint.
+# bench verifies the capacity target of docs/benchmark.md against a real
+# server, through its ingest endpoint.
 # BENCH_SERVER wraps the binary, such as to limit its CPUs and memory;
 # BENCH_FLAGS passes flags to the load generator (go run ./bench -h). The
 # recipe reads it from the environment, so the shell never parses its value

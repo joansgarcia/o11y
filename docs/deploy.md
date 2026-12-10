@@ -149,7 +149,7 @@ docker compose exec o11y /o11y backup list --dir=/data
 # 2026-12-04 09:30:00  backup       3         398     12.1 MiB  o11y-20261204T093000Z.db
 ```
 
-A copy it cannot read shows `?` as its Projects and Issues.
+It counts the Projects an Admin has not deleted and their Issues, and shows `?` for a copy it cannot read. A `pre-migrate-*` name carries no time, so its date is the file's modification time.
 
 ### Copy the backups off the server
 

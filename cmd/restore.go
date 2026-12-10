@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -44,7 +43,7 @@ func newRestore() *cobra.Command {
 			}
 			var source string
 			if undo {
-				latest, err := findLatestPreRestore(cmd.Context(), dir)
+				latest, err := core.LatestPreRestore(cmd.Context(), dir)
 				if err != nil {
 					return err
 				}
@@ -78,17 +77,4 @@ func newRestore() *cobra.Command {
 	addJSONFlag(restore.Flags(), &asJSON)
 
 	return restore
-}
-
-func findLatestPreRestore(ctx context.Context, dir string) (string, error) {
-	backups, err := core.ListBackups(ctx, dir)
-	if err != nil {
-		return "", err
-	}
-	for _, b := range backups {
-		if b.Kind == core.BackupKindPreRestore {
-			return b.Path, nil
-		}
-	}
-	return "", errors.New("nothing to undo: backups/ has no pre-restore-*.db")
 }

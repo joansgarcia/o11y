@@ -30,10 +30,10 @@ const (
 	BackupKindPreMigrate BackupKind = "pre-migrate"
 )
 
-var backupPrefixes = map[string]BackupKind{
-	"o11y-":        BackupKindBackup,
-	"pre-restore-": BackupKindPreRestore,
-	"pre-migrate-": BackupKindPreMigrate,
+var backupPrefixes = map[BackupKind]string{
+	BackupKindBackup:     "o11y-",
+	BackupKindPreRestore: "pre-restore-",
+	BackupKindPreMigrate: "pre-migrate-",
 }
 
 type BackupKind string
@@ -65,7 +65,7 @@ func Backup(ctx context.Context, s *Database, out string, now time.Time) (string
 		if _, err := CreateBackupDir(s.dir); err != nil {
 			return "", err
 		}
-		out = formatBackupPath(s.dir, "o11y", now.UTC().Format(backupTimeFormat))
+		out = formatBackupPath(s.dir, BackupKindBackup, now.UTC().Format(backupTimeFormat))
 	}
 	if err := requireAbsent(out); err != nil {
 		return "", err
@@ -192,6 +192,21 @@ func ListBackups(ctx context.Context, dir string) ([]BackupFile, error) {
 	return backups, nil
 }
 
+// LatestPreRestore returns the newest pre-restore copy in dir, the data.db
+// that the last restore replaced.
+func LatestPreRestore(ctx context.Context, dir string) (string, error) {
+	backups, err := ListBackups(ctx, dir)
+	if err != nil {
+		return "", err
+	}
+	for _, b := range backups {
+		if b.Kind == BackupKindPreRestore {
+			return b.Path, nil
+		}
+	}
+	return "", errors.New("nothing to undo: backups/ has no pre-restore-*.db")
+}
+
 func CreateBackupDir(dir string) (string, error) {
 	path := filepath.Join(dir, backupDir)
 	if err := os.MkdirAll(path, dirMode); err != nil {
@@ -207,8 +222,8 @@ func CheckVersion(name string, version, supported int) error {
 	return nil
 }
 
-func formatBackupPath(dir, prefix, stamp string) string {
-	return filepath.Join(dir, backupDir, prefix+"-"+stamp+".db")
+func formatBackupPath(dir string, kind BackupKind, stamp string) string {
+	return filepath.Join(dir, backupDir, backupPrefixes[kind]+stamp+".db")
 }
 
 // refuseNewer lets an unreadable or missing file pass, because replacing a
@@ -322,7 +337,7 @@ func keepPrevious(ctx context.Context, dir string, now time.Time) (string, error
 	if _, err := CreateBackupDir(dir); err != nil {
 		return "", err
 	}
-	previous := formatBackupPath(dir, "pre-restore", now.UTC().Format(preRestoreTimeFormat))
+	previous := formatBackupPath(dir, BackupKindPreRestore, now.UTC().Format(preRestoreTimeFormat))
 	if err := requireAbsent(previous); err != nil {
 		return "", err
 	}
@@ -391,7 +406,7 @@ func parseBackupName(name string) (kind BackupKind, stamp string, ok bool) {
 	if !isDB {
 		return "", "", false
 	}
-	for prefix, kind := range backupPrefixes {
+	for kind, prefix := range backupPrefixes {
 		if stamp, found := strings.CutPrefix(base, prefix); found {
 			return kind, stamp, true
 		}

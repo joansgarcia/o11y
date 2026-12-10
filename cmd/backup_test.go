@@ -15,6 +15,25 @@ import (
 	"github.com/joansgarcia/o11y/migrations"
 )
 
+type listedBackup struct {
+	Path      string `json:"path"`
+	Kind      string `json:"kind"`
+	CreatedAt string `json:"created_at"`
+	Projects  *int   `json:"projects"`
+	Issues    *int   `json:"issues"`
+	Size      int64  `json:"size"`
+}
+
+func (b listedBackup) String() string {
+	count := func(n *int) string {
+		if n == nil {
+			return "null"
+		}
+		return strconv.Itoa(*n)
+	}
+	return fmt.Sprintf("{%s %s %s projects=%s issues=%s}", filepath.Base(b.Path), b.Kind, b.CreatedAt, count(b.Projects), count(b.Issues))
+}
+
 func TestBackupCopiesDataWhileServerRuns(t *testing.T) {
 	dir := t.TempDir()
 	s := openMigrated(t, dir)
@@ -56,6 +75,70 @@ func TestBackupRefusesNewerDatabase(t *testing.T) {
 	res := execute(t, "backup", "--dir="+dir)
 
 	assertFailure(t, res, "data.db schema version 999 is newer than this binary supports")
+}
+
+func TestBackupListShowsNewestFirstWithWhatEachHolds(t *testing.T) {
+	dir := t.TempDir()
+	s := openMigrated(t, dir)
+	shop := createProject(t, s, "shop")
+	recordIssue(t, s, shop, 1)
+	backups := createBackupDir(t, dir)
+	older := filepath.Join(backups, "o11y-20261201T090000Z.db")
+	assertSuccess(t, execute(t, "backup", "--out="+older, "--dir="+dir))
+	createProject(t, s, "blog")
+	recordIssue(t, s, shop, 2)
+	newer := filepath.Join(backups, "pre-restore-20261202T090000Z.db")
+	assertSuccess(t, execute(t, "backup", "--out="+newer, "--dir="+dir))
+
+	got := listBackups(t, dir)
+
+	want := []listedBackup{
+		{Path: newer, Kind: "pre-restore", CreatedAt: "2026-12-02T09:00:00Z", Projects: ptr(2), Issues: ptr(2)},
+		{Path: older, Kind: "backup", CreatedAt: "2026-12-01T09:00:00Z", Projects: ptr(1), Issues: ptr(1)},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("backups = %+v, want %+v", got, want)
+	}
+	for i, b := range got {
+		if b.Size <= 0 {
+			t.Errorf("backups[%d].size = %d, want the file size", i, b.Size)
+		}
+		b.Size = 0
+		if !reflect.DeepEqual(b, want[i]) {
+			t.Errorf("backups[%d] = %s, want %s", i, b, want[i])
+		}
+	}
+}
+
+func TestBackupListShowsDamagedCopyWithoutContents(t *testing.T) {
+	dir := t.TempDir()
+	createProjects(t, dir, "shop")
+	damaged := filepath.Join(createBackupDir(t, dir), "o11y-20261201T090000Z.db")
+	writeFile(t, damaged, []byte(strings.Repeat("garbage", 1000)))
+
+	got := listBackups(t, dir)
+
+	if len(got) != 1 || got[0].Path != damaged || got[0].Projects != nil || got[0].Issues != nil {
+		t.Errorf("backups = %v, want only %s with null counts", got, damaged)
+	}
+}
+
+func TestBackupListCountsPreMigrateCopyOfOlderSchema(t *testing.T) {
+	dir := t.TempDir()
+	migrateTo(t, dir, len(loadSchema(t).Ingest), 7)
+	assertSuccess(t, execute(t, "migrate", "apply", "--dir="+dir))
+
+	got := listBackups(t, dir)
+
+	want := listedBackup{Path: filepath.Join(dir, "backups", "pre-migrate-7-9.db"), Kind: "pre-migrate", Projects: ptr(0), Issues: ptr(0)}
+	if len(got) != 1 {
+		t.Fatalf("backups = %v, want %s", got, want)
+	}
+	b := got[0]
+	b.CreatedAt, b.Size = "", 0
+	if !reflect.DeepEqual(b, want) {
+		t.Errorf("backup = %s, want %s", b, want)
+	}
 }
 
 func TestRestoreReplacesDataAndKeepsPreviousAndQueue(t *testing.T) {
@@ -202,69 +285,6 @@ func TestRestoreReplacesDamagedData(t *testing.T) {
 	assertProjects(t, dir, "other")
 }
 
-type listedBackup struct {
-	Path      string `json:"path"`
-	Kind      string `json:"kind"`
-	CreatedAt string `json:"created_at"`
-	Projects  *int   `json:"projects"`
-	Issues    *int   `json:"issues"`
-	Size      int64  `json:"size"`
-}
-
-func TestBackupListShowsDamagedCopyWithoutContents(t *testing.T) {
-	dir := t.TempDir()
-	createProjects(t, dir, "shop")
-	if err := os.Mkdir(filepath.Join(dir, "backups"), 0o750); err != nil {
-		t.Fatal(err)
-	}
-	damaged := filepath.Join(dir, "backups", "o11y-20261201T090000Z.db")
-	writeFile(t, damaged, []byte(strings.Repeat("garbage", 1000)))
-
-	res := execute(t, "backup", "list", "--json", "--dir="+dir)
-
-	assertSuccess(t, res)
-	var got struct {
-		Backups []listedBackup `json:"backups"`
-	}
-	decodeJSON(t, res, &got)
-	if len(got.Backups) != 1 || got.Backups[0].Path != damaged || got.Backups[0].Projects != nil || got.Backups[0].Issues != nil {
-		t.Errorf("backups = %v, want only %s with null counts", got.Backups, damaged)
-	}
-}
-
-func TestBackupListCountsPreMigrateCopyOfOlderSchema(t *testing.T) {
-	dir := t.TempDir()
-	migrateTo(t, dir, len(loadSchema(t).Ingest), 7)
-	assertSuccess(t, execute(t, "migrate", "apply", "--dir="+dir))
-
-	res := execute(t, "backup", "list", "--json", "--dir="+dir)
-
-	assertSuccess(t, res)
-	var got struct {
-		Backups []listedBackup `json:"backups"`
-	}
-	decodeJSON(t, res, &got)
-	want := listedBackup{Path: filepath.Join(dir, "backups", "pre-migrate-7-9.db"), Kind: "pre-migrate", Projects: ptr(0), Issues: ptr(0)}
-	if len(got.Backups) != 1 {
-		t.Fatalf("backups = %v, want %s", got.Backups, want)
-	}
-	b := got.Backups[0]
-	b.CreatedAt, b.Size = "", 0
-	if !reflect.DeepEqual(b, want) {
-		t.Errorf("backup = %s, want %s", b, want)
-	}
-}
-
-func (b listedBackup) String() string {
-	count := func(n *int) string {
-		if n == nil {
-			return "null"
-		}
-		return strconv.Itoa(*n)
-	}
-	return fmt.Sprintf("{%s %s %s projects=%s issues=%s}", filepath.Base(b.Path), b.Kind, b.CreatedAt, count(b.Projects), count(b.Issues))
-}
-
 func openMigrated(t *testing.T, dir string) *core.Database {
 	t.Helper()
 
@@ -301,20 +321,21 @@ func createProject(t *testing.T, s *core.Database, slug string) string {
 	return project.ID
 }
 
-func recordIssue(t *testing.T, s *core.Database, projectID, errType string) {
+// recordIssue records the n-th Event, which starts an Issue of its own.
+func recordIssue(t *testing.T, s *core.Database, projectID string, n int) {
 	t.Helper()
 
 	events, err := core.DecodeBatch([]byte(fmt.Sprintf(`{"events": [{
-		"event_id": "0190b7a4-7c1e-7000-8000-%012d",
+		"event_id": "0190b7a4-7c1e-7000-8000-%012[1]d",
 		"timestamp": "2026-11-27T10:00:00.000Z",
 		"platform": "javascript",
 		"sdk": {"name": "o11y-js", "version": "0.1.0"},
-		"exceptions": [{"type": %q, "message": "x is undefined"}]
-	}]}`, time.Now().UnixNano()%1e12, errType)))
+		"exceptions": [{"type": "Error%[1]d", "message": "x is undefined"}]
+	}]}`, n)))
 	if err != nil {
 		t.Fatalf("decode event: %v", err)
 	}
-	if _, err := core.Record(t.Context(), s.Data, projectID, time.Now(), events[0]); err != nil {
+	if _, err := core.Record(t.Context(), s.Data, projectID, time.Date(2026, 11, 27, 10, 0, 1, 0, time.UTC), events[0]); err != nil {
 		t.Fatalf("record event: %v", err)
 	}
 }
@@ -368,44 +389,26 @@ func writeFile(t *testing.T, path string, content []byte) {
 	}
 }
 
-func TestBackupListShowsNewestFirstWithWhatEachHolds(t *testing.T) {
-	dir := t.TempDir()
-	s := openMigrated(t, dir)
-	shop := createProject(t, s, "shop")
-	recordIssue(t, s, shop, "TypeError")
-	if err := os.Mkdir(filepath.Join(dir, "backups"), 0o750); err != nil {
+func createBackupDir(t *testing.T, dir string) string {
+	t.Helper()
+
+	path := filepath.Join(dir, "backups")
+	if err := os.Mkdir(path, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	older := filepath.Join(dir, "backups", "o11y-20261201T090000Z.db")
-	assertSuccess(t, execute(t, "backup", "--out="+older, "--dir="+dir))
-	createProject(t, s, "blog")
-	recordIssue(t, s, shop, "RangeError")
-	newer := filepath.Join(dir, "backups", "pre-restore-20261202T090000Z.db")
-	assertSuccess(t, execute(t, "backup", "--out="+newer, "--dir="+dir))
+	return path
+}
+
+func listBackups(t *testing.T, dir string) []listedBackup {
+	t.Helper()
 
 	res := execute(t, "backup", "list", "--json", "--dir="+dir)
-
 	assertSuccess(t, res)
 	var got struct {
 		Backups []listedBackup `json:"backups"`
 	}
 	decodeJSON(t, res, &got)
-	want := []listedBackup{
-		{Path: newer, Kind: "pre-restore", CreatedAt: "2026-12-02T09:00:00Z", Projects: ptr(2), Issues: ptr(2)},
-		{Path: older, Kind: "backup", CreatedAt: "2026-12-01T09:00:00Z", Projects: ptr(1), Issues: ptr(1)},
-	}
-	if len(got.Backups) != len(want) {
-		t.Fatalf("backups = %+v, want %+v", got.Backups, want)
-	}
-	for i, b := range got.Backups {
-		if b.Size <= 0 {
-			t.Errorf("backups[%d].size = %d, want the file size", i, b.Size)
-		}
-		b.Size = 0
-		if !reflect.DeepEqual(b, want[i]) {
-			t.Errorf("backups[%d] = %s, want %s", i, b, want[i])
-		}
-	}
+	return got.Backups
 }
 
 func ptr(n int) *int {

@@ -1,16 +1,16 @@
 #!/bin/sh
 # Smoke test of the two Compose recipes in this directory, against an image
-# built from the working tree. CI runs it on every change to deploy/; run it
-# locally with: deploy/smoke_test.sh
+# built from the working tree. CI runs it on every change to build/; run it
+# locally with: build/compose/smoke_test.sh
 #
 # It tags the local build with the image that the recipes name, so Compose uses
 # it instead of pulling, and it needs ports 80, 443 and 8090 free. It refuses to
 # run while a volume o11y_data exists, since it deletes that volume at the end.
 set -eu
 
-root=$(cd "$(dirname "$0")/.." && pwd)
-alone="$root/deploy/compose.yaml"
-caddy="$root/deploy/caddy/compose.yaml"
+root=$(cd "$(dirname "$0")/../.." && pwd)
+alone="$root/build/compose/compose.yaml"
+caddy="$root/build/compose/caddy/compose.yaml"
 email=smoke@example.com
 password=smoke-test-password
 
@@ -41,7 +41,7 @@ if [ "$image" != "$(docker compose -f "$caddy" config --images | grep -v '^caddy
 	echo "the two recipes name different o11y images" >&2
 	exit 1
 fi
-docker build --quiet --file "$root/Dockerfile" --tag "$image" "$tmp" >/dev/null
+docker build --quiet --file "$root/build/Dockerfile" --tag "$image" "$tmp" >/dev/null
 
 step "o11y alone: healthy and answering on 127.0.0.1:8090"
 docker compose -f "$alone" up -d --wait --wait-timeout 120

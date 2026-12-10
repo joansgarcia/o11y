@@ -1,4 +1,4 @@
-# The image of a release, built by GoReleaser (see .goreleaser.yaml) from the
+# The image of a release, built by GoReleaser (see build/goreleaser.yaml) from the
 # binaries it has already built: it copies them in and compiles nothing.
 FROM gcr.io/distroless/static-debian12:nonroot
 

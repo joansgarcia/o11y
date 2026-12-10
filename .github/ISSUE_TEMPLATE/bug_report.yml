@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for taking the time to report a bug. Search the [existing issues](https://github.com/joansgarcia/o11y/issues) first to avoid duplicates.
-        To report a vulnerability, follow [SECURITY.md](https://github.com/joansgarcia/o11y/blob/main/SECURITY.md) instead.
+        To report a vulnerability, follow [SECURITY.md](https://github.com/joansgarcia/o11y/blob/main/.github/SECURITY.md) instead.
   - type: dropdown
     id: component
     attributes:

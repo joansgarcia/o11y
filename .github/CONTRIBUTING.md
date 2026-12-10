@@ -22,11 +22,11 @@ diagnosis. The repository holds:
 | `sdks/js/`        | The JavaScript SDKs (`core`, `node`, `browser`) |
 | `examples/`       | Example apps that use the SDKs                  |
 | `bench/`          | Load generator for the ingest benchmark         |
-| `deploy/`         | The Compose recipes attached to each release    |
+| `build/`          | Dockerfile, GoReleaser and the Compose recipes  |
 | `docs/`           | Deployment guide, ADRs, and standards           |
 
-The domain terms are defined in [GLOSSARY.md](GLOSSARY.md), and architectural
-decisions are recorded in [docs/adr/](docs/adr/).
+The domain terms are defined in [GLOSSARY.md](../GLOSSARY.md), and architectural
+decisions are recorded in [docs/adr/](../docs/adr/).
 
 ## Development setup
 
@@ -54,9 +54,9 @@ pnpm typecheck
 pnpm test
 ```
 
-Follow [CODING_STANDARDS.md](CODING_STANDARDS.md) and
-[docs/TESTING_STANDARD.md](docs/TESTING_STANDARD.md). UI changes must also
-follow [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md).
+Follow [CODING_STANDARDS.md](../CODING_STANDARDS.md) and
+[docs/TESTING_STANDARD.md](../docs/TESTING_STANDARD.md). UI changes must also
+follow [PRODUCT.md](../PRODUCT.md) and [DESIGN.md](../DESIGN.md).
 
 If you change an SDK package in `sdks/js/`, add a changeset:
 
@@ -76,4 +76,4 @@ pnpm changeset
 ## License
 
 By contributing, you agree that your contributions are licensed under the
-[MIT License](LICENSE).
+[MIT License](../LICENSE).

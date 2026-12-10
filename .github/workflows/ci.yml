@@ -1,7 +1,7 @@
 name: ci
 
 # The server part, built and tested without Node, and the Compose recipes in
-# build/compose/ run against an image of it.
+# examples/compose/ run against an image of it.
 on:
   push:
     branches: [main]
@@ -12,7 +12,10 @@ on:
       - Makefile
       - .golangci.yml
       - ui/index.html
-      - build/**
+      - Dockerfile
+      - .goreleaser.yaml
+      - examples/compose/**
+      - scripts/smoke_test.sh
       - .github/workflows/ci.yml
   pull_request:
     paths: *paths
@@ -45,4 +48,4 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: build/compose/smoke_test.sh
+      - run: scripts/smoke_test.sh

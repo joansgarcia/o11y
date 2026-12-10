@@ -20,9 +20,9 @@ diagnosis. The repository holds:
 | `migrations/`     | Database migrations                             |
 | `ui/`             | The web UI (Svelte 5, Tailwind CSS v4, Bits UI) |
 | `sdks/js/`        | The JavaScript SDKs (`core`, `node`, `browser`) |
-| `examples/`       | Example apps that use the SDKs                  |
+| `examples/`       | Example apps and the Compose recipes            |
 | `bench/`          | Load generator for the ingest benchmark         |
-| `build/`          | Dockerfile, GoReleaser and the Compose recipes  |
+| `scripts/`        | Compose smoke test                              |
 | `docs/`           | Deployment guide, ADRs, and standards           |
 
 The domain terms are defined in [GLOSSARY.md](../GLOSSARY.md), and architectural

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://goreleaser.com/static/schema.json
 #
 # A tag vX.Y.Z on main runs this config from .github/workflows/release.yml.
-# Check it locally with: goreleaser release --snapshot --clean --config build/goreleaser.yaml
+# Check it locally with: goreleaser release --snapshot --clean --config .goreleaser.yaml
 version: 2
 
 project_name: o11y
@@ -37,17 +37,21 @@ checksum:
   # The Compose recipes of docs/deploy.md, which an Operator downloads from
   # the release rather than from main.
   extra_files: &deploy_files
-    - glob: build/compose/compose.yaml
-    - glob: build/compose/caddy/compose.yaml
+    - glob: examples/compose/compose.yaml
+    - glob: examples/compose/caddy/compose.yaml
       name_template: compose.caddy.yaml
-    - glob: build/compose/caddy/Caddyfile
+    - glob: examples/compose/caddy/Caddyfile
 
 # X.Y and latest point at the newest stable release, so a pre-release such as
 # v1.3.0-rc.1 only publishes its own tag.
 dockers_v2:
   - id: o11y
     ids: [o11y]
-    dockerfile: build/Dockerfile
+    dockerfile: Dockerfile
+    # The stage that copies in the binaries built above; the default one
+    # compiles from source, which this context does not have.
+    flags:
+      - --target=release
     images:
       - ghcr.io/joansgarcia/o11y
     tags:

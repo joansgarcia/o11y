@@ -13,6 +13,8 @@ Fecha de investigación: 2026-12-06.
 
 **Decisión (2026-12-06).** Se adopta la **opción B** (4.2): Docker Compose + Caddy en un VPS, con las recomendaciones de la sección 5 (dos recetas de Compose, `compose.yaml` y `Caddyfile` versionados, healthcheck, guía ampliada). Otras opciones quedan para más adelante. Pendientes: un ADR para `compose.yaml` y healthcheck (contradice parcialmente #16), y el primer tag, que espera a que el mapa [#1](https://github.com/joansgarcia/o11y/issues/1) complete la versión 0.1.0.
 
+**Actualización (2026-12-09).** Se implementó la opción (a) de 5.4: subcomando `o11y healthcheck` y `HEALTHCHECK` en el `Dockerfile` (ver [ADR 0007](../adr/0007-compose-caddy-self-hosting.md)). Las menciones de "la imagen no declara `HEALTHCHECK`" en las secciones 2, 5.1 y 6 describen el estado a fecha de la investigación.
+
 ---
 
 ## 1. Modelo mental para principiantes

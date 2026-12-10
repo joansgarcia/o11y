@@ -16,6 +16,14 @@ func TestHealthcheckPassesAgainstHealthyServer(t *testing.T) {
 	assertSuccess(t, res)
 }
 
+func TestHealthcheckReadsAddrFromEnv(t *testing.T) {
+	t.Setenv("O11Y_HTTP", startServer(t, t.TempDir()).Addr())
+
+	res := execute(t, "healthcheck")
+
+	assertSuccess(t, res)
+}
+
 func TestHealthcheckFailsWithoutServer(t *testing.T) {
 	addr := freeAddr(t)
 

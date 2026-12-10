@@ -16,8 +16,7 @@ EXPOSE 8090
 # reads the same O11Y_HTTP, probes the address the server listens on.
 ENV O11Y_HTTP=0.0.0.0:8090
 
-# The base has no shell or curl, so the binary probes its own /api/health.
-HEALTHCHECK CMD ["/o11y", "healthcheck"]
+HEALTHCHECK --start-period=60s CMD ["/o11y", "healthcheck"]
 
 ENTRYPOINT ["/o11y"]
 CMD ["serve", "--dir=/data"]

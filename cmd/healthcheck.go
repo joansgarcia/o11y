@@ -22,7 +22,9 @@ func newHealthcheck() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			client := &http.Client{Timeout: healthcheckTimeout}
+			// A transport of its own ignores HTTP_PROXY, which Go would
+			// otherwise apply to 0.0.0.0, the address of the image.
+			client := &http.Client{Timeout: healthcheckTimeout, Transport: &http.Transport{}}
 			res, err := client.Do(req)
 			if err != nil {
 				return err

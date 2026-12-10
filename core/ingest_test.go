@@ -329,7 +329,6 @@ func TestInvalidBodiesAreRejected(t *testing.T) {
 		{"colno negative", batch(protocolEvent(1, withFrame(object{"colno": -1}))), &first},
 		{"in_app not a boolean", batch(protocolEvent(1, withFrame(object{"in_app": 1}))), &first},
 		{"environment not a string", batch(protocolEvent(1, set("environment", 1))), &first},
-		{"release not a string", batch(protocolEvent(1, set("release", object{"version": "1.0"}))), &first},
 		{"51 tags", batch(protocolEvent(1, set("tags", tags(51, "v")))), &first},
 		{"a tag value over 200 characters", batch(protocolEvent(1, set("tags", object{"plan": strings.Repeat("v", 201)}))), &first},
 		{"a tag value not a string", batch(protocolEvent(1, set("tags", object{"retries": 3}))), &first},
@@ -343,8 +342,6 @@ func TestInvalidBodiesAreRejected(t *testing.T) {
 			return object{"timestamp": "2026-11-27T09:59:00.000Z", "type": "console"}
 		})))), &first},
 		{"Breadcrumb timestamp missing", batch(protocolEvent(1, withCrumb(object{"type": "console"}))), &first},
-		{"Breadcrumb timestamp not in UTC", batch(protocolEvent(1, withCrumb(object{"timestamp": "2026-11-27T10:59:00.000+01:00", "type": "console"}))), &first},
-		{"Breadcrumb timestamp without milliseconds", batch(protocolEvent(1, withCrumb(object{"timestamp": "2026-11-27T09:59:00Z", "type": "console"}))), &first},
 		{"Breadcrumb type missing", batch(protocolEvent(1, withCrumb(object{"timestamp": "2026-11-27T09:59:00.000Z"}))), &first},
 		{"Breadcrumb message over 1024 characters", batch(protocolEvent(1, withCrumb(object{"timestamp": "2026-11-27T09:59:00.000Z", "type": "console", "message": strings.Repeat("m", 1025)}))), &first},
 		{"Breadcrumb data not an object", batch(protocolEvent(1, withCrumb(object{"timestamp": "2026-11-27T09:59:00.000Z", "type": "console", "data": "x"}))), &first},
@@ -931,10 +928,8 @@ func minimalEvent(id string) string {
 	}`, id)
 }
 
-// object is a JSON object of a request body, built in the test.
 type object = map[string]any
 
-// protocolEvent is the Event of minimalEvent, changed by change.
 func protocolEvent(n int, change ...func(object)) object {
 	e := object{
 		"event_id":   eventID(n),

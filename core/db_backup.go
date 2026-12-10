@@ -207,6 +207,35 @@ func LatestPreRestore(ctx context.Context, dir string) (string, error) {
 	return "", errors.New("nothing to undo: backups/ has no pre-restore-*.db")
 }
 
+// PrunePreRestores deletes all but the keep newest pre-restore copies in
+// dir, with the WAL kept beside any of them, and returns what it deleted.
+// It leaves the other kinds of copy alone.
+func PrunePreRestores(ctx context.Context, dir string, keep int) ([]string, error) {
+	if keep < 0 {
+		return nil, fmt.Errorf("keep must be 0 or more, not %d", keep)
+	}
+	backups, err := ListBackups(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+
+	var removed []string
+	for _, b := range backups {
+		if b.Kind != BackupKindPreRestore {
+			continue
+		}
+		if keep > 0 {
+			keep--
+			continue
+		}
+		if err := errors.Join(removeIfPresent(b.Path+"-wal"), os.Remove(b.Path)); err != nil {
+			return removed, fmt.Errorf("prune backups: %w", err)
+		}
+		removed = append(removed, b.Path)
+	}
+	return removed, nil
+}
+
 func CreateBackupDir(dir string) (string, error) {
 	path := filepath.Join(dir, backupDir)
 	if err := os.MkdirAll(path, dirMode); err != nil {

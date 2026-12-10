@@ -1,7 +1,9 @@
 package cmd_test
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -138,6 +140,48 @@ func TestBackupListCountsPreMigrateCopyOfOlderSchema(t *testing.T) {
 	b.CreatedAt, b.Size = "", 0
 	if !reflect.DeepEqual(b, want) {
 		t.Errorf("backup = %s, want %s", b, want)
+	}
+}
+
+func TestBackupPruneKeepsNewestPreRestoresAndOtherCopies(t *testing.T) {
+	dir := t.TempDir()
+	createProjects(t, dir, "shop")
+	backups := createBackupDir(t, dir)
+	backup := filepath.Join(backups, "o11y-20261201T090000Z.db")
+	assertSuccess(t, execute(t, "backup", "--out="+backup, "--dir="+dir))
+	for range 3 {
+		assertSuccess(t, execute(t, "restore", backup, "--dir="+dir))
+	}
+	before := listBackups(t, dir)
+	wal := before[1].Path + "-wal"
+	writeFile(t, wal, []byte("wal"))
+
+	res := execute(t, "backup", "prune", "--keep=1", "--dir="+dir)
+
+	assertSuccess(t, res)
+	if _, err := os.Stat(wal); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("stat %s: %v, want it removed with its copy", wal, err)
+	}
+	got := make([]string, 0, 2)
+	for _, b := range listBackups(t, dir) {
+		got = append(got, b.Path)
+	}
+	want := []string{before[0].Path, backup}
+	if !slices.Equal(got, want) {
+		t.Errorf("backups = %v, want %v", got, want)
+	}
+}
+
+func TestBackupPruneRequiresKeep(t *testing.T) {
+	dir := t.TempDir()
+	createProjects(t, dir, "shop")
+	assertSuccess(t, execute(t, "restore", writeBackup(t), "--dir="+dir))
+
+	res := execute(t, "backup", "prune", "--dir="+dir)
+
+	assertFailure(t, res, "--keep is required")
+	if got := listBackups(t, dir); len(got) != 1 {
+		t.Errorf("backups = %v, want the pre-restore copy kept", got)
 	}
 }
 

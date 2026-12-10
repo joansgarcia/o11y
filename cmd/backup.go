@@ -32,6 +32,10 @@ type backupFileOutput struct {
 	Size     int64 `json:"size"`
 }
 
+type backupPruneOutput struct {
+	Removed []string `json:"removed"`
+}
+
 func newBackup() *cobra.Command {
 	var (
 		dir    string
@@ -76,7 +80,7 @@ func newBackup() *cobra.Command {
 	addDirFlag(backup.Flags(), &dir)
 	backup.Flags().StringVar(&out, "out", "", "path of the copy (default backups/o11y-<UTC>.db in the data directory)")
 	addJSONFlag(backup.Flags(), &asJSON)
-	backup.AddCommand(newBackupList())
+	backup.AddCommand(newBackupList(), newBackupPrune())
 
 	return backup
 }
@@ -110,6 +114,48 @@ func newBackupList() *cobra.Command {
 	addJSONFlag(list.Flags(), &asJSON)
 
 	return list
+}
+
+func newBackupPrune() *cobra.Command {
+	var (
+		dir    string
+		keep   int
+		asJSON bool
+	)
+
+	prune := &cobra.Command{
+		Use:   "prune --keep <n>",
+		Short: "Delete all but the n newest pre-restore copies in backups/",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !cmd.Flags().Changed("keep") {
+				cmd.PrintErrln(cmd.UsageString())
+				return errors.New("--keep is required")
+			}
+			if err := requireDir(dir); err != nil {
+				return err
+			}
+			removed, err := core.PrunePreRestores(cmd.Context(), dir, keep)
+			if err != nil {
+				return err
+			}
+			if asJSON {
+				return printJSON(cmd.OutOrStdout(), backupPruneOutput{Removed: append([]string{}, removed...)})
+			}
+			for _, path := range removed {
+				if _, err := fmt.Fprintln(cmd.OutOrStdout(), "removed", path); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	}
+
+	addDirFlag(prune.Flags(), &dir)
+	prune.Flags().IntVar(&keep, "keep", 0, "how many of the newest pre-restore copies to keep")
+	addJSONFlag(prune.Flags(), &asJSON)
+
+	return prune
 }
 
 func toBackupFileOutputs(backups []core.BackupFile) []backupFileOutput {

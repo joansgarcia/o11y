@@ -45,7 +45,7 @@ docker compose logs -f o11y
 
 Then [create the first Admin](#create-the-first-admin).
 
-The image already passes `serve --http=0.0.0.0:8090 --dir=/data`. To change a setting, set its `O11Y_*` variable under `environment`.
+The image already sets `O11Y_HTTP=0.0.0.0:8090` and passes `serve --dir=/data`. To change a setting, set its `O11Y_*` variable under `environment`.
 
 A new named volume takes the right owner from the image. To use a host directory instead, give it to uid 65532 first: `sudo chown 65532:65532 /srv/o11y`.
 
@@ -109,7 +109,7 @@ The commands apply the same rules as the web UI: a valid email that no other Adm
 
 `docker compose run --rm o11y serve --help` lists the same flags. Logs go to stdout.
 
-`GET /api/health` answers `200 {"status":"ok"}` when both databases respond and the writer is alive, and `503` otherwise. The image declares no `HEALTHCHECK`, because the distroless base has no shell or `curl` to run one.
+`GET /api/health` answers `200 {"status":"ok"}` when both databases respond and the writer is alive, and `503` otherwise. The image declares a `HEALTHCHECK`, because the distroless base has no shell or `curl` to run one. It runs `o11y healthcheck`, which calls `GET /api/health` on `O11Y_HTTP` and exits 0 on `200` and 1 otherwise. `docker ps` then shows the container as `healthy` or `unhealthy`. To move the port, change `O11Y_HTTP` rather than passing `--http` to `serve`, so the healthcheck follows it.
 
 ## The data directory
 

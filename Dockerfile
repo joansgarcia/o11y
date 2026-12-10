@@ -12,5 +12,12 @@ COPY --from=gcr.io/distroless/static-debian12:nonroot --chown=65532:65532 /home/
 VOLUME /data
 EXPOSE 8090
 
+# An env variable rather than a flag of serve, so that healthcheck, which
+# reads the same O11Y_HTTP, probes the address the server listens on.
+ENV O11Y_HTTP=0.0.0.0:8090
+
+# The base has no shell or curl, so the binary probes its own /api/health.
+HEALTHCHECK CMD ["/o11y", "healthcheck"]
+
 ENTRYPOINT ["/o11y"]
-CMD ["serve", "--http=0.0.0.0:8090", "--dir=/data"]
+CMD ["serve", "--dir=/data"]

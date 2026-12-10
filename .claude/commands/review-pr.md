@@ -24,6 +24,10 @@ If no PR is specified, review the current branch's PR. If no focus is specified,
    - dedupe overlapping findings
    - rank by severity
 5. Report findings grouped by severity
+6. If asked to publish, post one review with inline comments:
+   - one comment per finding on its diff line, with a `suggestion` block when the fix is exact
+   - findings outside the diff go in the review body
+   - use `gh api repos/{owner}/{repo}/pulls/<n>/reviews` with `event: "COMMENT"`
 
 ## Confidence Rule
 

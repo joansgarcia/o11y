@@ -1,7 +1,8 @@
 name: ci
 
-# The server part, built and tested without Node. Changes to the protocol
-# contract in docs/raw/ trigger every workflow.
+# The server part, built and tested without Node, and the Compose recipes in
+# deploy/ run against an image of it. Changes to the protocol contract in
+# docs/raw/ trigger every workflow.
 on:
   push:
     branches: [main]
@@ -13,6 +14,8 @@ on:
       - .golangci.yml
       - ui/index.html
       - docs/raw/**
+      - Dockerfile
+      - deploy/**
       - .github/workflows/ci.yml
   pull_request:
     paths: *paths
@@ -37,3 +40,12 @@ jobs:
           curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8090/api/health
           curl -fsS http://127.0.0.1:8090/ | grep -F "The web UI is not included in this build"
           bin/o11y --version | grep -F "without the web UI"
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: deploy/smoke_test.sh

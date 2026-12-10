@@ -1,0 +1,7 @@
+# DOMAIN comes from .env, through compose.yaml. Caddy redirects HTTP to HTTPS,
+# sets X-Forwarded-For and X-Forwarded-Proto, and flushes the Realtime stream
+# as it goes. It keeps no access log unless one is added here; one would record
+# the ingest_key that some SDKs send in the query string.
+{$DOMAIN} {
+	reverse_proxy o11y:8090
+}

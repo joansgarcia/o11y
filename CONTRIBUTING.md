@@ -22,6 +22,7 @@ diagnosis. The repository holds:
 | `sdks/js/`        | The JavaScript SDKs (`core`, `node`, `browser`) |
 | `examples/`       | Example apps that use the SDKs                  |
 | `bench/`          | Load generator for the ingest benchmark         |
+| `deploy/`         | The Compose recipes attached to each release    |
 | `docs/`           | Deployment guide, ADRs, and standards           |
 
 The domain terms are defined in [GLOSSARY.md](GLOSSARY.md), and architectural

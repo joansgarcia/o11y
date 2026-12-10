@@ -20,6 +20,15 @@ jobs:
           fetch-depth: 0
       - name: Check that the tag is on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      # The release attaches the recipes in deploy/ as they are, so they must
+      # already name the minor version of this tag.
+      - name: Check that the Compose recipes name this release
+        run: |
+          minor=$(echo "$GITHUB_REF_NAME" | sed -E 's/^v([0-9]+\.[0-9]+)\..*/\1/')
+          for recipe in deploy/compose.yaml deploy/caddy/compose.yaml; do
+            grep -qxF "    image: ghcr.io/joansgarcia/o11y:$minor" "$recipe" ||
+              { echo "$recipe does not use ghcr.io/joansgarcia/o11y:$minor" >&2; exit 1; }
+          done
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

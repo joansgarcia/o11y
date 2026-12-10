@@ -1,0 +1,58 @@
+# o11y behind Caddy, which gets and renews a certificate for your domain.
+# Put this file and the Caddyfile in one directory, set DOMAIN in a .env file
+# next to them, point the domain at this machine and open ports 80 and 443.
+# Guide: https://github.com/joansgarcia/o11y/blob/main/docs/deploy.md
+
+services:
+  o11y:
+    image: ghcr.io/joansgarcia/o11y:0.1
+    restart: unless-stopped
+    # More than --shutdown-timeout, so Docker never kills a graceful shutdown.
+    stop_grace_period: 30s
+    environment:
+      O11Y_LOG_FORMAT: json
+      O11Y_TRUSTED_PROXIES: 172.30.0.2/32
+    volumes:
+      - o11y_data:/data
+    networks:
+      - web
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - o11y
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env to the domain that serves o11y}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Caddy keeps its certificates and keys here; losing them means asking
+      # Let's Encrypt again, which limits how often it issues.
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      web:
+        ipv4_address: 172.30.0.2
+
+# Caddy gets a fixed address, the only one whose X-Forwarded-* headers o11y
+# trusts: not the whole subnet, whose gateway (.1) forwards traffic from the
+# host. Other containers take addresses from ip_range, so none takes Caddy's.
+# If Docker reports "Pool overlaps with other one", move the subnet, the range
+# and both mentions of 172.30.0.2 to another private /24.
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
+
+volumes:
+  o11y_data:
+    # A fixed name, so the backup commands of the guide find it.
+    name: o11y_data
+  caddy_data:
+  caddy_config:

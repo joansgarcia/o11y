@@ -14,42 +14,66 @@ The reference capacity is ~500 Events/s with an ingest p99 under 50 ms on 2 vCPU
 
 ## Run it
 
-The image `ghcr.io/joansgarcia/o11y` runs as the `nonroot` user (uid 65532) on a distroless base, and stores its data in the volume `/data`. Tags: `X.Y.Z` for each release, `X.Y` for the newest stable patch of that minor version, and `latest` for the newest stable release. Pre-releases publish only their `X.Y.Z` tag.
+There are two recipes, each a Compose file in [`deploy/`](../deploy) that every release attaches as an asset:
 
-```yaml
-# docker-compose.yml
-services:
-  o11y:
-    image: ghcr.io/joansgarcia/o11y:0.1
-    restart: unless-stopped
-    # More than --shutdown-timeout, so Docker never kills a graceful shutdown.
-    stop_grace_period: 30s
-    ports:
-      - "127.0.0.1:8090:8090"
-    environment:
-      O11Y_LOG_FORMAT: json
-    volumes:
-      - o11y_data:/data
+- **o11y alone** (`compose.yaml`): o11y on `127.0.0.1:8090`, for a trial on your machine or behind a reverse proxy you already run.
+- **o11y with Caddy** (`compose.caddy.yaml` and `Caddyfile`): o11y on your domain, with a certificate that Caddy gets and renews. This is the recipe for a server on the internet.
 
-volumes:
-  o11y_data:
-    # A fixed name, so the backup commands below find it.
-    name: o11y_data
-```
+Download the files of a release, not of `main`: the recipes name the image of their release. The commands below take the newest stable release; to pin one, replace `latest/download` with `download/vX.Y.Z`.
+
+The image `ghcr.io/joansgarcia/o11y` runs as the `nonroot` user (uid 65532) on a distroless base, and stores its data in the volume `/data`. Tags: `X.Y.Z` for each release, `X.Y` for the newest stable patch of that minor version, and `latest` for the newest stable release. Pre-releases publish only their `X.Y.Z` tag. The recipes use `X.Y`, so `docker compose pull` brings patches but never a new minor version.
+
+### o11y alone
 
 ```sh
-docker compose up -d
+mkdir o11y && cd o11y
+curl -fsSLO https://github.com/joansgarcia/o11y/releases/latest/download/compose.yaml
+docker compose up -d --wait
 curl -fsS http://127.0.0.1:8090/api/health
 docker compose logs -f o11y
 ```
 
-Then [create the first Admin](#create-the-first-admin).
+Then [create the first Admin](#create-the-first-admin). `--wait` returns once the healthcheck of the image passes, which takes up to 30 s.
 
-The image already sets `O11Y_HTTP=0.0.0.0:8090` and passes `serve --dir=/data`. To change a setting, set its `O11Y_*` variable under `environment`.
+The image already sets `O11Y_HTTP=0.0.0.0:8090` and passes `serve --dir=/data`. To change a setting, set its `O11Y_*` variable under `environment` in `compose.yaml`.
 
 A new named volume takes the right owner from the image. To use a host directory instead, give it to uid 65532 first: `sudo chown 65532:65532 /srv/o11y`.
 
-The port binds to `127.0.0.1`, so only the host reaches o11y. o11y has no built-in TLS, so do not publish the port on a public interface: the Ingest Keys would travel in plain text.
+The port binds to `127.0.0.1`, so only the host reaches o11y. o11y has no built-in TLS, so do not publish the port on a public interface: the Ingest Keys would travel in plain text. To reach it from the internet, use the recipe with Caddy or [your own proxy](#behind-another-reverse-proxy).
+
+### o11y with Caddy
+
+You need:
+
+- **A Linux server with Docker**, such as a VPS, with a public IP address.
+- **A domain or subdomain** whose DNS `A` record (and `AAAA`, for IPv6) points at that address, such as `o11y.example.com`. Check it with `dig +short o11y.example.com` before you start: Caddy cannot get a certificate until the name resolves to the server.
+- **Ports 80 and 443 open** in the server's firewall and in your provider's, TCP for both and UDP for 443 (HTTP/3). Caddy uses port 80 to prove to Let's Encrypt that it controls the domain, and redirects it to HTTPS.
+
+```sh
+mkdir o11y && cd o11y
+curl -fsSL -o compose.yaml https://github.com/joansgarcia/o11y/releases/latest/download/compose.caddy.yaml
+curl -fsSLO https://github.com/joansgarcia/o11y/releases/latest/download/Caddyfile
+echo DOMAIN=o11y.example.com > .env
+docker compose up -d --wait
+curl -fsS https://o11y.example.com/api/health
+```
+
+Then [create the first Admin](#create-the-first-admin), opening the installation URL on `https://o11y.example.com`. If the health check fails with a TLS error, `docker compose logs caddy` says why Caddy has no certificate yet, most often a DNS record or a closed port.
+
+Only Caddy publishes ports; o11y is reachable only through it. The certificates live in the volume `caddy_data`: keep it, since Let's Encrypt limits how often it issues a certificate for the same domain.
+
+The recipe gives Caddy a fixed address, `172.30.0.2` on its own network `172.30.0.0/24`, and passes it to `O11Y_TRUSTED_PROXIES` as `172.30.0.2/32`, so o11y trusts the `X-Forwarded-For` and `X-Forwarded-Proto` headers from Caddy alone. That is how o11y knows the client's IP address and that the browser reached it over HTTPS, so the session cookie gets the `Secure` attribute. If `docker compose up` fails with `Pool overlaps with other one on this address space`, another network on the server uses that range: move the addresses in `compose.yaml` (`subnet`, `ip_range`, Caddy's `ipv4_address` and `O11Y_TRUSTED_PROXIES`) to another private `/24`.
+
+### Behind another reverse proxy
+
+nginx, Traefik, a load balancer or a platform that terminates TLS all work with the recipe of o11y alone, if the proxy:
+
+- **Terminates HTTPS.** o11y has no TLS of its own.
+- **Sets `X-Forwarded-For` and `X-Forwarded-Proto`**, and o11y lists the proxy's address in `O11Y_TRUSTED_PROXIES`. Without both, o11y sees every request coming from the proxy, rate limits sign-ins of all clients together, and sends the session cookie without `Secure`. List only the proxy: o11y believes those headers from any address in the list.
+- **Keeps the `Host` header** of the request. o11y rejects a sign-in or any other change with `403 csrf_rejected` unless the browser sends `Sec-Fetch-Site: same-origin` or an `Origin` equal to that host; older browsers send only the `Origin`.
+- **Does not buffer `text/event-stream` responses**, or the Realtime streams of the UI (`GET /api/realtime`) arrive late or never. o11y sends `X-Accel-Buffering: no`, which nginx honors unless `proxy_ignore_headers` drops it. o11y writes a comment to an idle stream every 25 s, so a read timeout above 30 s keeps it open.
+- **Keeps `ingest_key` out of its access log.** An SDK that cannot set headers sends the Ingest Key as the query parameter `?ingest_key=`. An Ingest Key is not a secret, but it should not pile up in logs.
+- **Sends all traffic to one o11y.** There is one container per volume, with no replicas.
 
 ## Create the first Admin
 
@@ -144,6 +168,31 @@ docker compose cp o11y:/data/backups/o11y-20261204T093000Z.db .
 
 Without Compose, it is `docker exec <container> /o11y backup --dir=/data`. The command only reads `data.db`, and checks the integrity of the copy before it reports it. `--out` writes the copy to another path inside the container; it never overwrites a file. Keep a copy outside the volume. o11y never deletes the files in `backups/`, so remove the old ones.
 
+### Copy the backups off the server
+
+A server keeps its volume on one disk, so a backup that stays on it goes down with it. This script takes a backup, copies it out of the volume, deletes it there, and moves it to another machine. It goes next to `compose.yaml`, here `/srv/o11y`:
+
+```sh
+#!/bin/sh
+# /srv/o11y/backup.sh
+set -eu
+cd "$(dirname "$0")"
+file=$(docker compose exec -T o11y /o11y backup --dir=/data | sed -n 's/^backup written to //p')
+[ -n "$file" ] || { echo "o11y backup reported no file" >&2; exit 1; }
+mkdir -p backups
+docker compose cp "o11y:$file" backups/
+docker run --rm --quiet -v o11y_data:/data alpine rm "$file"
+rsync -a --remove-source-files backups/ backup@backup.example.com:o11y/
+```
+
+Replace the `rsync` line with whatever stores your copies, such as `rclone move backups/ remote:o11y/` for object storage. Make it executable (`chmod +x backup.sh`) and run it once by hand. Then schedule it with `crontab -e`, as a user that can run `docker`, every day at 03:15:
+
+```
+15 3 * * * /srv/o11y/backup.sh >>/var/log/o11y-backup.log 2>&1
+```
+
+Delete old copies on the other machine as you see fit, and restore one now and then to check that it works.
+
 ### Restore a backup
 
 `o11y restore` replaces `data.db`, so stop o11y first. With o11y running it exits with code `3` and changes nothing.
@@ -191,7 +240,7 @@ Before a new version migrates the schema of `data.db`, o11y writes a consistent 
 
 ## Upgrade
 
-Migrations run on start, before o11y listens. Take an offline copy, change the tag in `docker-compose.yml`, then:
+Migrations run on start, before o11y listens. Take an offline copy, change the tag in `compose.yaml`, then:
 
 ```sh
 docker compose pull
@@ -219,7 +268,7 @@ docker run --rm -v o11y_data:/data alpine sh -c '
   mv /data/data.db* /data/rollback/ &&
   cp /data/backups/pre-migrate-<from>-<to>.db /data/data.db &&
   chown -R 65532:65532 /data'
-# Put the old tag back in docker-compose.yml.
+# Put the old tag back in compose.yaml.
 docker compose up -d
 ```
 

@@ -20,7 +20,7 @@ diagnosis. The repository holds:
 | `migrations/`     | Database migrations                             |
 | `ui/`             | The web UI (Svelte 5, Tailwind CSS v4, Bits UI) |
 | `sdks/js/`        | The JavaScript SDKs (`core`, `node`, `browser`) |
-| `examples/`       | Example apps and the Compose recipes            |
+| `examples/`       | Example apps that use the SDKs                  |
 | `bench/`          | Load generator for the ingest benchmark         |
 | `scripts/`        | Compose smoke test                              |
 | `docs/`           | Deployment guide, ADRs, and standards           |

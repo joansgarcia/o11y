@@ -34,13 +34,10 @@ archives:
 
 checksum:
   name_template: checksums.txt
-  # The Compose recipes of docs/deploy.md, which an Operator downloads from
-  # the release rather than from main.
+  # The Compose file of docs/deploy.md, which an Operator downloads from the
+  # release rather than from main.
   extra_files: &deploy_files
-    - glob: examples/compose/compose.yaml
-    - glob: examples/compose/caddy/compose.yaml
-      name_template: compose.caddy.yaml
-    - glob: examples/compose/caddy/Caddyfile
+    - glob: compose.yaml
 
 # X.Y and latest point at the newest stable release, so a pre-release such as
 # v1.3.0-rc.1 only publishes its own tag.

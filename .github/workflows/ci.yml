@@ -1,7 +1,7 @@
 name: ci
 
-# The server part, built and tested without Node, and the Compose recipes in
-# examples/compose/ run against an image of it.
+# The server part, built and tested without Node, and compose.yaml run against
+# an image of it.
 on:
   push:
     branches: [main]
@@ -14,7 +14,7 @@ on:
       - ui/index.html
       - Dockerfile
       - .goreleaser.yaml
-      - examples/compose/**
+      - compose.yaml
       - scripts/smoke_test.sh
       - .github/workflows/ci.yml
   pull_request:

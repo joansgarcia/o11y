@@ -1,6 +1,5 @@
-# o11y alone: for a trial on your own machine, or behind a reverse proxy you
-# already run. To serve o11y on a domain with HTTPS, use the recipe with Caddy
-# (compose.caddy.yaml in the release).
+# o11y with Docker Compose: for a trial on your own machine, or behind a
+# reverse proxy you already run.
 # Guide: https://github.com/joansgarcia/o11y/blob/main/docs/deploy.md
 services:
   o11y:

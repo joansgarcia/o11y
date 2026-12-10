@@ -140,6 +140,17 @@ docker compose cp o11y:/data/backups/o11y-20261204T093000Z.db .
 
 Without Compose, it is `docker exec <container> /o11y backup --dir=/data`. The command only reads `data.db`, and checks the integrity of the copy before it reports it. `--out` writes the copy to another path inside the container; it never overwrites a file. Keep a copy outside the volume. o11y never deletes the files in `backups/`, so remove the old ones.
 
+`o11y backup list` shows the copies in `backups/`, newest first, with what each holds. It only reads them, so it also works with o11y running:
+
+```sh
+docker compose exec o11y /o11y backup list --dir=/data
+# CREATED (UTC)        KIND         PROJECTS  ISSUES  SIZE      FILE
+# 2026-12-05 08:12:40  pre-restore  3         412     12.4 MiB  pre-restore-20261205T081240.512Z.db
+# 2026-12-04 09:30:00  backup       3         398     12.1 MiB  o11y-20261204T093000Z.db
+```
+
+A copy it cannot read shows `?` as its Projects and Issues.
+
 ### Copy the backups off the server
 
 A server keeps its volume on one disk, so a backup that stays on it goes down with it. This script takes a backup, copies it out of the volume, deletes it there, and moves it to another machine. It goes next to `compose.yaml`, here `/srv/o11y`:
@@ -178,7 +189,7 @@ docker compose start o11y
 
 For a backup that is still in the volume, drop `-v` and pass its path, `/data/backups/<file>`. The file must be readable by uid 65532.
 
-Before it changes anything, the command checks the integrity of the backup and refuses one with a newer schema than the image; an older one is migrated on the next start. It moves the current `data.db` to `backups/pre-restore-<UTC>.db`, so restoring that file undoes the restore. The exception is a `data.db` too damaged to take its WAL into it: the WAL is then kept as `pre-restore-<UTC>.db-wal`, and `o11y restore` refuses the pair, which is only good for recovery with SQLite tools.
+Before it changes anything, the command checks the integrity of the backup and refuses one with a newer schema than the image; an older one is migrated on the next start. It moves the current `data.db` to `backups/pre-restore-<UTC>.db`, so `o11y restore --undo`, which restores the newest of those files, undoes the restore. A second `--undo` redoes it. The exception is a `data.db` too damaged to take its WAL into it: the WAL is then kept as `pre-restore-<UTC>.db-wal`, and `o11y restore` refuses the pair, which is only good for recovery with SQLite tools.
 
 `ingest.db` is kept: the Events still queued in it are processed into the restored data on the next start.
 

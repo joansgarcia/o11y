@@ -3,6 +3,9 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"io"
+	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -13,6 +16,20 @@ import (
 
 type backupOutput struct {
 	Path string `json:"path"`
+}
+
+type backupListOutput struct {
+	Backups []backupFileOutput `json:"backups"`
+}
+
+type backupFileOutput struct {
+	Path      string    `json:"path"`
+	Kind      string    `json:"kind"`
+	CreatedAt time.Time `json:"created_at"`
+	// Projects and Issues are null if the file cannot be read.
+	Projects *int  `json:"projects"`
+	Issues   *int  `json:"issues"`
+	Size     int64 `json:"size"`
 }
 
 func newBackup() *cobra.Command {
@@ -59,6 +76,82 @@ func newBackup() *cobra.Command {
 	addDirFlag(backup.Flags(), &dir)
 	backup.Flags().StringVar(&out, "out", "", "path of the copy (default backups/o11y-<UTC>.db in the data directory)")
 	addJSONFlag(backup.Flags(), &asJSON)
+	backup.AddCommand(newBackupList())
 
 	return backup
+}
+
+func newBackupList() *cobra.Command {
+	var (
+		dir    string
+		asJSON bool
+	)
+
+	list := &cobra.Command{
+		Use:   "list",
+		Short: "List the copies in backups/, newest first, also while the server runs",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := requireDir(dir); err != nil {
+				return err
+			}
+			backups, err := core.ListBackups(cmd.Context(), dir)
+			if err != nil {
+				return err
+			}
+			if asJSON {
+				return printJSON(cmd.OutOrStdout(), backupListOutput{Backups: toBackupFileOutputs(backups)})
+			}
+			return printBackups(cmd.OutOrStdout(), backups)
+		},
+	}
+
+	addDirFlag(list.Flags(), &dir)
+	addJSONFlag(list.Flags(), &asJSON)
+
+	return list
+}
+
+func toBackupFileOutputs(backups []core.BackupFile) []backupFileOutput {
+	items := make([]backupFileOutput, len(backups))
+	for i, b := range backups {
+		items[i] = backupFileOutput{Path: b.Path, Kind: string(b.Kind), CreatedAt: b.CreatedAt, Size: b.Size}
+		if b.Contents != nil {
+			items[i].Projects = &b.Contents.Projects
+			items[i].Issues = &b.Contents.Issues
+		}
+	}
+	return items
+}
+
+func printBackups(w io.Writer, backups []core.BackupFile) error {
+	rows := make([][]string, 0, len(backups))
+	for _, b := range backups {
+		projects, issues := "?", "?"
+		if b.Contents != nil {
+			projects, issues = strconv.Itoa(b.Contents.Projects), strconv.Itoa(b.Contents.Issues)
+		}
+		rows = append(rows, []string{
+			b.CreatedAt.Format(time.DateTime),
+			string(b.Kind),
+			projects,
+			issues,
+			formatSize(b.Size),
+			filepath.Base(b.Path),
+		})
+	}
+	return printTable(w, []string{"CREATED (UTC)", "KIND", "PROJECTS", "ISSUES", "SIZE", "FILE"}, rows)
+}
+
+func formatSize(bytes int64) string {
+	const unit = 1024
+	if bytes < unit {
+		return fmt.Sprintf("%d B", bytes)
+	}
+	size, exp := float64(bytes)/unit, 0
+	for size >= unit && exp < 3 {
+		size /= unit
+		exp++
+	}
+	return fmt.Sprintf("%.1f %ciB", size, "KMGT"[exp])
 }

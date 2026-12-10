@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -9,15 +10,47 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 )
 
 const (
 	backupDir        = "backups"
 	backupTimeFormat = "20060102T150405Z"
-	backupMode       = 0o640
-	snapshotMode     = 0o644
+	// A restore and its undo often run within the same second.
+	preRestoreTimeFormat = "20060102T150405.000Z"
+	backupMode           = 0o640
+	snapshotMode         = 0o644
 )
+
+const (
+	BackupKindBackup     BackupKind = "backup"
+	BackupKindPreRestore BackupKind = "pre-restore"
+	BackupKindPreMigrate BackupKind = "pre-migrate"
+)
+
+var backupPrefixes = map[string]BackupKind{
+	"o11y-":        BackupKindBackup,
+	"pre-restore-": BackupKindPreRestore,
+	"pre-migrate-": BackupKindPreMigrate,
+}
+
+type BackupKind string
+
+type BackupFile struct {
+	Path      string
+	Kind      BackupKind
+	CreatedAt time.Time
+	Size      int64
+	// Contents is nil if the file cannot be read as a data.db.
+	Contents *BackupContents
+}
+
+type BackupContents struct {
+	Projects int
+	Issues   int
+}
 
 type SchemaVersions struct {
 	Ingest int
@@ -32,7 +65,7 @@ func Backup(ctx context.Context, s *Database, out string, now time.Time) (string
 		if _, err := CreateBackupDir(s.dir); err != nil {
 			return "", err
 		}
-		out = formatBackupPath(s.dir, "o11y", now)
+		out = formatBackupPath(s.dir, "o11y", now.UTC().Format(backupTimeFormat))
 	}
 	if err := requireAbsent(out); err != nil {
 		return "", err
@@ -116,6 +149,49 @@ func Restore(ctx context.Context, dir, source string, latest SchemaVersions, now
 	return previous, nil
 }
 
+// ListBackups lists the copies of data.db in the backups directory of dir,
+// newest first. It only reads them, so it works while a server runs.
+func ListBackups(ctx context.Context, dir string) ([]BackupFile, error) {
+	entries, err := os.ReadDir(filepath.Join(dir, backupDir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("list backups: %w", err)
+	}
+
+	backups := make([]BackupFile, 0, len(entries))
+	for _, entry := range entries {
+		kind, stamp, ok := parseBackupName(entry.Name())
+		if !ok || !entry.Type().IsRegular() {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return nil, fmt.Errorf("list backups: %w", err)
+		}
+		// Only o11y- and pre-restore- carry the time in their name. Parsing
+		// accepts the milliseconds of pre-restore- too.
+		created, err := time.Parse(backupTimeFormat, stamp)
+		if err != nil {
+			created = info.ModTime()
+		}
+		path := filepath.Join(dir, backupDir, entry.Name())
+		backups = append(backups, BackupFile{
+			Path:      path,
+			Kind:      kind,
+			CreatedAt: created.UTC(),
+			Size:      info.Size(),
+			Contents:  readContents(ctx, path),
+		})
+	}
+
+	slices.SortFunc(backups, func(a, b BackupFile) int {
+		return cmp.Or(b.CreatedAt.Compare(a.CreatedAt), strings.Compare(b.Path, a.Path))
+	})
+	return backups, nil
+}
+
 func CreateBackupDir(dir string) (string, error) {
 	path := filepath.Join(dir, backupDir)
 	if err := os.MkdirAll(path, dirMode); err != nil {
@@ -131,8 +207,8 @@ func CheckVersion(name string, version, supported int) error {
 	return nil
 }
 
-func formatBackupPath(dir, prefix string, now time.Time) string {
-	return filepath.Join(dir, backupDir, prefix+"-"+now.UTC().Format(backupTimeFormat)+".db")
+func formatBackupPath(dir, prefix, stamp string) string {
+	return filepath.Join(dir, backupDir, prefix+"-"+stamp+".db")
 }
 
 // refuseNewer lets an unreadable or missing file pass, because replacing a
@@ -246,7 +322,7 @@ func keepPrevious(ctx context.Context, dir string, now time.Time) (string, error
 	if _, err := CreateBackupDir(dir); err != nil {
 		return "", err
 	}
-	previous := formatBackupPath(dir, "pre-restore", now)
+	previous := formatBackupPath(dir, "pre-restore", now.UTC().Format(preRestoreTimeFormat))
 	if err := requireAbsent(previous); err != nil {
 		return "", err
 	}
@@ -308,4 +384,44 @@ func removeIfPresent(path string) error {
 		return nil
 	}
 	return err
+}
+
+func parseBackupName(name string) (kind BackupKind, stamp string, ok bool) {
+	base, isDB := strings.CutSuffix(name, ".db")
+	if !isDB {
+		return "", "", false
+	}
+	for prefix, kind := range backupPrefixes {
+		if stamp, found := strings.CutPrefix(base, prefix); found {
+			return kind, stamp, true
+		}
+	}
+	return "", "", false
+}
+
+func readContents(ctx context.Context, path string) *BackupContents {
+	db, err := openImmutable(path)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = db.Close() }()
+
+	// A pre-migrate copy may predate live_projects.
+	var views int
+	if db.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type = 'view' AND name = 'live_projects'").Scan(&views) != nil {
+		return nil
+	}
+	projects := "projects"
+	if views > 0 {
+		projects = "live_projects"
+	}
+
+	var c BackupContents
+	err = db.QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT (SELECT count(*) FROM %[1]s),
+			(SELECT count(*) FROM issues WHERE project_id IN (SELECT id FROM %[1]s))`, projects)).Scan(&c.Projects, &c.Issues)
+	if err != nil {
+		return nil
+	}
+	return &c
 }

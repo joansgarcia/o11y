@@ -1,7 +1,7 @@
 name: ci
 
 # The server part, built and tested without Node, and the Compose recipes in
-# deploy/ run against an image of it. Changes to the protocol contract in
+# build/compose/ run against an image of it. Changes to the protocol contract in
 # raw/ trigger every workflow.
 on:
   push:
@@ -14,8 +14,7 @@ on:
       - .golangci.yml
       - ui/index.html
       - raw/**
-      - Dockerfile
-      - deploy/**
+      - build/**
       - .github/workflows/ci.yml
   pull_request:
     paths: *paths
@@ -48,4 +47,4 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: deploy/smoke_test.sh
+      - run: build/compose/smoke_test.sh

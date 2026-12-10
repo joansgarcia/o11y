@@ -14,7 +14,7 @@ The reference capacity is ~500 Events/s with an ingest p99 under 50 ms on 2 vCPU
 
 ## Run it
 
-There are two recipes, each a Compose file in [`deploy/`](../deploy) that every release attaches as an asset:
+There are two recipes, each a Compose file in [`build/compose/`](../build/compose) that every release attaches as an asset:
 
 - **o11y alone** (`compose.yaml`): o11y on `127.0.0.1:8090`, for a trial on your machine or behind a reverse proxy you already run.
 - **o11y with Caddy** (`compose.caddy.yaml` and `Caddyfile`): o11y on your domain, with a certificate that Caddy gets and renews. This is the recipe for a server on the internet.

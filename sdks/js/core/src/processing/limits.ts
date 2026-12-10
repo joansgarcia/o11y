@@ -1,4 +1,4 @@
-import type { O11YEvent } from '../event/event.generated.ts'
+import type { O11YEvent } from '../event/schema.ts'
 import { MAX_BREADCRUMB_MESSAGE, PROTOCOL_MAX_BREADCRUMBS } from '../event/breadcrumbs.ts'
 import { MAX_EXTRA_BYTES, toTags, toUser } from '../event/context.ts'
 import { MAX_EXCEPTIONS, MAX_MESSAGE } from '../event/exceptions.ts'

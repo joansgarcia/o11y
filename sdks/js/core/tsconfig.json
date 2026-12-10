@@ -5,5 +5,5 @@
     "types": ["node"],
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "scripts", "tsdown.config.ts"]
+  "include": ["src", "tsdown.config.ts"]
 }

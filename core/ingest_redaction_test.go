@@ -2,8 +2,6 @@ package core_test
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -11,26 +9,61 @@ import (
 	"github.com/joansgarcia/o11y/core"
 )
 
-type redactionFixture struct {
-	Name   string          `json:"-"`
-	Terms  []string        `json:"terms"`
-	Input  json.RawMessage `json:"input"`
-	Output json.RawMessage `json:"output"`
-}
+func TestRedactionIsStoredAtEveryLevel(t *testing.T) {
+	const r = core.RedactionMarker
+	cases := []struct {
+		name          string
+		terms         []string
+		input, output object
+	}{
+		{
+			name: "sensitive keys in extra, tags, contexts and Breadcrumb data",
+			input: protocolEvent(1,
+				set("extra", object{"user_password": "hunter2", "X-Api-Key": "abc123", "order": 42, "nested": object{"Session-Id": "s-1", "list": []any{object{"token": "t-1", "plan": "pro"}}, "Private_Key": object{"pem": "---"}}}),
+				set("tags", object{"auth_header": "x", "plan": "pro"}),
+				set("contexts", object{"browser": object{"name": "chrome", "cookie": "a=b"}}),
+				set("breadcrumbs", []any{object{"timestamp": "2026-11-27T09:59:59.000Z", "type": "http", "data": object{"csrf": "x", "status": 200}}}),
+			),
+			output: protocolEvent(1,
+				set("extra", object{"user_password": r, "X-Api-Key": r, "order": 42, "nested": object{"Session-Id": r, "list": []any{object{"token": r, "plan": "pro"}}, "Private_Key": r}}),
+				set("tags", object{"auth_header": r, "plan": "pro"}),
+				set("contexts", object{"browser": object{"name": "chrome", "cookie": r}}),
+				set("breadcrumbs", []any{object{"timestamp": "2026-11-27T09:59:59.000Z", "type": "http", "data": object{"csrf": r, "status": 200}}}),
+			),
+		},
+		{
+			name: "URLs in request, Breadcrumbs and extra",
+			input: protocolEvent(1,
+				set("request", object{"url": "https://ann:pa55@shop.example.com/cart?token=abc&page=2#top", "method": "GET"}),
+				set("breadcrumbs", []any{object{"timestamp": "2026-11-27T09:59:59.000Z", "type": "http", "message": "GET https://bob:s3cret@api.example.com/v1", "data": object{"url": "https://api.example.com/v1?session_id=xyz&q=1"}}}),
+				set("extra", object{"callback": "https://hooks.example.com/notify?secret=s&id=7"}),
+			),
+			output: protocolEvent(1,
+				set("request", object{"url": "https://" + r + "@shop.example.com/cart?token=" + r + "&page=2#top", "method": "GET"}),
+				set("breadcrumbs", []any{object{"timestamp": "2026-11-27T09:59:59.000Z", "type": "http", "message": "GET https://" + r + "@api.example.com/v1", "data": object{"url": "https://api.example.com/v1?session_id=" + r + "&q=1"}}}),
+				set("extra", object{"callback": "https://hooks.example.com/notify?secret=" + r + "&id=7"}),
+			),
+		},
+		{
+			name:   "the terms of the Project",
+			terms:  []string{"order-ref"},
+			input:  protocolEvent(1, set("extra", object{"order_ref": "A-1", "OrderRef2": "B-2", "total": 10}), set("tags", object{"orderref": "x"})),
+			output: protocolEvent(1, set("extra", object{"order_ref": r, "OrderRef2": r, "total": 10}), set("tags", object{"orderref": r})),
+		},
+	}
 
-func TestRedactionFixturesAreStoredAsExpected(t *testing.T) {
-	for _, f := range loadRedactionFixtures(t) {
-		t.Run(f.Name, func(t *testing.T) {
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
 			e := newEndpoint(t, withProcess())
 			project, key := createProject(t, e)
-			if f.Terms != nil {
-				project.RedactionTerms = f.Terms
+			if c.terms != nil {
+				project.RedactionTerms = c.terms
 				if _, err := e.Projects.Update(t.Context(), project); err != nil {
 					t.Fatalf("add terms: %v", err)
 				}
 			}
 
-			if status, body := postEvents(t, e, key, string(f.Input)); status != 202 {
+			if status, body := postEvents(t, e, key, encode(c.input)); status != 202 {
 				t.Fatalf("response = %d %s, want 202", status, body)
 			}
 
@@ -39,11 +72,9 @@ func TestRedactionFixturesAreStoredAsExpected(t *testing.T) {
 			if len(stored) != 1 {
 				t.Fatalf("stored Events = %d, want 1", len(stored))
 			}
-			got, want := generic(t, stored[0].Event), generic(t, decodeEvent(t, f.Output))
+			got, want := generic(t, stored[0].Event), generic(t, decodeEvent(t, json.RawMessage(encode(c.output))))
 			if !reflect.DeepEqual(got, want) {
-				gotJSON, _ := json.Marshal(got)
-				wantJSON, _ := json.Marshal(want)
-				t.Errorf("stored Event =\n%s\nwant\n%s", gotJSON, wantJSON)
+				t.Errorf("stored Event =\n%s\nwant\n%s", encode(got), encode(want))
 			}
 		})
 	}
@@ -254,25 +285,4 @@ func generic(t *testing.T, e core.RawEvent) any {
 		t.Fatalf("decode Event: %v", err)
 	}
 	return v
-}
-
-func loadRedactionFixtures(t *testing.T) []redactionFixture {
-	t.Helper()
-
-	paths, err := filepath.Glob(filepath.Join(fixturesDir, "redaction", "*.json"))
-	if err != nil || len(paths) == 0 {
-		t.Fatalf("find Redaction fixtures: %v", err)
-	}
-	fixtures := make([]redactionFixture, len(paths))
-	for i, path := range paths {
-		content, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatalf("read fixture: %v", err)
-		}
-		if err := json.Unmarshal(content, &fixtures[i]); err != nil {
-			t.Fatalf("decode fixture %s: %v", path, err)
-		}
-		fixtures[i].Name = strings.TrimSuffix(filepath.Base(path), ".json")
-	}
-	return fixtures
 }

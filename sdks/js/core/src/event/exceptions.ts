@@ -1,4 +1,4 @@
-import type { O11YEvent } from './event.generated.ts'
+import type { O11YEvent } from './schema.ts'
 import type { InAppRules } from './stack.ts'
 import { stringify } from '../utils/json.ts'
 import { truncateCodePoints } from '../utils/text.ts'

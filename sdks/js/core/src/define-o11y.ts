@@ -1,7 +1,7 @@
 import type { BaseClient, CaptureContext, ClientOptions } from './client.ts'
 import type { BreadcrumbInput } from './event/breadcrumbs.ts'
 import type { ContextName, User } from './event/context.ts'
-import type { Context } from './event/event.generated.ts'
+import type { Context } from './event/schema.ts'
 import { LOG_PREFIX } from './client.ts'
 
 export interface Enabled {

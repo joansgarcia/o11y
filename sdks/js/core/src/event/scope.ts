@@ -1,5 +1,5 @@
 import type { ContextName, User } from './context.ts'
-import type { Breadcrumb, Context } from './event.generated.ts'
+import type { Breadcrumb, Context } from './schema.ts'
 import { isRecord } from '../utils/json.ts'
 import { isContextName, toContext } from './context.ts'
 

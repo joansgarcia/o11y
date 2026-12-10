@@ -1,8 +1,7 @@
 name: ci
 
 # The server part, built and tested without Node, and the Compose recipes in
-# build/compose/ run against an image of it. Changes to the protocol contract in
-# raw/ trigger every workflow.
+# build/compose/ run against an image of it.
 on:
   push:
     branches: [main]
@@ -13,7 +12,6 @@ on:
       - Makefile
       - .golangci.yml
       - ui/index.html
-      - raw/**
       - build/**
       - .github/workflows/ci.yml
   pull_request:

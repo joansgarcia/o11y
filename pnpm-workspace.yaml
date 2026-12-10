@@ -20,7 +20,6 @@ catalogs:
     eslint-plugin-format: ^2.0.1
     eslint-plugin-svelte: ^3.24.1
     jiti: ^2.7.0
-    json-schema-to-typescript: ^16.0.0
     svelte-eslint-parser: ^1.13.0
     tsdown: ^0.23.8
     typescript: ~6.0.3
@@ -38,9 +37,9 @@ catalogs:
     svelte-check: ^4.7.8
   testing:
     '@playwright/test': ^1.50.0
-    ajv: ^8.20.0
-    ajv-formats: ^3.0.1
     jsdom: ^31.0.1
     vitest: ^5.1.2
   types:
     '@types/node': ^24.0.0
+  validation:
+    valibot: ^1.6.0

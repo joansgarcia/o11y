@@ -1,4 +1,4 @@
-import type { O11YEvent } from '../event/event.generated.ts'
+import type { O11YEvent } from '../event/schema.ts'
 
 const MARKER = '[redacted]'
 const DEFAULT_TERMS: readonly string[] = [

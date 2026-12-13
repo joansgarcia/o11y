@@ -1,5 +1,18 @@
 # @geto11y/browser
 
+## 0.3.0
+
+### Minor Changes
+
+- 703f07e: Add `o11y.setRequest({ url, method })`, which fills the `request` of the Events captured after it. In `@geto11y/node`, call it inside `o11y.withScope` to keep it to one request. The query string is sent with its sensitive values redacted, and a `url` over 2048 characters is cut. `o11y.setRequest(null)` clears it.
+
+### Patch Changes
+
+- 703f07e: Redact the sensitive values of a URL that were sent as they were: the parameters of its fragment (`#access_token=…`), those of a URL inside another (`?next=/cart?token=…`, encoded or not), and the `user:pass@` of a URL without a scheme.
+- Updated dependencies [703f07e]
+- Updated dependencies [703f07e]
+  - @geto11y/core@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

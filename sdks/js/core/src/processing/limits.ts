@@ -1,12 +1,16 @@
-import type { O11YEvent } from '../event/schema.ts'
+import type { EventRequest, O11YEvent } from '../event/schema.ts'
 import { MAX_BREADCRUMB_MESSAGE, PROTOCOL_MAX_BREADCRUMBS } from '../event/breadcrumbs.ts'
-import { MAX_EXTRA_BYTES, toTags, toUser } from '../event/context.ts'
+import { MAX_EXTRA_BYTES, toRequest, toTags, toUser } from '../event/context.ts'
 import { MAX_EXCEPTIONS, MAX_MESSAGE } from '../event/exceptions.ts'
 import { dropMiddle } from '../event/stack.ts'
 import { asRecord, byteLength, isRecord } from '../utils/json.ts'
 import { truncateCodePoints } from '../utils/text.ts'
 
 const MAX_EVENT_BYTES = 128 * 1024
+// The protocol sets no limit for these, but the server rejects the whole batch
+// of an Event over MAX_EVENT_BYTES.
+const MAX_REQUEST_URL = 2048
+const MAX_REQUEST_METHOD = 32
 
 // Runs again after Redaction and after beforeSend: both can lengthen a value
 // that was within its limit when the Event was built.
@@ -23,6 +27,8 @@ export function fitFields(event: O11YEvent): O11YEvent {
     assign(event, 'tags', toTags(asRecord(event.tags)))
   if (event.user !== undefined)
     assign(event, 'user', toUser(event.user))
+  if (event.request !== undefined)
+    assign(event, 'request', fitRequest(event.request))
   if (event.extra !== undefined && (!isRecord(event.extra) || byteLength(JSON.stringify(event.extra)) > MAX_EXTRA_BYTES))
     delete event.extra
 
@@ -51,7 +57,18 @@ export function fitSize(event: O11YEvent): O11YEvent {
   return event
 }
 
-function assign<K extends 'tags' | 'user'>(event: O11YEvent, field: K, value: O11YEvent[K]): void {
+// Not done when the request is set: cutting a secret in two before Redaction
+// would keep it from being recognized.
+function fitRequest(value: unknown): EventRequest | undefined {
+  const request = toRequest(value)
+  if (request?.url !== undefined)
+    request.url = truncateCodePoints(request.url, MAX_REQUEST_URL)
+  if (request?.method !== undefined)
+    request.method = truncateCodePoints(request.method, MAX_REQUEST_METHOD)
+  return request
+}
+
+function assign<K extends 'tags' | 'user' | 'request'>(event: O11YEvent, field: K, value: O11YEvent[K]): void {
   if (value === undefined)
     delete event[field]
   else

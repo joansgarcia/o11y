@@ -1,5 +1,5 @@
 import type { BreadcrumbInput } from './event/breadcrumbs.ts'
-import type { ContextName, User } from './event/context.ts'
+import type { ContextName, RequestInput, User } from './event/context.ts'
 import type { Context, O11YEvent } from './event/schema.ts'
 import type { InAppPattern, InAppRules } from './event/stack.ts'
 import type { RedactionTerms } from './processing/redaction.ts'
@@ -96,6 +96,12 @@ export abstract class BaseClient {
 
   setUser(user: User | null): void {
     this.changeScope('setUser', scope => scope.setUser(user))
+  }
+
+  // The request being served. In Node, call it inside withScope so it does not
+  // reach the Events of other requests.
+  setRequest(request: RequestInput | null): void {
+    this.changeScope('setRequest', scope => scope.setRequest(request))
   }
 
   setTag(key: string, value: string): void {
@@ -250,6 +256,9 @@ export abstract class BaseClient {
     const user = toUser(context.user) ?? toUser(scope.user)
     if (user)
       event.user = user
+
+    if (scope.request)
+      event.request = scope.request
 
     const extra = toExtra({
       ...scope.extra,

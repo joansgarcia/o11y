@@ -1,10 +1,11 @@
-import type { ContextName, User } from './context.ts'
-import type { Breadcrumb, Context } from './schema.ts'
+import type { ContextName, RequestInput, User } from './context.ts'
+import type { Breadcrumb, Context, EventRequest } from './schema.ts'
 import { isRecord } from '../utils/json.ts'
-import { isContextName, toContext } from './context.ts'
+import { isContextName, toContext, toRequest } from './context.ts'
 
 export class Scope {
   user: User | undefined
+  request: EventRequest | undefined
   tags: Record<string, unknown> = {}
   extra: Record<string, unknown> = {}
   contexts: Partial<Record<ContextName, Context>> = {}
@@ -12,6 +13,13 @@ export class Scope {
 
   setUser(user: User | null): void {
     this.user = user ?? undefined
+  }
+
+  setRequest(request: RequestInput | null): void {
+    // Cleared first: reading the new one can throw, and the previous one must
+    // not stay in its place.
+    this.request = undefined
+    this.request = toRequest(request)
   }
 
   setTag(key: string, value: string): void {
@@ -50,6 +58,7 @@ export class Scope {
   clone(): Scope {
     const copy = new Scope()
     copy.user = this.user
+    copy.request = this.request
     copy.tags = { ...this.tags }
     copy.extra = { ...this.extra }
     copy.contexts = { ...this.contexts }

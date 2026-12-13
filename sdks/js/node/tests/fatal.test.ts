@@ -5,6 +5,7 @@ import { runScript } from './support/child-process.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
 const FATAL = fileURLToPath(new URL('./fixtures/fatal.ts', import.meta.url))
+const FATAL_IN_SCOPE = fileURLToPath(new URL('./fixtures/fatal-in-scope.ts', import.meta.url))
 
 let server: IngestServer
 
@@ -148,6 +149,22 @@ describe('a rejection whose reason is not an Error', () => {
         ],
       }),
     ])
+  })
+})
+
+describe('fatal errors of concurrent scopes', () => {
+  it('are sent each with the request of the scope it came from', async () => {
+    const exit = await runScript(FATAL_IN_SCOPE, {
+      env: { O11Y_ENDPOINT: server.endpoint },
+    })
+
+    const events = server.received.flatMap(request => request.events)
+    const requests = Object.fromEntries(events.map(event => [event.exceptions[0].message, event.request]))
+    expect(exit).toEqual({ code: 0, stderr: '' })
+    expect(requests).toEqual({
+      thrown: { method: 'GET', url: '/throws' },
+      rejected: { method: 'POST', url: '/rejects' },
+    })
   })
 })
 

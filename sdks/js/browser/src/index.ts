@@ -18,5 +18,6 @@ export type {
   EventHint,
   Level,
   O11yEvent,
+  RequestInput,
   User,
 } from '@geto11y/core'

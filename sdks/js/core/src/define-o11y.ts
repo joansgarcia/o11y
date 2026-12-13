@@ -1,6 +1,6 @@
 import type { BaseClient, CaptureContext, ClientOptions } from './client.ts'
 import type { BreadcrumbInput } from './event/breadcrumbs.ts'
-import type { ContextName, User } from './event/context.ts'
+import type { ContextName, RequestInput, User } from './event/context.ts'
 import type { Context } from './event/schema.ts'
 import { LOG_PREFIX } from './client.ts'
 
@@ -15,6 +15,7 @@ export interface O11y<Options, Client> {
   client: () => Client | undefined
   captureException: (error: unknown, context?: CaptureContext) => string | undefined
   setUser: (user: User | null) => void
+  setRequest: (request: RequestInput | null) => void
   setTag: (key: string, value: string) => void
   setTags: (tags: Record<string, string>) => void
   setExtra: (key: string, value: unknown) => void
@@ -48,6 +49,7 @@ export function defineO11y<Options extends ClientOptions, Client extends BaseCli
     client: () => client,
     captureException: (error, context) => client?.captureException(error, context),
     setUser: user => client?.setUser(user),
+    setRequest: request => client?.setRequest(request),
     setTag: (key, value) => client?.setTag(key, value),
     setTags: tags => client?.setTags(tags),
     setExtra: (key, value) => client?.setExtra(key, value),

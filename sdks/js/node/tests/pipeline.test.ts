@@ -280,6 +280,24 @@ describe('groupKey', () => {
 })
 
 describe('limits', () => {
+  it('cuts a request too long to fit in an Event, and keeps the stack', async () => {
+    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
+    client.setRequest({
+      method: 'M'.repeat(140_000),
+      url: `/cart?state=${'s'.repeat(140_000)}`,
+    })
+
+    client.captureException(new Error('x'))
+    await client.flush()
+    const { events, schemaErrors } = await server.next()
+
+    expect(schemaErrors).toEqual([])
+    expect(events[0]!.request.url).toMatch(/^\/cart\?state=s+$/)
+    expect(events[0]!.request.url).toHaveLength(2048)
+    expect(events[0]!.request.method).toHaveLength(32)
+    expect(events[0]!.exceptions[0].frames).not.toHaveLength(0)
+  })
+
   it('trims what beforeSend makes longer than the protocol allows', async () => {
     const client = new O11yClient({
       endpoint: server.endpoint,
@@ -292,6 +310,9 @@ describe('limits', () => {
         ]))
         event.user = {
           id: 'u'.repeat(300),
+        }
+        event.request = {
+          url: `/${'p'.repeat(3000)}`,
         }
         event.extra = {
           blob: 'x'.repeat(20000),
@@ -317,6 +338,7 @@ describe('limits', () => {
     expect(Object.keys(events[0]!.tags)).toHaveLength(50)
     expect(events[0]!.tags.t0).toHaveLength(200)
     expect(events[0]!.user.id).toHaveLength(200)
+    expect(events[0]!.request.url).toHaveLength(2048)
     expect(events[0]!.extra).toBeUndefined()
     expect(events[0]!.breadcrumbs).toHaveLength(100)
     expect(events[0]!.breadcrumbs[99].message).toHaveLength(1024)

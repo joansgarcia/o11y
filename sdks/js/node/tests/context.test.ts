@@ -156,6 +156,59 @@ describe('global context', () => {
   })
 })
 
+describe('setRequest', () => {
+  it('sends only the url and method of a whole request object, as they were when it was set', async () => {
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    const incoming = {
+      method: 'POST',
+      url: '/api/cart',
+      headers: { cookie: 'sid=1' },
+    }
+
+    o11y.setRequest(incoming)
+    // Express rewrites req.url while a mounted router runs.
+    incoming.url = '/cart'
+    o11y.captureException(new Error('x'))
+    await o11y.flush()
+    const { events } = await server.next()
+
+    expect(events[0]!.request).toEqual({ method: 'POST', url: '/api/cart' })
+  })
+
+  it.each([
+    {
+      name: 'leaves out a url that is not a string',
+      next: {
+        method: 'GET',
+        url: new URL('https://shop.example/'),
+      },
+      sent: { method: 'GET' },
+    },
+    { name: 'does not keep the previous request when the new one is not valid', next: 'GET /cart', sent: undefined },
+    {
+      name: 'does not keep the previous request when reading the new one throws',
+      next: {
+        get url() {
+          throw new Error('not readable')
+        },
+      },
+      sent: undefined,
+    },
+    { name: 'stops sending the request once it is cleared', next: null, sent: undefined },
+  ])('$name', async ({ next, sent }) => {
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+    o11y.setRequest({ method: 'POST', url: '/previous' })
+
+    o11y.setRequest(next as never)
+    o11y.captureException(new Error('x'))
+    await o11y.flush()
+    const { events, schemaErrors } = await server.next()
+
+    expect(schemaErrors).toEqual([])
+    expect(events[0]!.request).toEqual(sent)
+  })
+})
+
 describe('addBreadcrumb', () => {
   it('sends the Breadcrumbs from the oldest to the newest', async () => {
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })

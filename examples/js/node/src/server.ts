@@ -101,6 +101,7 @@ async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
     return
   }
 
+  o11y.setRequest(req)
   o11y.setTag('route', url.pathname)
   try {
     respond(res, 200, await route.run(url))

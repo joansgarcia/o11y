@@ -24,26 +24,22 @@ var (
 	jwtPattern      = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`)
 	bearerPattern   = regexp.MustCompile(`(?i)\b(bearer)\s+[A-Za-z0-9\-._~+/]+=*`)
 	userinfoPattern = regexp.MustCompile(`\b([A-Za-z][A-Za-z0-9+.-]*://)[^\s/?#@:]+:[^\s/?#@]*@`)
+	// relativeUserinfoPattern matches a URL without a scheme, which
+	// userinfoPattern does not.
+	relativeUserinfoPattern = regexp.MustCompile(`^//[^\s/?#@:]+:[^\s/?#@]*@`)
 	// cardPattern finds runs of 13 to 19 digits, optionally grouped by
 	// spaces or dashes; isCard then checks their Luhn digit.
 	cardPattern = regexp.MustCompile(`\b\d(?:[ -]?\d){12,18}\b`)
 	urlPattern  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
+	// encodedParamsPattern finds an encoded ? or #, which starts the
+	// parameters of a URL encoded inside another.
+	encodedParamsPattern = regexp.MustCompile(`(?i)%3F|%23`)
 )
 
 type redactionRules struct {
 	terms []string
 }
 
-// Redact returns e with its sensitive values redacted, using
-// DefaultRedactionTerms plus terms, the extra key terms of its Project. It
-// leaves e as it is.
-//
-// Values under a sensitive key are redacted whole, in extra (at any
-// depth), contexts, tags, Breadcrumb data and the query of URLs. Cards,
-// Bearer tokens, JWTs and the user:pass@ of URLs are redacted as fragments
-// of messages, raw stacks, Breadcrumb messages, extra and URLs. type,
-// frames, event_id, timestamp, platform, sdk, level, environment, release
-// and the Custom Group Key are never redacted.
 func Redact(e RawEvent, terms []string) RawEvent {
 	r := newRedactionRules(terms)
 
@@ -167,31 +163,74 @@ func (r redactionRules) redactDataString(s string) string {
 	return s
 }
 
-// redactURL redacts the values of the sensitive query parameters of u and
-// its fragments. It edits u as text, so the rest stays byte for byte.
 func (r redactionRules) redactURL(u string) string {
 	u = redactText(u)
-	start := strings.IndexByte(u, '?')
+	u = relativeUserinfoPattern.ReplaceAllLiteralString(u, "//"+RedactionMarker+"@")
+	return redactParams(u, func(param string) string {
+		return r.redactEncodedURL(r.redactParam(param))
+	})
+}
+
+func (r redactionRules) redactParam(param string) string {
+	start := 0
+	for {
+		name, _, hasValue := strings.Cut(param[start:], "=")
+		if !hasValue {
+			return param
+		}
+		equals := start + len(name)
+		name = name[strings.LastIndexByte(name, '?')+1:]
+		if r.isSensitive(decodeQuery(name)) {
+			return param[:equals+1] + RedactionMarker
+		}
+		nested := strings.IndexByte(param[equals:], '?')
+		if nested < 0 {
+			return param
+		}
+		start = equals + nested + 1
+	}
+}
+
+func (r redactionRules) redactEncodedURL(param string) string {
+	if !encodedParamsPattern.MatchString(param) {
+		return param
+	}
+	start := strings.IndexByte(param, '=') + 1
+	value := decodeQuery(param[start:])
+	redacted := redactParams(value, r.redactParam)
+	if redacted == value {
+		return param
+	}
+	return param[:start] + url.QueryEscape(redacted)
+}
+
+func redactParams(u string, redact func(string) string) string {
+	start := strings.IndexAny(u, "?#")
 	if start < 0 {
 		return u
 	}
-	end := len(u)
-	if hash := strings.IndexByte(u[start:], '#'); hash >= 0 {
-		end = start + hash
-	}
 
-	params := strings.Split(u[start+1:end], "&")
-	for i, param := range params {
-		key, _, hasValue := strings.Cut(param, "=")
-		if decoded, err := url.QueryUnescape(key); err == nil {
-			key = decoded
+	var b strings.Builder
+	b.WriteString(u[:start])
+	rest := u[start:]
+	for {
+		end := strings.IndexAny(rest, "&#")
+		if end < 0 {
+			b.WriteString(redact(rest))
+			return b.String()
 		}
-		if hasValue && r.isSensitive(key) {
-			name, _, _ := strings.Cut(param, "=")
-			params[i] = name + "=" + RedactionMarker
-		}
+		b.WriteString(redact(rest[:end]))
+		b.WriteByte(rest[end])
+		rest = rest[end+1:]
 	}
-	return u[:start+1] + strings.Join(params, "&") + u[end:]
+}
+
+func decodeQuery(s string) string {
+	decoded, err := url.QueryUnescape(s)
+	if err != nil {
+		return s
+	}
+	return decoded
 }
 
 func redactText(s string) string {
@@ -209,8 +248,6 @@ func redactText(s string) string {
 	})
 }
 
-// isCard reports whether s, digits grouped by spaces or dashes, is a card
-// number: 13 to 19 digits that pass the Luhn check.
 func isCard(s string) bool {
 	digits := strings.NewReplacer(" ", "", "-", "").Replace(s)
 	if len(digits) < 13 || len(digits) > 19 {

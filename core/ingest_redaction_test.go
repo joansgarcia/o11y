@@ -197,14 +197,31 @@ func TestFragmentsAreRedactedInMessages(t *testing.T) {
 	}
 }
 
-func TestSensitiveQueryParametersAreRedacted(t *testing.T) {
-	e := core.RawEvent{Request: &core.Request{URL: "https://shop.example.com/a?Access_Token=x&page=2&pwd=&q=%20#token=y"}}
+func TestSensitiveValuesOfURLsAreRedacted(t *testing.T) {
+	cases := []struct {
+		name, url, want string
+	}{
+		{"query and fragment", "https://shop.example.com/a?Access_Token=x&page=2&pwd=&q=%20#token=y", "https://shop.example.com/a?Access_Token=[redacted]&page=2&pwd=[redacted]&q=[redacted]#token=[redacted]"},
+		{"fragment without a query", "/cb#access_token=abc&state=1", "/cb#access_token=[redacted]&state=1"},
+		{"route in the fragment", "/#/session?page=2&token=abc", "/#/session?page=2&token=[redacted]"},
+		{"encoded name", "/cart?to%6ben=abc", "/cart?to%6ben=[redacted]"},
+		{"userinfo without a scheme", "//ann:pa55@shop.example.com/cart", "//[redacted]@shop.example.com/cart"},
+		{"URL inside another", "/login?next=/cart?token=abc&page=2", "/login?next=/cart?token=[redacted]&page=2"},
+		{"encoded URL inside another", "/login?next=%2Fcart%3Fid%3D7%26token%3Dabc&page=2", "/login?next=%2Fcart%3Fid%3D7%26token%3D%5Bredacted%5D&page=2"},
+		{"value with separators", "/cart?token=a?b=c%26d&page=2", "/cart?token=[redacted]&page=2"},
+		{"nothing sensitive", "/session?next=%2fcart%3fid%3d7&z=a+b&bad=%zz%3F#top", "/session?next=%2fcart%3fid%3d7&z=a+b&bad=%zz%3F#top"},
+	}
 
-	got := core.Redact(e, []string{"q"})
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := core.RawEvent{Request: &core.Request{URL: c.url}}
 
-	want := "https://shop.example.com/a?Access_Token=[redacted]&page=2&pwd=[redacted]&q=[redacted]#token=y"
-	if got.Request.URL != want {
-		t.Errorf("url = %q, want %q", got.Request.URL, want)
+			got := core.Redact(e, []string{"q"})
+
+			if got.Request.URL != c.want {
+				t.Errorf("url = %q, want %q", got.Request.URL, c.want)
+			}
+		})
 	}
 }
 

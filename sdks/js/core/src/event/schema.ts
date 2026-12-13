@@ -55,6 +55,11 @@ const BreadcrumbSchema = objectOf({
 
 const GroupKeyPart = v.pipe(RequiredString, maxCodePoints(MAX_GROUP_KEY_PART_LENGTH))
 
+const RequestSchema = objectOf({
+  url: v.exactOptional(v.string()),
+  method: v.exactOptional(v.string()),
+})
+
 const EventSchema = objectOf({
   event_id: v.pipe(v.string(), v.uuid()),
   timestamp: TimestampSchema,
@@ -83,10 +88,7 @@ const EventSchema = objectOf({
     os: v.exactOptional(ContextSchema),
     browser: v.exactOptional(ContextSchema),
   })),
-  request: v.exactOptional(objectOf({
-    url: v.exactOptional(v.string()),
-    method: v.exactOptional(v.string()),
-  })),
+  request: v.exactOptional(RequestSchema),
   user: v.exactOptional(objectOf({
     id: v.pipe(RequiredString, maxCodePoints(MAX_USER_ID_LENGTH)),
   })),
@@ -105,6 +107,7 @@ const BatchSchema = objectOf({
 export type Frame = v.InferOutput<typeof FrameSchema>
 export type Context = v.InferOutput<typeof ContextSchema>
 export type Breadcrumb = v.InferOutput<typeof BreadcrumbSchema>
+export type EventRequest = v.InferOutput<typeof RequestSchema>
 export type O11YEvent = v.InferOutput<typeof EventSchema>
 
 export function batchIssues(body: unknown): string[] {

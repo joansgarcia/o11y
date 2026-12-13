@@ -74,6 +74,25 @@ describe('withScope', () => {
     }
   })
 
+  it('inherits the request of the outer scope, and replaces it only inside', async () => {
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+
+    o11y.withScope(() => {
+      o11y.setRequest({ method: 'GET', url: '/outer' })
+      o11y.withScope(() => {
+        o11y.captureException(new Error('inherited'))
+        o11y.setRequest({ method: 'POST', url: '/inner' })
+        o11y.captureException(new Error('replaced'))
+      })
+      o11y.captureException(new Error('after'))
+    })
+    const events = await eventsByMessage()
+
+    expect(events.inherited!.request).toEqual({ method: 'GET', url: '/outer' })
+    expect(events.replaced!.request).toEqual({ method: 'POST', url: '/inner' })
+    expect(events.after!.request).toEqual({ method: 'GET', url: '/outer' })
+  })
+
   it('starts from the global context and leaves it as it was', async () => {
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     o11y.setTag('region', 'eu')

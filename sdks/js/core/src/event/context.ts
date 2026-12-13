@@ -1,4 +1,4 @@
-import type { Context, O11YEvent } from './schema.ts'
+import type { Context, EventRequest, O11YEvent } from './schema.ts'
 import { byteLength, isRecord, toJsonRecord } from '../utils/json.ts'
 import { truncateCodePoints } from '../utils/text.ts'
 
@@ -20,6 +20,12 @@ export type GroupKey = NonNullable<O11YEvent['group_key']>
 
 export interface User {
   id: string
+}
+
+// Takes undefined so the IncomingMessage of Node fits as it is.
+export interface RequestInput {
+  url?: string | undefined
+  method?: string | undefined
 }
 
 export function isContextName(name: unknown): name is ContextName {
@@ -58,6 +64,20 @@ export function toUser(user: unknown): User | undefined {
   return {
     id: truncateCodePoints(id, MAX_USER_ID),
   }
+}
+
+export function toRequest(request: unknown): EventRequest | undefined {
+  if (!isRecord(request))
+    return undefined
+  const { url, method } = request
+  const result: EventRequest = {}
+  if (typeof url === 'string')
+    result.url = url
+  if (typeof method === 'string')
+    result.method = method
+  return Object.keys(result).length > 0
+    ? result
+    : undefined
 }
 
 // A Custom Group Key is never trimmed to fit: a shorter one would group the

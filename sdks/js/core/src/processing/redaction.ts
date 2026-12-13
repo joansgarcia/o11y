@@ -33,6 +33,11 @@ const USERINFO = /(?<=\b[A-Z][A-Z0-9+.-]*):\/\/[^\t\n\f\r /?#@:]+:[^\t\n\f\r /?#
 const CARD = /\b\d(?:[ -]?\d){12,18}\b/g
 const CARD_SEPARATORS = /[ -]/g
 const URL_SCHEME = /^[A-Z][A-Z0-9+.-]*:\/\//i
+// A URL without a scheme, which USERINFO does not match.
+const RELATIVE_USERINFO = /^\/\/[^\t\n\f\r /?#@:]+:[^\t\n\f\r /?#@]*@/
+const PARAMS_START = /[?#]/
+const PARAM_SEPARATORS = /([&#])/
+const ENCODED_PARAMS_START = /%3F|%23/i
 const KEY_SEPARATORS = /[-_]/g
 const KEYED_CONTEXTS = ['runtime', 'os', 'browser'] as const
 
@@ -132,25 +137,46 @@ function redactDataText(text: string, terms: RedactionTerms): string {
 }
 
 function redactUrl(url: string, terms: RedactionTerms): string {
-  const clean = redactText(url)
-  const start = clean.indexOf('?')
-  if (start < 0)
-    return clean
-  const hash = clean.indexOf('#', start)
-  const end = hash < 0
-    ? clean.length
-    : hash
+  const clean = redactText(url).replace(RELATIVE_USERINFO, `//${MARKER}@`)
+  return redactParams(clean, param => redactEncodedUrl(redactParam(param, terms), terms))
+}
 
-  const params = clean.slice(start + 1, end).split('&').map((param) => {
-    const equals = param.indexOf('=')
-    if (equals < 0)
-      return param
-    const name = param.slice(0, equals)
-    return isSensitive(decodeQueryKey(name), terms)
-      ? `${name}=${MARKER}`
-      : param
-  })
-  return clean.slice(0, start + 1) + params.join('&') + clean.slice(end)
+// A fragment can carry parameters too, as the callback of an OAuth login does.
+function redactParams(url: string, redact: RedactText): string {
+  const start = url.search(PARAMS_START)
+  if (start < 0)
+    return url
+  const params = url.slice(start).split(PARAM_SEPARATORS).map((part, index) => index % 2 === 0
+    ? redact(part)
+    : part)
+  return url.slice(0, start) + params.join('')
+}
+
+// A value can be a URL with its own query, so every name in it is checked.
+function redactParam(param: string, terms: RedactionTerms): string {
+  let equals = param.indexOf('=')
+  while (equals >= 0) {
+    const name = param.slice(param.lastIndexOf('?', equals) + 1, equals)
+    if (isSensitive(decodeQuery(name), terms))
+      return `${param.slice(0, equals + 1)}${MARKER}`
+    const nested = param.indexOf('?', equals)
+    equals = nested < 0
+      ? -1
+      : param.indexOf('=', nested)
+  }
+  return param
+}
+
+// One level only: a URL encoded twice is left as it is.
+function redactEncodedUrl(param: string, terms: RedactionTerms): string {
+  if (!ENCODED_PARAMS_START.test(param))
+    return param
+  const start = param.indexOf('=') + 1
+  const value = decodeQuery(param.slice(start))
+  const redacted = redactParams(value, nested => redactParam(nested, terms))
+  return redacted === value
+    ? param
+    : param.slice(0, start) + encodeURIComponent(redacted)
 }
 
 function redactText(text: string): string {
@@ -206,12 +232,12 @@ function isSensitive(key: string, terms: RedactionTerms): boolean {
   return terms.some(term => normalized.includes(term))
 }
 
-function decodeQueryKey(key: string): string {
+function decodeQuery(text: string): string {
   try {
-    return decodeURIComponent(key.replace(/\+/g, ' '))
+    return decodeURIComponent(text.replace(/\+/g, ' '))
   }
   catch {
-    return key
+    return text
   }
 }
 

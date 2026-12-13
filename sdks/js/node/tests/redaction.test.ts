@@ -15,6 +15,7 @@ interface CaseEvent {
   tags?: Record<string, string> | undefined
   extra?: Record<string, unknown> | undefined
   user?: { id: string } | undefined
+  request?: { url?: string, method?: string } | undefined
 }
 
 interface RedactionCase {
@@ -109,12 +110,14 @@ const CASES: RedactionCase[] = [
         { type: 'TypeError', message: 'x is undefined' },
       ],
       extra: { callback: 'https://hooks.example.com/notify?secret=s&id=7' },
+      request: { method: 'GET', url: '/cart?token=abc&page=2' },
     },
     output: {
       exceptions: [
         { type: 'TypeError', message: 'x is undefined' },
       ],
       extra: { callback: `https://hooks.example.com/notify?secret=${R}&id=7` },
+      request: { method: 'GET', url: `/cart?token=${R}&page=2` },
     },
   },
   {
@@ -172,12 +175,33 @@ describe('redaction', () => {
       redactKeys: c.terms ?? [],
     })
 
+    client.setRequest(c.input.request ?? null)
     client.captureException(toError(c.input.exceptions), toContext(c.input))
     await client.flush()
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
     expect(carried(request.events[0] as CaseEvent)).toEqual(carried(c.output))
+  })
+
+  it.each([
+    { name: 'a parameter of the fragment', url: '/cb?page=2#access_token=abc&state=1', sent: `/cb?page=2#access_token=${R}&state=1` },
+    { name: 'a parameter of the fragment without a query', url: '/cb#access_token=abc', sent: `/cb#access_token=${R}` },
+    { name: 'a parameter of a route in the fragment', url: '/#/session?page=2&token=abc', sent: `/#/session?page=2&token=${R}` },
+    { name: 'the user and password without a scheme', url: '//ann:pa55@shop.example/cart', sent: `//${R}@shop.example/cart` },
+    { name: 'a parameter of a URL inside another', url: '/login?next=/cart?token=abc&page=2', sent: `/login?next=/cart?token=${R}&page=2` },
+    { name: 'a parameter of an encoded URL inside another', url: '/login?next=%2Fcart%3Fid%3D7%26token%3Dabc&page=2', sent: `/login?next=${encodeURIComponent(`/cart?id=7&token=${R}`)}&page=2` },
+    { name: 'the whole value when it holds separators', url: '/cart?token=a?b=c%26d&page=2', sent: `/cart?token=${R}&page=2` },
+    { name: 'nothing in a URL without sensitive values', url: '/session?next=%2fcart%3fid%3d7&q=a+b&bad=%zz%3F#top', sent: '/session?next=%2fcart%3fid%3d7&q=a+b&bad=%zz%3F#top' },
+  ])('redacts $name in the url of the request', async ({ url, sent }) => {
+    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
+
+    client.setRequest({ url })
+    client.captureException(new Error('x'))
+    await client.flush()
+    const { events } = await server.next()
+
+    expect(events[0]!.request.url).toBe(sent)
   })
 
   it('keeps the default terms when redactKeys adds its own', async () => {
@@ -234,13 +258,13 @@ function toContext(event: CaseEvent): CaptureContext {
   return context
 }
 
-// The parts of an Event that captureException can carry today. Breadcrumbs,
-// request and contexts.browser join when the SDK can emit them.
+// The parts of an Event that the cases compare.
 function carried(event: CaseEvent): CaseEvent {
   return {
     exceptions: event.exceptions.map(({ type, message, raw_stack }) => ({ type, message, raw_stack })),
     tags: event.tags,
     extra: event.extra,
     user: event.user,
+    request: event.request,
   }
 }

@@ -27,10 +27,9 @@ type issueItem struct {
 }
 
 type issuePage struct {
-	Issues []issueItem `json:"issues"`
-	Counts issueCounts `json:"counts"`
-	// NextCursor is null on the last page.
-	NextCursor *string `json:"next_cursor"`
+	Issues     []issueItem `json:"issues"`
+	Counts     issueCounts `json:"counts"`
+	NextCursor *string     `json:"next_cursor"`
 }
 
 type issueCounts struct {

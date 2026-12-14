@@ -26,6 +26,7 @@
   let error = $state.raw<APIError>()
   // live is undefined until the stream connects or fails.
   let live = $state<boolean>()
+  let pendingSearch: ReturnType<typeof setTimeout> | undefined
 
   const fail = failWith(err => error = err)
   const store = createIssuesStore(fail, () => error = undefined)
@@ -35,8 +36,6 @@
       .then(answer => projects = answer.projects)
       .catch(fail)
   }
-
-  let pendingSearch: ReturnType<typeof setTimeout> | undefined
 
   function search(typed: string) {
     clearTimeout(pendingSearch)

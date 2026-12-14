@@ -3,7 +3,6 @@ import type { SignalKind } from '../realtime'
 import { SvelteMap } from 'svelte/reactivity'
 import { request } from '../api'
 
-// The page size of the API, and the most it takes in one.
 const pageSize = 50
 const maxLimit = 500
 const initialView = {
@@ -26,7 +25,6 @@ export interface View {
   tab: Tab
   project: string
   sort: IssueSort
-  // search is the text the title of the Issues must contain, without case.
   search: string
 }
 
@@ -62,7 +60,6 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
   let held = $state.raw<Signal[]>()
   let controller: AbortController | undefined
   let outdated = false
-  // extended tells that more than the first page of the view was asked for.
   let extended = false
 
   const compare = (a: IssueItem, b: IssueItem): number => {
@@ -79,7 +76,6 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
     const shown = issues.find(i => i.id === issue.id)
     if (shown && isOlder(issue, shown))
       return false
-    // An Issue below the rows loaded belongs to a page still to come.
     const last = issues.at(-1)
     if (!shown && matches && nextCursor && last && compare(issue, last) > 0)
       return kind !== 'issue.updated'
@@ -109,14 +105,13 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
     return request<IssuePage>('GET', `/api/issues?${query.join('&')}`, undefined, signal)
   }
 
-  // load asks for the view again, or for its next page if more.
   const load = async (more = false): Promise<void> => {
     const id = ++latest
     controller?.abort()
     controller = new AbortController()
     const { signal } = controller
     held = []
-    // After a failure the rows may be stale, so they are all asked for again.
+
     const cursor = more && !outdated
       ? nextCursor
       : null
@@ -128,7 +123,7 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
       let rows = cursor
         ? append(issues, page.issues)
         : page.issues
-      // More rows than one page takes are asked for in several.
+
       while (rows.length < wanted && page.next_cursor) {
         page = await fetchPage(page.next_cursor, wanted - rows.length, signal)
         rows = append(rows, page.issues)
@@ -173,7 +168,6 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
     countFlashes: (id: string): number => flashes.get(id) ?? 0,
     load: () => load(),
     loadMore: (): void => {
-      // A load on its way brings the cursor to follow.
       if (held || !nextCursor)
         return
       extended = true
@@ -186,7 +180,6 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
       }
       flashes.clear()
       extended = false
-      // The cursor of the view left is of no use to this one.
       nextCursor = null
       load()
     },
@@ -199,8 +192,6 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
   }
 }
 
-// fold lowers each character on its own, as the server does: lowering the
-// whole text would treat the last letter of a Greek word differently.
 function fold(text: string): string {
   return Array.from(text, char => char.toLowerCase()).join('')
 }
@@ -211,7 +202,6 @@ function put(issues: IssueItem[], shown: IssueItem | undefined, issue: IssueItem
   return issues.with(issues.indexOf(shown), issue)
 }
 
-// An Issue that moved up since the last page came may be in both.
 function append(issues: IssueItem[], page: IssueItem[]): IssueItem[] {
   const shown = new Set(issues.map(issue => issue.id))
   return [

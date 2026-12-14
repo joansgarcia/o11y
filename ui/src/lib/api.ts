@@ -76,7 +76,6 @@ export interface EventItem {
 export interface IssuePage {
   issues: IssueItem[]
   counts: Record<IssueStatus | 'all', number>
-  // next_cursor is null on the last page.
   next_cursor: string | null
 }
 

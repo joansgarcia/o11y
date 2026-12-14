@@ -25,8 +25,7 @@ diagnosis. The repository holds:
 | `scripts/`        | Compose smoke test                              |
 | `docs/`           | Deployment guide, ADRs, and standards           |
 
-The domain terms are defined in [GLOSSARY.md](../GLOSSARY.md), and architectural
-decisions are recorded in [docs/adr/](../docs/adr/).
+The domain terms are defined in [GLOSSARY.md](../GLOSSARY.md).
 
 ## Development setup
 
@@ -54,8 +53,7 @@ pnpm typecheck
 pnpm test
 ```
 
-Follow [CODING_STANDARDS.md](../CODING_STANDARDS.md) and
-[docs/TESTING_STANDARD.md](../docs/TESTING_STANDARD.md). UI changes must also
+Follow [CODING_STANDARDS.md](../CODING_STANDARDS.md). UI changes must also
 follow [PRODUCT.md](../PRODUCT.md) and [DESIGN.md](../DESIGN.md).
 
 If you change an SDK package in `sdks/js/`, add a changeset:

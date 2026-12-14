@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -16,7 +17,8 @@ type issueList struct {
 	Issues []struct {
 		Title string `json:"title"`
 	} `json:"issues"`
-	Counts map[string]int `json:"counts"`
+	Counts     map[string]int `json:"counts"`
+	NextCursor string         `json:"next_cursor"`
 }
 
 type eventDetail struct {
@@ -36,7 +38,7 @@ func TestIssuesOfAnEmptyInstanceAreAnEmptyList(t *testing.T) {
 
 	res, body := a.send(t, http.MethodGet, "/api/issues", nil, cookie)
 
-	want := `{"issues":[],"counts":{"open":0,"resolved":0,"ignored":0,"all":0}}`
+	want := `{"issues":[],"counts":{"open":0,"resolved":0,"ignored":0,"all":0},"next_cursor":null}`
 	if res.StatusCode != http.StatusOK || strings.TrimSpace(body) != want {
 		t.Errorf("response = %d %s, want 200 %s", res.StatusCode, body, want)
 	}
@@ -113,6 +115,126 @@ func TestIssuesSortsByEachCriterion(t *testing.T) {
 				t.Errorf("titles = %v, want %v", titles(got), c.want)
 			}
 		})
+	}
+}
+
+// The Events of each Issue tie in every criterion somewhere, so a page ends
+// between two Issues that only the last tie break tells apart.
+func TestIssuesPagesContinueWhereTheLastOneEnded(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	cookie := signIn(t, a, "ana@example.com")
+	project := addProject(t, a, "shop")
+	at := time.Now()
+	for _, message := range []string{"a", "b", "c", "d", "e"} {
+		recordEvent(t, a, project, message, at, "")
+	}
+
+	for _, sort := range []string{"last_seen", "first_seen", "events", "users"} {
+		t.Run(sort, func(t *testing.T) {
+			var got []string
+			cursor := ""
+			for range 3 {
+				page := queryIssues(t, a, cookie, "?limit=2&sort="+sort+"&cursor="+cursor)
+				got = append(got, titles(page)...)
+				cursor = page.NextCursor
+			}
+
+			if want := []string{"Error: e", "Error: d", "Error: c", "Error: b", "Error: a"}; !slices.Equal(got, want) {
+				t.Errorf("titles = %v, want %v", got, want)
+			}
+			if cursor != "" {
+				t.Errorf("next_cursor = %q after the last page, want none", cursor)
+			}
+		})
+	}
+}
+
+func TestIssuesPageHoldsFiftyByDefault(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	cookie := signIn(t, a, "ana@example.com")
+	project := addProject(t, a, "shop")
+	for i := range 51 {
+		// Messages that differ only in digits group into one Issue.
+		recordEvent(t, a, project, strings.Repeat("a", i+1), time.Now(), "")
+	}
+
+	got := queryIssues(t, a, cookie, "")
+
+	if len(got.Issues) != 50 || got.NextCursor == "" {
+		t.Errorf("page = %d Issues with next_cursor %q, want 50 and a cursor", len(got.Issues), got.NextCursor)
+	}
+}
+
+func TestIssuesRejectsABadLimitOrCursor(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	cookie := signIn(t, a, "ana@example.com")
+	project := addProject(t, a, "shop")
+	recordEvent(t, a, project, "a", time.Now(), "")
+	recordEvent(t, a, project, "b", time.Now(), "")
+	byEvents := queryIssues(t, a, cookie, "?limit=1&sort=events").NextCursor
+
+	for _, query := range []string{"?limit=0", "?limit=501", "?limit=ten", "?cursor=nonsense", "?sort=users&cursor=" + byEvents} {
+		res, body := a.send(t, http.MethodGet, "/api/issues"+query, nil, cookie)
+
+		assertError(t, res, body, http.StatusBadRequest, "invalid_request")
+	}
+}
+
+func TestIssuesSearchMatchesPartOfTheTitleInAnyCase(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	cookie := signIn(t, a, "ana@example.com")
+	project := addProject(t, a, "shop")
+	recordEvent(t, a, project, "Payment DECLINED by the bank", time.Now(), "")
+	recordEvent(t, a, project, `quote " and 100% sure`, time.Now(), "")
+	recordEvent(t, a, project, "Ünicode café", time.Now(), "")
+
+	cases := []struct {
+		name string
+		q    string
+		want []string
+	}{
+		{"part of the message", "declined by", []string{"Error: Payment DECLINED by the bank"}},
+		{"the type with the message", "error: pay", []string{"Error: Payment DECLINED by the bank"}},
+		{"shorter than a trigram", "ba", []string{"Error: Payment DECLINED by the bank"}},
+		{"beyond ASCII", "üNICODE CAFÉ", []string{"Error: Ünicode café"}},
+		{"query syntax is plain text", `quote " and`, []string{`Error: quote " and 100% sure`}},
+		{"a LIKE wildcard is plain text", "0%", []string{`Error: quote " and 100% sure`}},
+		{"a NUL is ignored", "decl\x00ined", []string{"Error: Payment DECLINED by the bank"}},
+		{"one character beyond ASCII", "ü", []string{"Error: Ünicode café"}},
+		{"two characters beyond ASCII", "FÉ", []string{"Error: Ünicode café"}},
+		{"an underscore is plain text", "_", []string{}},
+		{"a backslash is plain text", `\`, []string{}},
+		{"only spaces select every Issue", "  ", []string{"Error: Ünicode café", `Error: quote " and 100% sure`, "Error: Payment DECLINED by the bank"}},
+		{"nothing", "refund", []string{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := queryIssues(t, a, cookie, "?q="+url.QueryEscape(c.q))
+
+			if !slices.Equal(titles(got), c.want) {
+				t.Errorf("titles = %v, want %v", titles(got), c.want)
+			}
+		})
+	}
+}
+
+func TestIssuesSearchNarrowsTheCountsAndThePages(t *testing.T) {
+	a := startAppWithAdmin(t, "ana@example.com")
+	cookie := signIn(t, a, "ana@example.com")
+	project := addProject(t, a, "shop")
+	recordEvent(t, a, project, "cart empty", time.Now(), "")
+	recordEvent(t, a, project, "invoice", time.Now(), "")
+	setStatus(t, a, recordEvent(t, a, project, "cart full", time.Now(), ""), core.StatusResolved)
+	recordEvent(t, a, project, "cart gone", time.Now(), "")
+
+	first := queryIssues(t, a, cookie, "?status=open&q=cart&limit=1")
+	second := queryIssues(t, a, cookie, "?status=open&q=cart&limit=1&cursor="+first.NextCursor)
+
+	if want := []string{"Error: cart gone", "Error: cart empty"}; !slices.Equal(append(titles(first), titles(second)...), want) {
+		t.Errorf("titles = %v then %v, want %v", titles(first), titles(second), want)
+	}
+	if want := map[string]int{"open": 2, "resolved": 1, "ignored": 0, "all": 3}; fmt.Sprint(first.Counts) != fmt.Sprint(want) {
+		t.Errorf("counts = %v, want %v", first.Counts, want)
 	}
 }
 

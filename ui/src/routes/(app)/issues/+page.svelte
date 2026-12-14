@@ -4,6 +4,7 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import IssueRow from '#lib/components/IssueRow.svelte'
+  import { Input } from '#lib/components/ui/input/index.ts'
   import * as Tabs from '#lib/components/ui/tabs/index.ts'
   import { formatNumber } from '#lib/format.ts'
   import { errorMessage, t, tp } from '#lib/i18n/locale.svelte.ts'
@@ -11,6 +12,8 @@
   import { failWith, leave } from '#lib/session.ts'
   import { createIssuesStore } from '#lib/stores/issues.svelte.ts'
 
+  // A pause in the typing, so each key does not ask the server.
+  const searchDelayMs = 250
   const tabs: Tab[] = ['open', 'resolved', 'ignored', 'all']
   const sorts: IssueSort[] = [
     'last_seen',
@@ -23,6 +26,7 @@
   let error = $state.raw<APIError>()
   // live is undefined until the stream connects or fails.
   let live = $state<boolean>()
+  let pendingSearch: ReturnType<typeof setTimeout> | undefined
 
   const fail = failWith(err => error = err)
   const store = createIssuesStore(fail, () => error = undefined)
@@ -33,6 +37,15 @@
       .catch(fail)
   }
 
+  function search(typed: string) {
+    clearTimeout(pendingSearch)
+    pendingSearch = setTimeout(() => {
+      const text = typed.trim()
+      if (text !== store.view.search)
+        store.show({ search: text })
+    }, searchDelayMs)
+  }
+
   function nameProject(id: string): string {
     return projects.find(p => p.id === id)?.name ?? ''
   }
@@ -40,7 +53,7 @@
   onMount(() => {
     loadProjects()
     store.load()
-    return subscribe({
+    const unsubscribe = subscribe({
       receive: (kind, issue) => {
         if (!projects.some(p => p.id === issue.project_id))
           loadProjects()
@@ -53,6 +66,10 @@
       setLive: value => live = value,
       leave,
     })
+    return () => {
+      clearTimeout(pendingSearch)
+      unsubscribe()
+    }
   })
 </script>
 
@@ -81,6 +98,10 @@
     {/if}
     <div class='filters mb-2 flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto sm:flex-nowrap'>
       <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
+        {t('issues.search')}
+        <Input type='search' class='min-w-0 flex-1' oninput={event => search(event.currentTarget.value)} />
+      </label>
+      <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
         {t('issues.project')}
         <select class='min-w-0 flex-1' value={store.view.project} onchange={event => store.show({ project: event.currentTarget.value })}>
           <option value="">{t('issues.all_projects')}</option>
@@ -101,7 +122,12 @@
   </div>
   {#if store.counts}
     <Tabs.Content value={store.view.tab}>
-      <p class='mb-3 text-sm text-ink-muted'>{tp('issues.count', store.issues.length)}</p>
+      <p class='mb-3 text-sm text-ink-muted'>{store.hasMore
+        ? t('issues.count_of', {
+          shown: formatNumber(store.issues.length),
+          total: formatNumber(store.counts[store.view.tab]),
+        })
+        : tp('issues.count', store.issues.length)}</p>
       {#if store.issues.length > 0}
         <div class='overflow-x-auto rounded-panel border border-line bg-panel'>
           <table class='issues max-md:block'>
@@ -125,6 +151,11 @@
         </div>
       {:else}
         <p class='empty rounded-panel border border-dashed border-line px-6 py-12 text-center text-ink-muted'>{t('issues.empty')}</p>
+      {/if}
+      {#if store.hasMore}
+        <div class='mt-3 flex justify-center'>
+          <button type='button' disabled={store.loading} onclick={store.loadMore}>{t('issues.load_more')}</button>
+        </div>
       {/if}
     </Tabs.Content>
   {/if}

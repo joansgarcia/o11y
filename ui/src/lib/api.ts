@@ -76,6 +76,7 @@ export interface EventItem {
 export interface IssuePage {
   issues: IssueItem[]
   counts: Record<IssueStatus | 'all', number>
+  next_cursor: string | null
 }
 
 export interface ProjectItem {
@@ -121,12 +122,13 @@ export function isRegressed(issue: IssueItem): boolean {
   return issue.status === 'open' && issue.regressed_at === issue.status_changed_at
 }
 
-export async function request<T = undefined>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T = undefined>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
       method,
       credentials: 'same-origin',
+      signal: signal ?? null,
       ...(body === undefined
         ? {}
         : {

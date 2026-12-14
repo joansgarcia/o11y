@@ -2,6 +2,7 @@ package apis
 
 import (
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/joansgarcia/o11y/core"
@@ -26,8 +27,9 @@ type issueItem struct {
 }
 
 type issuePage struct {
-	Issues []issueItem `json:"issues"`
-	Counts issueCounts `json:"counts"`
+	Issues     []issueItem `json:"issues"`
+	Counts     issueCounts `json:"counts"`
+	NextCursor *string     `json:"next_cursor"`
 }
 
 type issueCounts struct {
@@ -56,22 +58,35 @@ func (a *API) bindIssues(routes map[string]http.Handler) {
 
 func (a *API) listIssues(w http.ResponseWriter, r *http.Request) {
 	params := r.URL.Query()
-	query := core.IssueQuery{ProjectID: params.Get("project"), Status: core.Status(params.Get("status")), Sort: core.IssueSort(params.Get("sort"))}
+	query := core.IssueQuery{ProjectID: params.Get("project"), Status: core.Status(params.Get("status")), Sort: core.IssueSort(params.Get("sort")), Search: params.Get("q"), Cursor: params.Get("cursor")}
 	if query.Status == statusAll {
 		query.Status = ""
 	}
-	issues, err := core.FindIssues(r.Context(), a.Data, query)
+	if text := params.Get("limit"); text != "" {
+		limit, err := strconv.Atoi(text)
+		// Zero is the default of the core, not a limit a caller may ask for.
+		if err != nil || limit == 0 {
+			a.fail(w, core.ErrInvalidLimit)
+			return
+		}
+		query.Limit = limit
+	}
+	found, err := core.FindIssues(r.Context(), a.Data, query)
 	if err != nil {
 		a.fail(w, err)
 		return
 	}
-	counts, err := core.CountIssues(r.Context(), a.Data, query.ProjectID)
+	counts, err := core.CountIssues(r.Context(), a.Data, query)
 	if err != nil {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, issuePage{Issues: mapItems(issues, newIssueItem), Counts: issueCounts{Open: counts.Open, Resolved: counts.Resolved,
-		Ignored: counts.Ignored, All: counts.Open + counts.Resolved + counts.Ignored}})
+	page := issuePage{Issues: mapItems(found.Issues, newIssueItem), Counts: issueCounts{Open: counts.Open, Resolved: counts.Resolved,
+		Ignored: counts.Ignored, All: counts.Open + counts.Resolved + counts.Ignored}}
+	if found.NextCursor != "" {
+		page.NextCursor = &found.NextCursor
+	}
+	writeJSON(w, http.StatusOK, page)
 }
 
 func (a *API) serveIssue(w http.ResponseWriter, r *http.Request) {

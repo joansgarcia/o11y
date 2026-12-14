@@ -361,17 +361,6 @@ func requireProject(ctx context.Context, q querier, projectID string) error {
 	return nil
 }
 
-func requireRow(result sql.Result, notFound error) error {
-	n, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return notFound
-	}
-	return nil
-}
-
 func insertKey(ctx context.Context, tx *sql.Tx, projectID string, key IngestKey) error {
 	if _, err := tx.ExecContext(ctx, "INSERT INTO ingest_keys (id, project_id, key, label, last_digits, created_at) VALUES (?, ?, ?, ?, ?, ?)",
 		key.ID, projectID, hashSecret(key.Key), key.Label, key.LastDigits, formatTime(key.CreatedAt)); err != nil {

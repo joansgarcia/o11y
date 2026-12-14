@@ -2,17 +2,13 @@ package core
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/subtle"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/mail"
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 )
 
 const (
@@ -22,15 +18,10 @@ const (
 	CodeTaken    = "taken"
 )
 
-const (
-	minPasswordLength  = 10
-	bootstrapTokenSize = 32
-)
-
 var (
-	ErrInvalidCredentials     = errors.New("invalid credentials")
-	ErrInvalidBootstrapToken  = errors.New("invalid bootstrap token")
-	ErrPasswordChangeRequired = errors.New("password change required")
+	ErrAdminNotFound = errors.New("admin not found")
+	ErrLastAdmin     = errors.New("last admin")
+	ErrOwnPassword   = errors.New("own password")
 )
 
 type Admin struct {
@@ -39,10 +30,6 @@ type Admin struct {
 	Name              string
 	CreatedAt         time.Time
 	TemporaryPassword bool
-}
-
-type LimitError struct {
-	Wait time.Duration
 }
 
 type FieldError struct {
@@ -68,125 +55,96 @@ func NewAdmins(data *DB, now func() time.Time) *Admins {
 	return &Admins{data: data, now: now, signIns: newWindowLimiter(signInWindow)}
 }
 
-func (a *Admins) OpenBootstrap(ctx context.Context) (string, bool, error) {
-	exists, err := a.exist(ctx)
-	if err != nil || exists {
-		return "", false, err
-	}
-
-	raw := make([]byte, bootstrapTokenSize)
-	if _, err := rand.Read(raw); err != nil {
-		return "", false, fmt.Errorf("generate bootstrap token: %w", err)
-	}
-	token := hex.EncodeToString(raw)
-
-	a.mu.Lock()
-	a.bootstrapToken = token
-	a.mu.Unlock()
-	return token, true, nil
+func (a *Admins) Create(ctx context.Context, email, name, password string) (Admin, error) {
+	return a.insert(ctx, email, name, password, true)
 }
 
-func (a *Admins) Bootstrap(ctx context.Context, token, email, password string) (Admin, error) {
-	a.mu.Lock()
-	current := a.bootstrapToken
-	a.mu.Unlock()
-	if current == "" || subtle.ConstantTimeCompare([]byte(token), []byte(current)) != 1 {
-		return Admin{}, ErrInvalidBootstrapToken
+func (a *Admins) Provision(ctx context.Context, email, name, password string) (Admin, error) {
+	return a.insert(ctx, email, name, password, false)
+}
+
+func (a *Admins) List(ctx context.Context) ([]Admin, error) {
+	admins, err := queryAll(ctx, a.data.Read, scanAdmin, "SELECT id, email, name, created_at, temporary_password FROM admins ORDER BY created_at, email")
+	if err != nil {
+		return nil, fmt.Errorf("list admins: %w", err)
+	}
+	return admins, nil
+}
+
+func (a *Admins) Update(ctx context.Context, admin Admin) (Admin, error) {
+	admin.Email = normalizeEmail(admin.Email)
+	admin.Name = strings.TrimSpace(admin.Name)
+	if !isEmail(admin.Email) {
+		return Admin{}, &ValidationError{Fields: []FieldError{{Field: "email", Code: CodeInvalid}}}
 	}
 
-	admin, hash, err := prepareAdmin(email, password)
+	err := a.data.withTx(ctx, "update admin", func(tx *sql.Tx) error {
+		if err := checkEmail(ctx, tx, admin); err != nil {
+			return err
+		}
+		var created string
+		err := tx.QueryRowContext(ctx, "UPDATE admins SET email = ?, name = ? WHERE id = ? RETURNING created_at, temporary_password",
+			admin.Email, admin.Name, admin.ID).Scan(&created, &admin.TemporaryPassword)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrAdminNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("update admin: %w", err)
+		}
+		admin.CreatedAt, err = parseTime(created)
+		return err
+	})
 	if err != nil {
 		return Admin{}, err
 	}
+	return admin, nil
+}
 
-	err = a.data.withTx(ctx, "bootstrap", func(tx *sql.Tx) error {
+func (a *Admins) ResetPassword(ctx context.Context, requester, id, password string) error {
+	if requester == id {
+		return ErrOwnPassword
+	}
+	return a.replacePassword(ctx, id, password, true)
+}
+
+func (a *Admins) SetPassword(ctx context.Context, email, password string) (Admin, error) {
+	admin := Admin{Email: normalizeEmail(email)}
+	var created string
+	err := a.data.Read.QueryRowContext(ctx, "SELECT id, name, created_at FROM admins WHERE email = ?",
+		admin.Email).Scan(&admin.ID, &admin.Name, &created)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Admin{}, ErrAdminNotFound
+	}
+	if err != nil {
+		return Admin{}, fmt.Errorf("find admin: %w", err)
+	}
+	if admin.CreatedAt, err = parseTime(created); err != nil {
+		return Admin{}, err
+	}
+	if err := a.replacePassword(ctx, admin.ID, password, false); err != nil {
+		return Admin{}, err
+	}
+	return admin, nil
+}
+
+func (a *Admins) Delete(ctx context.Context, id string) error {
+	return a.data.withTx(ctx, "delete admin", func(tx *sql.Tx) error {
 		var count int
-		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM admins").Scan(&count); err != nil {
+		var exists bool
+		if err := tx.QueryRowContext(ctx, "SELECT count(*), coalesce(max(id = ?), 0) FROM admins", id).Scan(&count, &exists); err != nil {
 			return fmt.Errorf("count admins: %w", err)
 		}
-		if count > 0 {
-			return ErrInvalidBootstrapToken
+		switch {
+		case !exists:
+			return ErrAdminNotFound
+		case count == 1:
+			return ErrLastAdmin
 		}
-		if _, err := tx.ExecContext(ctx, "INSERT INTO admins (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
-			admin.ID, admin.Email, hash, a.formatNow()); err != nil {
-			return fmt.Errorf("insert admin: %w", err)
+		if _, err := tx.ExecContext(ctx, "DELETE FROM admins WHERE id = ?", id); err != nil {
+			return fmt.Errorf("delete admin: %w", err)
 		}
 		return nil
 	})
-	if err != nil {
-		return Admin{}, err
-	}
-
-	a.mu.Lock()
-	a.bootstrapToken = ""
-	a.mu.Unlock()
-	return admin, nil
-}
-
-func (a *Admins) Authenticate(ctx context.Context, ip, email, password string) (Admin, error) {
-	admin, err := a.verify(ctx, ip, email, password)
-	if err != nil {
-		return Admin{}, err
-	}
-	if admin.TemporaryPassword {
-		return Admin{}, ErrPasswordChangeRequired
-	}
-	return admin, nil
-}
-
-func (a *Admins) verify(ctx context.Context, ip, email, password string) (Admin, error) {
-	admin := Admin{Email: normalizeEmail(email)}
-	if err := a.takeSignIn(ip, admin.Email); err != nil {
-		return Admin{}, err
-	}
-
-	var hash string
-	err := a.data.Read.QueryRowContext(ctx, "SELECT id, password_hash, temporary_password FROM admins WHERE email = ?",
-		admin.Email).Scan(&admin.ID, &hash, &admin.TemporaryPassword)
-	if err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			return Admin{}, fmt.Errorf("find admin: %w", err)
-		}
-		hash = dummyHash()
-	}
-
-	ok, verifyErr := verifyPassword(hash, password)
-	if verifyErr != nil {
-		return Admin{}, verifyErr
-	}
-	if !ok || admin.ID == "" {
-		return Admin{}, ErrInvalidCredentials
-	}
-	return admin, nil
-}
-
-func (a *Admins) ChangePassword(ctx context.Context, ip, email, current, next string) error {
-	if err := checkPassword(next); err != nil {
-		return err
-	}
-	admin, err := a.verify(ctx, ip, email, current)
-	if err != nil {
-		return err
-	}
-
-	newHash, err := hashPassword(next)
-	if err != nil {
-		return err
-	}
-	return a.data.withTx(ctx, "password change", func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ?, temporary_password = 0 WHERE id = ?", newHash, admin.ID); err != nil {
-			return fmt.Errorf("update password: %w", err)
-		}
-		return deleteSessions(ctx, tx, admin.ID)
-	})
-}
-
-func (e *LimitError) Error() string {
-	return fmt.Sprintf("too many sign-in attempts, retry in %s", e.Wait)
-}
-
-func (e *LimitError) RetryAfter() int {
-	return roundUpSeconds(e.Wait)
 }
 
 func (e *ValidationError) Error() string {
@@ -197,20 +155,54 @@ func (e *ValidationError) Error() string {
 	return "invalid " + strings.Join(fields, ", ")
 }
 
-func (a *Admins) takeSignIn(ip, email string) error {
-	limits := map[string]int{"ip:" + ip: signInPerIP, "email:" + email: signInPerEmail}
-	if ok, wait := a.signIns.take(limits, a.now()); !ok {
-		return &LimitError{Wait: wait}
+func (a *Admins) insert(ctx context.Context, email, name, password string, temporary bool) (Admin, error) {
+	admin, hash, err := prepareAdmin(email, password)
+	if err != nil {
+		return Admin{}, err
 	}
-	return nil
+	admin.Name = strings.TrimSpace(name)
+	admin.CreatedAt = a.now().UTC()
+	admin.TemporaryPassword = temporary
+
+	err = a.data.withTx(ctx, "create admin", func(tx *sql.Tx) error {
+		if err := checkEmail(ctx, tx, admin); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO admins (id, email, name, password_hash, temporary_password, created_at)
+			VALUES (?, ?, ?, ?, ?, ?)`, admin.ID, admin.Email, admin.Name, hash, temporary, formatTime(admin.CreatedAt)); err != nil {
+			return fmt.Errorf("insert admin: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return Admin{}, err
+	}
+	return admin, nil
 }
 
-func (a *Admins) exist(ctx context.Context) (bool, error) {
-	var count int
-	if err := a.data.Read.QueryRowContext(ctx, "SELECT count(*) FROM admins").Scan(&count); err != nil {
-		return false, fmt.Errorf("count admins: %w", err)
+func (a *Admins) replacePassword(ctx context.Context, id, password string, temporary bool) error {
+	if err := checkPassword(password); err != nil {
+		return err
 	}
-	return count > 0, nil
+	hash, err := hashPassword(password)
+	if err != nil {
+		return err
+	}
+
+	return a.data.withTx(ctx, "replace password", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, "UPDATE admins SET password_hash = ?, temporary_password = ? WHERE id = ?", hash, temporary, id)
+		if err != nil {
+			return fmt.Errorf("replace password: %w", err)
+		}
+		if err := requireRow(result, ErrAdminNotFound); err != nil {
+			return err
+		}
+		return deleteSessions(ctx, tx, id)
+	})
+}
+
+func (a *Admins) formatNow() string {
+	return formatTime(a.now())
 }
 
 func prepareAdmin(email, password string) (Admin, string, error) {
@@ -235,9 +227,13 @@ func prepareAdmin(email, password string) (Admin, string, error) {
 	return admin, hash, nil
 }
 
-func checkPassword(password string) error {
-	if utf8.RuneCountInString(password) < minPasswordLength {
-		return &ValidationError{Fields: []FieldError{{Field: "password", Code: CodeTooShort}}}
+func checkEmail(ctx context.Context, tx *sql.Tx, admin Admin) error {
+	var taken bool
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM admins WHERE email = ? AND id != ?)", admin.Email, admin.ID).Scan(&taken); err != nil {
+		return fmt.Errorf("check email: %w", err)
+	}
+	if taken {
+		return &ValidationError{Fields: []FieldError{{Field: "email", Code: CodeTaken}}}
 	}
 	return nil
 }
@@ -251,10 +247,13 @@ func isEmail(email string) bool {
 	return err == nil && addr.Address == email
 }
 
-func (a *Admins) formatNow() string {
-	return formatTime(a.now())
-}
-
-func formatTime(t time.Time) string {
-	return t.UTC().Format(sortableTimeLayout)
+func scanAdmin(row scanner) (Admin, error) {
+	var admin Admin
+	var created string
+	if err := row.Scan(&admin.ID, &admin.Email, &admin.Name, &created, &admin.TemporaryPassword); err != nil {
+		return Admin{}, fmt.Errorf("scan admin: %w", err)
+	}
+	var err error
+	admin.CreatedAt, err = parseTime(created)
+	return admin, err
 }

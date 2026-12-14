@@ -164,6 +164,14 @@ func (a *API) respondStatus(w http.ResponseWriter, err error, status int) {
 	w.WriteHeader(status)
 }
 
+func (a *API) bindVersion(routes map[string]http.Handler) {
+	routes["GET /api/version"] = a.authenticate(a.serveVersion)
+}
+
+func (a *API) serveVersion(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"version": a.Version})
+}
+
 // SameSite=Lax already keeps the session cookie off a cross-site POST; this
 // also covers sibling subdomains, which count as the same site.
 func rejectCrossSite(next http.Handler) http.Handler {

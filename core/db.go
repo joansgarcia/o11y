@@ -2,15 +2,19 @@ package core
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"database/sql/driver"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
+	"github.com/google/uuid"
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
@@ -28,6 +32,8 @@ const (
 	checkpointQuery = "PRAGMA wal_checkpoint(TRUNCATE)"
 	readConns       = 8
 )
+
+const sortableTimeLayout = "2006-01-02T15:04:05.000000000Z"
 
 var pragmas = []string{
 	"busy_timeout = 10000",
@@ -113,6 +119,10 @@ func (s *Database) Dir() string {
 func IsFull(err error) bool {
 	var sqliteErr *sqlite.Error
 	return errors.As(err, &sqliteErr) && sqliteErr.Code()&0xff == sqlite3.SQLITE_FULL
+}
+
+func NewID() string {
+	return uuid.Must(uuid.NewV7()).String()
 }
 
 func (s *Database) Ping(ctx context.Context) error {
@@ -276,4 +286,31 @@ func queryAll[T any](ctx context.Context, pool *sql.DB, scan func(scanner) (T, e
 		items = append(items, item)
 	}
 	return items, rows.Err()
+}
+
+func requireRow(result sql.Result, notFound error) error {
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return notFound
+	}
+	return nil
+}
+
+func hashSecret(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+func formatTime(t time.Time) string {
+	return t.UTC().Format(sortableTimeLayout)
+}
+
+func parseTime(text string) (time.Time, error) {
+	if text == "" {
+		return time.Time{}, nil
+	}
+	return time.Parse(time.RFC3339Nano, text)
 }

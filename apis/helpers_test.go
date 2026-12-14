@@ -307,6 +307,10 @@ func WithSSEMaxConnections(n int) Option {
 	return func(c *apis.Config) { c.SSEMaxConnections = n }
 }
 
+func WithRetentionDays(days int) Option {
+	return func(c *apis.Config) { c.RetentionDays = days }
+}
+
 func WithUI(ui fs.FS) Option {
 	return func(c *apis.Config) { c.UI = ui }
 }

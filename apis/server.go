@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -33,26 +34,27 @@ type Config struct {
 	IngestRateLimit   float64
 	IngestMaxPending  int
 	SSEMaxConnections int
+	RetentionDays     int
 	UI                fs.FS
 	Logger            *slog.Logger
 	Now               func() time.Time
 }
 
 type Server struct {
-	config    Config
-	logger    *slog.Logger
-	database  *core.Database
-	queue     *core.Queue
-	hub       *core.Hub
-	projects  *core.Projects
-	admins    *core.Admins
-	ingest    *core.IngestHandler
-	server    *http.Server
-	listener  net.Listener
-	serveErr  chan error
-	stopping  atomic.Bool
-	stopPurge context.CancelFunc
-	purged    chan struct{}
+	config   Config
+	logger   *slog.Logger
+	database *core.Database
+	queue    *core.Queue
+	hub      *core.Hub
+	projects *core.Projects
+	admins   *core.Admins
+	ingest   *core.IngestHandler
+	server   *http.Server
+	listener net.Listener
+	serveErr chan error
+	stopping atomic.Bool
+	stopJobs context.CancelFunc
+	jobs     sync.WaitGroup
 }
 
 func NewServer(config Config) *Server {
@@ -133,13 +135,13 @@ func (s *Server) Start() error {
 		return errors.Join(err, listener.Close(), q.Close(context.Background()), st.Close())
 	}
 
-	purgeCtx, stopPurge := context.WithCancel(context.Background())
-	s.stopPurge = stopPurge
-	s.purged = make(chan struct{})
-	go func() {
-		defer close(s.purged)
-		s.projects.RunPurge(purgeCtx, s.logger)
-	}()
+	jobsCtx, stopJobs := context.WithCancel(context.Background())
+	s.stopJobs = stopJobs
+	s.jobs.Go(func() { s.projects.RunPurge(jobsCtx, s.logger) })
+	if s.config.RetentionDays > 0 {
+		retention := core.NewRetention(st.Data, s.logger, s.config.RetentionDays, now)
+		s.jobs.Go(func() { retention.Run(jobsCtx) })
+	}
 
 	go func() {
 		if err := s.server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
@@ -170,8 +172,8 @@ func (s *Server) Projects() *core.Projects {
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.logger.Info("shutting down")
 	s.stopping.Store(true)
-	s.stopPurge()
-	<-s.purged
+	s.stopJobs()
+	s.jobs.Wait()
 
 	queueErr := s.queue.Close(ctx)
 	// Closing the Hub ends the Realtime streams, which the HTTP shutdown

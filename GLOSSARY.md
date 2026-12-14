@@ -42,6 +42,7 @@ _Avoid_: Scrubbing, sanitization, filtering
 **Retention period**:
 How long an o11y instance keeps an Event; an Issue left without Events is removed with them.
 _Avoid_: TTL, expiry, cleanup
+_Not this concept_: an expired Event (one older than the Retention period); "expired" is fine in code, logs and docs with that meaning.
 
 ### Grouping
 

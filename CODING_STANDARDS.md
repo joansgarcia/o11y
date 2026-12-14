@@ -41,5 +41,5 @@ Put helpers at the bottom of the file when the language allows. If it requires d
 
 ### Comments
 
-- **Avoid unnecessary comments**: Code should be self-explanatory
-- **Explain "why" not "how"**: Comments should describe the reasoning or intent, not what the code does
+Write no comments. Make the code explain itself through names, types and structure.
+The one exception: behaviour forced by something external you cannot change (library, platform, protocol), stated in one line. License headers and tool directives stay.

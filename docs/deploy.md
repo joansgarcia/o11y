@@ -102,6 +102,7 @@ The commands apply the same rules as the web UI: a valid email that no other Adm
 | `--ingest-rate-limit` | `O11Y_INGEST_RATE_LIMIT` | `200` | default rate limit of each Project, in Events/s, with a burst of 5 s of it (at least 100 Events); a Project may override it |
 | `--ingest-max-pending` | `O11Y_INGEST_MAX_PENDING` | `100000` | largest backlog of accepted Events not yet processed; beyond it, ingestion answers `503 ingest_overloaded` |
 | `--sse-max-connections` | `O11Y_SSE_MAX_CONNECTIONS` | `100` | largest number of open Realtime streams (`GET /api/realtime`); beyond it, a new one answers `503 realtime_overloaded` |
+| `--retention-days` | `O11Y_RETENTION_DAYS` | `0` | [retention period](#retention-period) in days, up to `36500`; `0` keeps Events forever |
 
 `docker compose run --rm o11y serve --help` lists the same flags. Logs go to stdout.
 
@@ -120,6 +121,24 @@ The commands apply the same rules as the web UI: a valid email that no other Adm
 An Event is durable in `ingest.db` once o11y answers `202`. Background workers move it to `data.db`. On shutdown, Events still in `ingest.db` stay there and are processed on the next start, so both files matter for a backup.
 
 The image has no shell, so the commands below reach the volume through a throwaway `alpine` container.
+
+### Retention period
+
+By default o11y keeps every Event forever, so `data.db` grows without limit. To delete the old ones, set how many days to keep them, for every Project of the instance:
+
+```yaml
+environment:
+  O11Y_RETENTION_DAYS: 90
+```
+
+o11y then deletes, on start and every hour, in the background:
+
+- **Every Event received more than that many days ago.** An Issue that still has newer Events keeps its total counts of Events and Users, so they can be higher than the Events you can open.
+- **Every Issue left without Events**, whatever its status. If its failure happens again, o11y creates a new open Issue: it is not a Regression, its counts start over, and it is open even if the old Issue was ignored.
+
+The deletion cannot be undone, so [take a backup](#back-up-a-running-instance) before you turn it on or shorten the period. Copies in `backups/` keep the Events they hold; after restoring one, the next start deletes those that have expired since.
+
+`data.db` stops growing but does not shrink: SQLite reuses the space of the deleted Events for new ones, and o11y does not run `VACUUM`.
 
 ## Backup and restore
 

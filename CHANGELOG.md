@@ -3,3 +3,7 @@
 The changes of the o11y server that an Operator or an SDK author has to act on: the binary and the ingest protocol. The notes of each [release](https://github.com/joansgarcia/o11y/releases) list every change. The SDK packages are [released on their own](docs/sdk-js-release.md) and are not listed here.
 
 The server follows [semantic versioning](https://semver.org). The ingest protocol has no version of its own, so a change that breaks it is listed here under "⚠️ Breaking changes", with the old form and the new one.
+
+## Unreleased
+
+- **New: a retention period for Events.** `o11y serve --retention-days=<n>`, or `O11Y_RETENTION_DAYS`, deletes the Events older than `n` days and the Issues left without Events. It is off by default: upgrading deletes nothing until you set it. An Issue deleted this way that happens again is a new Issue, not a Regression, even if it was ignored. See the [deployment guide](docs/deploy.md#retention-period).

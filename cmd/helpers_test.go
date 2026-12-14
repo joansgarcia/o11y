@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/joansgarcia/o11y/cmd"
 	"github.com/joansgarcia/o11y/core"
 	"github.com/joansgarcia/o11y/migrations"
 )
+
+const serveTimeout = 15 * time.Second
 
 type result struct {
 	Stdout string
@@ -19,16 +22,17 @@ type result struct {
 	Code   int
 }
 
-type listenWriter struct {
-	output    bytes.Buffer
-	listened  bool
-	listening func()
+type stopWriter struct {
+	output  bytes.Buffer
+	message string
+	seen    bool
+	stop    func()
 }
 
-func (w *listenWriter) Write(p []byte) (int, error) {
-	if bytes.Contains(p, []byte("http server listening")) {
-		w.listened = true
-		w.listening()
+func (w *stopWriter) Write(p []byte) (int, error) {
+	if bytes.Contains(p, []byte(w.message)) {
+		w.seen = true
+		w.stop()
 	}
 	return w.output.Write(p)
 }
@@ -135,9 +139,15 @@ func assertFailure(t *testing.T, res result, want string) {
 func serve(t *testing.T, dir string) string {
 	t.Helper()
 
-	ctx, cancel := context.WithCancel(t.Context())
+	return serveUntil(t, dir, "http server listening", 0)
+}
+
+func serveUntil(t *testing.T, dir, message string, linger time.Duration) string {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(t.Context(), serveTimeout)
 	defer cancel()
-	stdout := &listenWriter{listening: cancel}
+	stdout := &stopWriter{message: message, stop: func() { time.AfterFunc(linger, cancel) }}
 	root := cmd.NewRoot("test")
 	root.SetOut(stdout)
 	root.SetErr(stdout)
@@ -145,8 +155,8 @@ func serve(t *testing.T, dir string) string {
 
 	code := cmd.Execute(ctx, root)
 
-	if code != 0 || !stdout.listened {
-		t.Fatalf("serve: code = %d, listened = %t; output:\n%s", code, stdout.listened, stdout.output.String())
+	if code != 0 || !stdout.seen {
+		t.Fatalf("serve: code = %d, logged %q = %t; output:\n%s", code, message, stdout.seen, stdout.output.String())
 	}
 	return stdout.output.String()
 }

@@ -24,6 +24,7 @@ const (
 	defaultLogFormat       = "text"
 	defaultLogLevel        = "info"
 	defaultShutdownTimeout = 10 * time.Second
+	maxRetentionDays       = 36500
 )
 
 var logHandlers = map[string]func(io.Writer, *slog.HandlerOptions) slog.Handler{
@@ -67,6 +68,9 @@ func newServe(version string) *cobra.Command {
 			if config.SSEMaxConnections <= 0 {
 				return fmt.Errorf("invalid SSE max connections %d: use a number of connections above 0", config.SSEMaxConnections)
 			}
+			if config.RetentionDays < 0 || config.RetentionDays > maxRetentionDays {
+				return fmt.Errorf("invalid retention days %d: use a number of days up to %d, or 0 to keep Events forever", config.RetentionDays, maxRetentionDays)
+			}
 			config.Logger = logger
 			config.Version = version
 			logger.Info("starting",
@@ -80,6 +84,7 @@ func newServe(version string) *cobra.Command {
 				"ingest_rate_limit", config.IngestRateLimit,
 				"ingest_max_pending", config.IngestMaxPending,
 				"sse_max_connections", config.SSEMaxConnections,
+				"retention_days", config.RetentionDays,
 			)
 
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
@@ -98,6 +103,7 @@ func newServe(version string) *cobra.Command {
 	flags.Float64Var(&config.IngestRateLimit, "ingest-rate-limit", core.DefaultRateLimit, "default rate limit of each Project, in Events/s; the burst is 5 s of it, at least 100 Events")
 	flags.IntVar(&config.IngestMaxPending, "ingest-max-pending", core.DefaultMaxPending, "largest backlog of accepted Events not yet processed; beyond it, ingestion answers 503")
 	flags.IntVar(&config.SSEMaxConnections, "sse-max-connections", apis.DefaultSSEMaxConnections, "largest number of open Realtime streams; beyond it, a new one answers 503")
+	flags.IntVar(&config.RetentionDays, "retention-days", 0, "days to keep each Event; older ones are deleted, and so is an Issue left without Events; 0 keeps them forever")
 	flags.StringSliceVar(&trustedProxies, "trusted-proxies", nil, "comma-separated CIDRs of the reverse proxies whose X-Forwarded-For and X-Forwarded-Proto headers are trusted")
 
 	return serve

@@ -43,19 +43,3 @@ Put helpers at the bottom of the file when the language allows. If it requires d
 
 - **Avoid unnecessary comments**: Code should be self-explanatory
 - **Explain "why" not "how"**: Comments should describe the reasoning or intent, not what the code does
-
-## Testing
-
-Every test must be able to fail for a plausible real bug a user or caller would see; if you can't name the bug, don't write it.
-
-- **Behavior through public interfaces:** Test from an external package (`package core_test`) through the binary, the HTTP server, the ingest endpoint or an exported function. Check the result through the same interface, not through SQL.
-- **Real dependencies:** Run against a real, migrated SQLite under `t.TempDir()`. Simulate failures with the real mechanism (a held write transaction, `max_page_count`, a closed pool), never with a mock of your own code.
-- **Fakes only at a boundary:** Time (pass `now`), the `Process` function of the queue, log writers and `fs.FS`.
-- **No tautologies, details or duplicates:** Don't restate a default, a constant or a configuration; don't assert on pool sizes, caches or call counts; don't repeat a rule another test proves at the same seam.
-
-For the commands, the seams and their helpers, worked examples, red flags and TDD, read [`docs/TESTING_STANDARD.md`](./docs/TESTING_STANDARD.md).
-
-## Reference languages rules
-
-- **Go:** [`docs/instructions/go.md`](./docs/instructions/go.md)
-- **TypeScript:** [`docs/instructions/typescript.md`](./docs/instructions/typescript.md)

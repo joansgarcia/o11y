@@ -6,8 +6,6 @@
   import Credentials from '#lib/components/Credentials.svelte'
   import { t } from '#lib/i18n/locale.svelte.ts'
 
-  // The token comes in the installation URL the server logs while no Admin
-  // exists.
   const token = $derived(page.url.searchParams.get('token') ?? '')
 
   async function create(email: string, password: string) {

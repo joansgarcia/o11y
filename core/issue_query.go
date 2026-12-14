@@ -13,21 +13,17 @@ import (
 )
 
 const (
-	// trigramSize is the fewest characters the trigram index can look up.
-	trigramSize = 3
-	// containsFold is the SQL function for containsWithoutCase.
+	trigramSize  = 3
 	containsFold = "contains_fold"
 )
 
 var (
-	byFirstSeen = sortKey{"first_seen", func(i Issue) any { return i.FirstSeen.UTC().Format(timeLayout) }}
-	byLastSeen  = sortKey{"last_seen", func(i Issue) any { return i.LastSeen.UTC().Format(timeLayout) }}
+	byFirstSeen = sortKey{"first_seen", func(i Issue) any { return i.FirstSeen.UTC().Format(sortableTimeLayout) }}
+	byLastSeen  = sortKey{"last_seen", func(i Issue) any { return i.LastSeen.UTC().Format(sortableTimeLayout) }}
 	byEvents    = sortKey{"event_count", func(i Issue) any { return i.EventCount }}
 	byUsers     = sortKey{"user_count", func(i Issue) any { return i.UserCount }}
 )
 
-// sortKeys are the keys of each order, all descending; rowid breaks the ties
-// left, by the order of insertion, newest first.
 var sortKeys = map[IssueSort][]sortKey{
 	SortLastSeen:  {byLastSeen},
 	SortFirstSeen: {byFirstSeen, byLastSeen},
@@ -40,9 +36,6 @@ type sortKey struct {
 	value  func(Issue) any
 }
 
-// issueCursor is the position of the last Issue of a page: the values of the
-// keys of its order, and its rowid. A position, unlike an offset, stays right
-// while the Issues before it move.
 type issueCursor struct {
 	Sort  IssueSort `json:"s"`
 	Keys  []any     `json:"k"`
@@ -65,7 +58,6 @@ func (c issueCursor) encode() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(text), nil
 }
 
-// condition selects the Issues that come after the cursor.
 func (c issueCursor) condition() (string, []any) {
 	var columns []string
 	for _, key := range sortKeys[c.Sort] {
@@ -76,8 +68,6 @@ func (c issueCursor) condition() (string, []any) {
 	return "(" + strings.Join(columns, ", ") + ") < (" + marks + ")", append(slices.Clone(c.Keys), c.RowID)
 }
 
-// decodeIssueCursor fails with ErrInvalidCursor unless text is a cursor of a
-// page of the order sort.
 func decodeIssueCursor(text string, sort IssueSort) (issueCursor, error) {
 	var cursor issueCursor
 	raw, err := base64.RawURLEncoding.DecodeString(text)
@@ -105,8 +95,6 @@ func orderBy(sort IssueSort) string {
 	return strings.Join(append(order, "rowid DESC"), ", ")
 }
 
-// searchCondition selects the Issues whose title contains text, without
-// case. A blank text selects every Issue.
 func searchCondition(text string) (string, []any) {
 	// FTS5 would read its query only up to a NUL, and fail.
 	text = strings.TrimSpace(strings.ReplaceAll(text, "\x00", ""))

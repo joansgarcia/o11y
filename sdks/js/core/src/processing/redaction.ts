@@ -33,7 +33,6 @@ const USERINFO = /(?<=\b[A-Z][A-Z0-9+.-]*):\/\/[^\t\n\f\r /?#@:]+:[^\t\n\f\r /?#
 const CARD = /\b\d(?:[ -]?\d){12,18}\b/g
 const CARD_SEPARATORS = /[ -]/g
 const URL_SCHEME = /^[A-Z][A-Z0-9+.-]*:\/\//i
-// A URL without a scheme, which USERINFO does not match.
 const RELATIVE_USERINFO = /^\/\/[^\t\n\f\r /?#@:]+:[^\t\n\f\r /?#@]*@/
 const PARAMS_START = /[?#]/
 const PARAM_SEPARATORS = /([&#])/
@@ -141,7 +140,6 @@ function redactUrl(url: string, terms: RedactionTerms): string {
   return redactParams(clean, param => redactEncodedUrl(redactParam(param, terms), terms))
 }
 
-// A fragment can carry parameters too, as the callback of an OAuth login does.
 function redactParams(url: string, redact: RedactText): string {
   const start = url.search(PARAMS_START)
   if (start < 0)
@@ -152,7 +150,6 @@ function redactParams(url: string, redact: RedactText): string {
   return url.slice(0, start) + params.join('')
 }
 
-// A value can be a URL with its own query, so every name in it is checked.
 function redactParam(param: string, terms: RedactionTerms): string {
   let equals = param.indexOf('=')
   while (equals >= 0) {
@@ -167,7 +164,6 @@ function redactParam(param: string, terms: RedactionTerms): string {
   return param
 }
 
-// One level only: a URL encoded twice is left as it is.
 function redactEncodedUrl(param: string, terms: RedactionTerms): string {
   if (!ENCODED_PARAMS_START.test(param))
     return param

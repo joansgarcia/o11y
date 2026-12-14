@@ -179,8 +179,6 @@ func TestEnqueueFailsWhenOverloaded(t *testing.T) {
 	ingest := openDatabase(t, t.TempDir()).Ingest
 	q := startQueue(t, core.QueueConfig{DB: ingest, Process: newRecorder().Process, Capacity: 2})
 
-	// Holding the only write connection stalls the writer, so accepted
-	// Events pile up waiting for their commit.
 	stall, err := ingest.Write.BeginTx(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("stall writer: %v", err)
@@ -191,8 +189,6 @@ func TestEnqueueFailsWhenOverloaded(t *testing.T) {
 		go func() { results <- q.Enqueue(t.Context(), batch) }()
 	}
 
-	// Three Events do not fit a capacity of two: one batch is rejected at
-	// once, while the other waits for the writer.
 	if err := receiveError(t, results); !errors.Is(err, core.ErrOverloaded) {
 		t.Fatalf("first result = %v, want ErrOverloaded", err)
 	}
@@ -212,15 +208,12 @@ func TestEnqueueFailsWhenTheWriterDoesNotAdmitInTime(t *testing.T) {
 		t.Fatalf("stall writer: %v", err)
 	}
 
-	// Far fewer Events than the capacity, but more requests than the
-	// writer admits while it is stalled.
 	const requests = 300
 	results := make(chan error, requests)
 	for i := range requests {
 		go func() { results <- q.Enqueue(t.Context(), [][]byte{fmt.Appendf(nil, "e%d", i)}) }()
 	}
 
-	// The requests the writer cannot admit fail soon; the others wait.
 	var overloaded int
 	for range requests {
 		if err := receiveError(t, results); !errors.Is(err, core.ErrOverloaded) {
@@ -247,7 +240,6 @@ func TestEnqueueFailsWhenTheWriterDoesNotAdmitInTime(t *testing.T) {
 func TestEnqueueFailsWhenTheDiskIsFull(t *testing.T) {
 	ingest := openDatabase(t, t.TempDir()).Ingest
 	q := startQueue(t, core.QueueConfig{DB: ingest})
-	// The file cannot grow past the pages it has, as on a full disk.
 	if _, err := ingest.Write.Exec("PRAGMA max_page_count = 1"); err != nil {
 		t.Fatalf("limit file: %v", err)
 	}

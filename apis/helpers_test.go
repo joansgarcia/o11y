@@ -23,9 +23,6 @@ import (
 )
 
 const (
-	// timeout bounds a wait that only runs out when the test fails. CI runs
-	// every package at once on 2 vCPUs with the race detector, where 5 s was
-	// too short.
 	timeout          = 15 * time.Second
 	password         = "correct horse battery"
 	bootstrapMessage = "no Admin yet: open the installation URL to create the first one"
@@ -37,11 +34,9 @@ var sameOrigin = map[string]string{"Sec-Fetch-Site": "same-origin"}
 
 type App struct {
 	*apis.Server
-	DataDir string
-	URL     string
-	Client  *http.Client
-	// BrokenDatabase makes Stop ignore the shutdown error, for tests that break
-	// the data directory on purpose.
+	DataDir        string
+	URL            string
+	Client         *http.Client
 	BrokenDatabase bool
 	stopped        bool
 }
@@ -93,7 +88,6 @@ func (a *App) send(t *testing.T, method, path string, body any, headers map[stri
 
 type Option func(*apis.Config)
 
-// Clock is the time of the app, which moves only when a test advances it.
 type Clock struct {
 	mu  sync.Mutex
 	now time.Time
@@ -163,13 +157,10 @@ type Case struct {
 	Body    string
 	Headers map[string]string
 
-	// NewApp builds the app for the case. Nil uses NewApp.
 	NewApp func(t testing.TB) *App
 
 	ExpectedStatus  int
 	ExpectedHeaders map[string]string
-	// ExpectedBody is the exact response body, ignoring surrounding
-	// whitespace. Empty skips the check.
 	ExpectedBody    string
 	ExpectedContent []string
 }
@@ -245,8 +236,6 @@ func NewApp(t testing.TB) *App {
 	return app
 }
 
-// dir may not exist yet. It returns the error of a failed start instead of
-// failing the test.
 func StartApp(t testing.TB, dir string, options ...Option) (*App, error) {
 	t.Helper()
 
@@ -282,9 +271,6 @@ func WithProcess(process func(ctx context.Context, data *core.DB, event []byte) 
 	return func(c *apis.Config) { c.Process = process }
 }
 
-// WithoutProcess makes the app keep queued Events in the queue: its
-// processing function fails on every attempt, so the queue retries each one
-// until it stops.
 func WithoutProcess() Option {
 	return WithProcess(func(context.Context, *core.DB, []byte) ([]core.Change, error) { return nil, errHeld })
 }

@@ -15,20 +15,15 @@ import (
 	"unicode/utf8"
 )
 
-// The limits of the protocol. A name ending in Size counts bytes, one ending
-// in Length counts characters (Unicode code points), and any other counts
-// items.
 const (
-	MaxEvents = 100
-	// maxEventSize counts the bytes of an Event as sent.
-	maxEventSize              = 128 << 10
-	maxExceptions             = 5
-	maxFrames                 = 100
-	maxExceptionMessageLength = 8192
-	maxTags                   = 50
-	maxTagValueLength         = 200
-	maxUserIDLength           = 200
-	// maxExtraSize counts the bytes of extra as compact JSON.
+	MaxEvents                  = 100
+	maxEventSize               = 128 << 10
+	maxExceptions              = 5
+	maxFrames                  = 100
+	maxExceptionMessageLength  = 8192
+	maxTags                    = 50
+	maxTagValueLength          = 200
+	maxUserIDLength            = 200
 	maxExtraSize               = 16 << 10
 	maxBreadcrumbs             = 100
 	maxBreadcrumbMessageLength = 1024
@@ -38,8 +33,6 @@ const (
 
 const DefaultEnvironment = "production"
 
-// The messages of the errors of DecodeBatch, as the endpoint returns them
-// in its body. Those with verbs are formats for fmt.Errorf.
 const (
 	msgInvalidBody        = "body must be a JSON object with an events array"
 	msgBatchSize          = "events must hold between 1 and %d Events"
@@ -93,14 +86,10 @@ var (
 )
 
 var (
-	uuidPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-	// timestampPattern is the form of a Timestamp; time.Parse then checks
-	// that its date exists.
+	uuidPattern      = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	timestampPattern = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3,9}(Z|\+00:00)$`)
 )
 
-// jsonNames caches listJSONNames by struct type, since every Event decodes
-// the same few types.
 var jsonNames sync.Map
 
 type Timestamp string
@@ -110,18 +99,14 @@ type Level string
 type Mechanism string
 
 type RawEvent struct {
-	EventID   string    `json:"event_id"`
-	Timestamp Timestamp `json:"timestamp"`
-	Platform  string    `json:"platform"`
-	SDK       SDK       `json:"sdk"`
-	// Level defaults to LevelError.
-	Level Level `json:"level"`
-	// Handled reports whether the host application caught the error. Nil
-	// means the SDK did not tell.
-	Handled    *bool       `json:"handled,omitempty"`
-	Mechanism  Mechanism   `json:"mechanism,omitempty"`
-	Exceptions []Exception `json:"exceptions"`
-	// Environment defaults to DefaultEnvironment.
+	EventID     string            `json:"event_id"`
+	Timestamp   Timestamp         `json:"timestamp"`
+	Platform    string            `json:"platform"`
+	SDK         SDK               `json:"sdk"`
+	Level       Level             `json:"level"`
+	Handled     *bool             `json:"handled,omitempty"`
+	Mechanism   Mechanism         `json:"mechanism,omitempty"`
+	Exceptions  []Exception       `json:"exceptions"`
 	Environment string            `json:"environment"`
 	Release     string            `json:"release,omitempty"`
 	Tags        map[string]string `json:"tags,omitempty"`
@@ -129,9 +114,8 @@ type RawEvent struct {
 	Request     *Request          `json:"request,omitempty"`
 	User        *User             `json:"user,omitempty"`
 	Extra       json.RawMessage   `json:"extra,omitempty"`
-	// Breadcrumbs go from the oldest to the newest.
-	Breadcrumbs []Breadcrumb `json:"breadcrumbs,omitempty"`
-	GroupKey    []string     `json:"group_key,omitempty"`
+	Breadcrumbs []Breadcrumb      `json:"breadcrumbs,omitempty"`
+	GroupKey    []string          `json:"group_key,omitempty"`
 }
 
 type Contexts struct {
@@ -154,7 +138,6 @@ type User struct {
 	ID string `json:"id"`
 }
 
-// Exception is one error of an Event, from the outermost to its cause.
 type Exception struct {
 	Type     string  `json:"type"`
 	Message  string  `json:"message"`
@@ -165,11 +148,9 @@ type Exception struct {
 type Frame struct {
 	Function string `json:"function"`
 	Filename string `json:"filename"`
-	// Lineno and Colno count from 1; 0 means unknown.
-	Lineno int `json:"lineno,omitempty"`
-	Colno  int `json:"colno,omitempty"`
-	// InApp marks an In-app frame. Nil means the SDK did not tell.
-	InApp *bool `json:"in_app,omitempty"`
+	Lineno   int    `json:"lineno,omitempty"`
+	Colno    int    `json:"colno,omitempty"`
+	InApp    *bool  `json:"in_app,omitempty"`
 }
 
 type Breadcrumb struct {
@@ -179,9 +160,6 @@ type Breadcrumb struct {
 	Data      json.RawMessage `json:"data,omitempty"`
 }
 
-// BatchError is a batch that breaks the protocol. Details lists the invalid
-// Events, if the batch itself is well formed. TooLarge means those Events
-// break a size limit rather than a rule of their content.
 type BatchError struct {
 	Message  string
 	Details  []Detail
@@ -197,11 +175,6 @@ type batch struct {
 	Events []json.RawMessage `json:"events"`
 }
 
-// DecodeBatch decodes a body of the form {"events": [...]}. The batch is all
-// or nothing: if any Event is invalid, it returns a *BatchError listing
-// every invalid one, or only those over the size limit if there are any.
-// Field names are case-sensitive, and unknown fields, case variants
-// included, are ignored.
 func DecodeBatch(body []byte) ([]RawEvent, error) {
 	var b batch
 	if err := decodeCaseSensitive(body, &b); err != nil {
@@ -240,9 +213,6 @@ func DecodeBatch(body []byte) ([]RawEvent, error) {
 // UnmarshalJSON decodes an Event, ignoring the keys that only match a field
 // when case is ignored. Every type of an Event has such a method, since
 // encoding/json alone would read "Level" as "level".
-//
-// The local type plain has the fields of Event but not its methods, so
-// decoding into it does not call UnmarshalJSON again.
 func (e *RawEvent) UnmarshalJSON(data []byte) error {
 	type plain RawEvent
 	return decodeCaseSensitive(data, (*plain)(e))
@@ -309,8 +279,6 @@ func decodeEvent(raw json.RawMessage) (RawEvent, error) {
 		if errors.As(err, &typeErr) {
 			return RawEvent{}, fmt.Errorf(msgWrongType, typeErr.Field)
 		}
-		// The Event is valid JSON, so any other failure is a rule of an
-		// UnmarshalJSON method, such as an empty level.
 		return RawEvent{}, err
 	}
 	event.EventID = strings.ToLower(event.EventID)
@@ -437,7 +405,6 @@ func checkBreadcrumbs(breadcrumbs []Breadcrumb) error {
 	return nil
 }
 
-// checkGroupKey accepts nil, which means the SDK sent no Custom Group Key.
 func checkGroupKey(key []string) error {
 	if key == nil {
 		return nil
@@ -475,10 +442,6 @@ func compactObject(raw json.RawMessage) (json.RawMessage, error) {
 	return compact.Bytes(), nil
 }
 
-// decodeCaseSensitive decodes the JSON object data into v, a pointer to a
-// struct without an UnmarshalJSON method. It first drops the keys that are
-// not the exact JSON name of a field, which encoding/json would match
-// ignoring case.
 func decodeCaseSensitive(data []byte, v any) error {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(data, &object); err != nil {
@@ -508,8 +471,6 @@ func listJSONNames(t reflect.Type) map[string]bool {
 	return names
 }
 
-// decodeNonEmpty decodes the JSON string data into s, leaving s as it is
-// for null. An empty string fails with message.
 func decodeNonEmpty(data []byte, s *string, message string) error {
 	if string(data) == "null" {
 		return nil

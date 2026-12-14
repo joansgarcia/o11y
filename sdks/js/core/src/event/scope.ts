@@ -16,8 +16,6 @@ export class Scope {
   }
 
   setRequest(request: RequestInput | null): void {
-    // Cleared first: reading the new one can throw, and the previous one must
-    // not stay in its place.
     this.request = undefined
     this.request = toRequest(request)
   }

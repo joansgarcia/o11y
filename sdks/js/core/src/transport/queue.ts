@@ -80,12 +80,10 @@ export class EventQueue {
     })
   }
 
-  // What is already being sent stays with its request.
   beacon(): void {
     const send = this.transport.beacon
     if (!send || this.rateLimited)
       return
-    // What the beacon refuses, such as an Event over its quota, must not hold back the rest.
     const refused: O11YEvent[] = []
     try {
       while (this.pending.length > 0) {
@@ -177,8 +175,6 @@ export class EventQueue {
     return this.pending.length > 0 && (this.due || this.waiters.size > 0)
   }
 
-  // Nothing else is sent while a batch waits to be retried: the protocol asks
-  // for that pause after a 429.
   private async sendWithRetry(body: string): Promise<void> {
     for (let attempt = 0; ; attempt++) {
       const response = await this.send(body)

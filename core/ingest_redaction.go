@@ -12,8 +12,6 @@ import (
 
 const RedactionMarker = "[redacted]"
 
-// DefaultRedactionTerms are the key terms every Project redacts. A key is
-// sensitive when, lowercased and without - or _, it holds one of them.
 var DefaultRedactionTerms = []string{
 	"password", "passwd", "pwd", "secret", "token", "apikey", "auth",
 	"authorization", "cookie", "session", "csrf", "xsrf", "credential",
@@ -21,19 +19,13 @@ var DefaultRedactionTerms = []string{
 }
 
 var (
-	jwtPattern      = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`)
-	bearerPattern   = regexp.MustCompile(`(?i)\b(bearer)\s+[A-Za-z0-9\-._~+/]+=*`)
-	userinfoPattern = regexp.MustCompile(`\b([A-Za-z][A-Za-z0-9+.-]*://)[^\s/?#@:]+:[^\s/?#@]*@`)
-	// relativeUserinfoPattern matches a URL without a scheme, which
-	// userinfoPattern does not.
+	jwtPattern              = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`)
+	bearerPattern           = regexp.MustCompile(`(?i)\b(bearer)\s+[A-Za-z0-9\-._~+/]+=*`)
+	userinfoPattern         = regexp.MustCompile(`\b([A-Za-z][A-Za-z0-9+.-]*://)[^\s/?#@:]+:[^\s/?#@]*@`)
 	relativeUserinfoPattern = regexp.MustCompile(`^//[^\s/?#@:]+:[^\s/?#@]*@`)
-	// cardPattern finds runs of 13 to 19 digits, optionally grouped by
-	// spaces or dashes; isCard then checks their Luhn digit.
-	cardPattern = regexp.MustCompile(`\b\d(?:[ -]?\d){12,18}\b`)
-	urlPattern  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
-	// encodedParamsPattern finds an encoded ? or #, which starts the
-	// parameters of a URL encoded inside another.
-	encodedParamsPattern = regexp.MustCompile(`(?i)%3F|%23`)
+	cardPattern             = regexp.MustCompile(`\b\d(?:[ -]?\d){12,18}\b`)
+	urlPattern              = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
+	encodedParamsPattern    = regexp.MustCompile(`(?i)%3F|%23`)
 )
 
 type redactionRules struct {
@@ -109,20 +101,19 @@ func (r redactionRules) redactObject(raw json.RawMessage, text func(string) stri
 	if len(raw) == 0 {
 		return raw
 	}
+	failClosed := json.RawMessage(`{}`)
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	var value any
 	if err := decoder.Decode(&value); err != nil {
-		// Validation compacted raw as a JSON object, so this never happens;
-		// redact it whole rather than store it unredacted.
-		return json.RawMessage(`{}`)
+		return failClosed
 	}
 
 	var b bytes.Buffer
 	encoder := json.NewEncoder(&b)
 	encoder.SetEscapeHTML(false)
 	if err := encoder.Encode(r.redactValue(value, text)); err != nil {
-		return json.RawMessage(`{}`)
+		return failClosed
 	}
 	return bytes.TrimSuffix(b.Bytes(), []byte("\n"))
 }
@@ -154,8 +145,6 @@ func (r redactionRules) redactString(s string) string {
 	return redactText(s)
 }
 
-// redactDataString redacts a string of Breadcrumb data, which only URLs
-// have rules for.
 func (r redactionRules) redactDataString(s string) string {
 	if urlPattern.MatchString(s) {
 		return r.redactURL(s)

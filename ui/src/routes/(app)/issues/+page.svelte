@@ -12,7 +12,6 @@
   import { failWith, leave } from '#lib/session.ts'
   import { createIssuesStore } from '#lib/stores/issues.svelte.ts'
 
-  // A pause in the typing, so each key does not ask the server.
   const searchDelayMs = 250
   const tabs: Tab[] = ['open', 'resolved', 'ignored', 'all']
   const sorts: IssueSort[] = [
@@ -24,7 +23,6 @@
 
   let projects = $state.raw<ProjectItem[]>([])
   let error = $state.raw<APIError>()
-  // live is undefined until the stream connects or fails.
   let live = $state<boolean>()
   let pendingSearch: ReturnType<typeof setTimeout> | undefined
 

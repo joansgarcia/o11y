@@ -5,14 +5,10 @@
 
   interface Props {
     submit: string
-    // passwordAutocomplete is "current-password" to sign in, "new-password"
-    // to create an Admin.
     passwordAutocomplete: 'current-password' | 'new-password'
     onsubmit: (email: string, password: string) => Promise<void>
   }
 
-  // Shows an APIError that onsubmit throws: its code above the button and the
-  // error of each field next to it.
   const { submit, passwordAutocomplete, onsubmit }: Props = $props()
 
   let error = $state.raw<APIError>()

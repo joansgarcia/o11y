@@ -78,8 +78,6 @@ func TestProjectListShowsProjects(t *testing.T) {
 	}
 }
 
-// newMigratedDir returns a data directory at the current schema that no
-// process holds, so the binary can open it.
 func newMigratedDir(t *testing.T) string {
 	t.Helper()
 

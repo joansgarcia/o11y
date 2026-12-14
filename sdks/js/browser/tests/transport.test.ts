@@ -168,7 +168,6 @@ describe('when the page is shown again', () => {
   })
 })
 
-// Each Event carries a stack of about `stackBytes`, so a few of them fill a request.
 function capture(count: number, stackBytes: number): (string | undefined)[] {
   return Array.from({ length: count }, (_, i) => {
     const error = new Error(`e${i}`)

@@ -12,7 +12,6 @@ import { createHttpTransport } from './transport.ts'
 export interface NodeClientOptions extends ClientOptions {
   timeoutMs?: number
   autoCapture?: boolean
-  // Replaces the exit of the process: it runs once the fatal Event is flushed.
   onFatalError?: OnFatalError
   breadcrumbs?: AutoBreadcrumbs
 }

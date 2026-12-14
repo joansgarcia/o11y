@@ -10,8 +10,6 @@
   let admins = $state.raw<AdminItem[]>()
   let self = $state<string>()
   let error = $state.raw<APIError>()
-  // errorSource is the id of the Admin whose row sent the request that
-  // failed, or undefined for the form that creates one.
   let errorSource = $state<string>()
   let busy = $state(false)
 

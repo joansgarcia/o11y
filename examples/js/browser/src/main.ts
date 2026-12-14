@@ -24,7 +24,6 @@ const failures: Failure[] = [
     label: 'Reject a promise',
     description: 'An unhandled promise rejection',
     run: () => {
-      // The missing await is the bug this button shows.
       syncInventory()
     },
   },
@@ -84,7 +83,6 @@ else {
   render()
 }
 
-// Every button but the warning fails on purpose, so its error reaches the SDK uncaught.
 function render(): void {
   const list = document.querySelector<HTMLUListElement>('#failures')!
   const user = document.querySelector<HTMLInputElement>('#user')!
@@ -92,14 +90,12 @@ function render(): void {
   for (const failure of failures) {
     const button = document.createElement('button')
     button.type = 'button'
-    // The id names the button in the Breadcrumb of its click.
     button.id = failure.id
     button.textContent = failure.label
     button.addEventListener('click', () => {
       o11y.setUser(user.value
         ? { id: user.value }
         : null)
-      // The page has one scope: the tag stays on every later Event until the next click replaces it.
       o11y.setTag('button', failure.id)
       log(`${failure.label}…`)
       return failure.run()

@@ -22,7 +22,6 @@ export interface User {
   id: string
 }
 
-// Takes undefined so the IncomingMessage of Node fits as it is.
 export interface RequestInput {
   url?: string | undefined
   method?: string | undefined
@@ -80,8 +79,6 @@ export function toRequest(request: unknown): EventRequest | undefined {
     : undefined
 }
 
-// A Custom Group Key is never trimmed to fit: a shorter one would group the
-// Event with others it does not belong to.
 export function toGroupKey(groupKey: unknown): GroupKey | undefined {
   if (!Array.isArray(groupKey) || groupKey.length < 1 || groupKey.length > MAX_GROUP_KEY_ENTRIES)
     return undefined

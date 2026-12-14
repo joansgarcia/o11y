@@ -14,16 +14,10 @@ import (
 const (
 	sessionTokenSize = 32
 	sessionIdle      = 7 * 24 * time.Hour
-	// SessionLifetime is how long a session lives at most, however often it
-	// is used.
-	SessionLifetime = 30 * 24 * time.Hour
-	// sessionTouch is the least time between two writes of last_used_at, so
-	// a busy UI does not write data.db on every request.
-	sessionTouch = time.Minute
+	SessionLifetime  = 30 * 24 * time.Hour
+	sessionTouch     = time.Minute
 )
 
-// StartSession returns a new opaque session token of the Admin adminID. Only
-// its hash is stored, so a copy of data.db holds no usable session.
 func (a *Admins) StartSession(ctx context.Context, adminID string) (string, error) {
 	raw := make([]byte, sessionTokenSize)
 	if _, err := rand.Read(raw); err != nil {
@@ -33,7 +27,6 @@ func (a *Admins) StartSession(ctx context.Context, adminID string) (string, erro
 
 	now := a.now()
 	idleCutoff, lifetimeCutoff := sessionCutoffs(now)
-	// Each sign-in also deletes the expired sessions, so they do not pile up.
 	if _, err := a.data.Write.ExecContext(ctx, "DELETE FROM admin_sessions WHERE last_used_at < ? OR created_at < ?",
 		idleCutoff, lifetimeCutoff); err != nil {
 		return "", fmt.Errorf("delete expired sessions: %w", err)
@@ -45,9 +38,6 @@ func (a *Admins) StartSession(ctx context.Context, adminID string) (string, erro
 	return token, nil
 }
 
-// ResolveSession returns the Admin of token, and false if no session has it
-// or the session expired. Using a session extends its idle expiration, never
-// past SessionLifetime.
 func (a *Admins) ResolveSession(ctx context.Context, token string) (Admin, bool, error) {
 	now := a.now()
 	key := hashSecret(token)

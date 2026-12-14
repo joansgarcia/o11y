@@ -6,7 +6,6 @@
 </script>
 
 <p><a href={resolve('/(app)/issues')}>{t('issue.back')}</a></p>
-<!-- Another Issue starts from nothing, instead of showing the last one while it loads. -->
 {#key page.params.id}
   <IssueDetail path='/api/issues/{page.params.id}' />
 {/key}

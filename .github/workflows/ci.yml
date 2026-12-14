@@ -1,7 +1,5 @@
 name: ci
 
-# The server part, built and tested without Node, and compose.yaml run against
-# an image of it.
 on:
   push:
     branches: [main]

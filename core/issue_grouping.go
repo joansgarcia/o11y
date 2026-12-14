@@ -9,9 +9,6 @@ import (
 	"strings"
 )
 
-// GroupingVersion is the version of the algorithm ComputeGroupKey applies.
-// A new version applies only to Events grouped after it, and may open new
-// Issues.
 const GroupingVersion = 1
 
 const minHash = 8
@@ -27,8 +24,6 @@ var placeholders = []struct {
 }
 
 var (
-	// quotedPattern finds a quoted literal, after the character before it
-	// so that the apostrophe of a word, as in "can't", does not open one.
 	quotedPattern  = regexp.MustCompile("(^|[^A-Za-z0-9])(\"[^\"]*\"|'[^']*'|`[^`]*`)")
 	longHexPattern = regexp.MustCompile(`(?i)\b[0-9a-f]{8,}\b`)
 	numberPattern  = regexp.MustCompile(`\b\d+(?:\.\d+)?\b`)
@@ -37,21 +32,11 @@ var (
 )
 
 type GroupKey struct {
-	Version int
-	// Hash is the hex SHA-256 of the components. It is unique within a
-	// Project, not across Projects.
-	Hash string
-	// Components are the readable parts of the Event behind Hash, in order,
-	// such as "type: TypeError" or "frame: render @ src/app.js".
+	Version    int
+	Hash       string
 	Components []string
 }
 
-// ComputeGroupKey returns the Group Key of e. A Custom Group Key replaces the
-// computation. Otherwise the components are, for each exception from the
-// outermost to its last cause, its type and its In-app frames as function
-// and normalized filename, without line, column or message. Without In-app
-// frames, every frame counts; without frames, the type and the message with
-// its variable parts replaced.
 func ComputeGroupKey(e RawEvent) GroupKey {
 	var components []string
 	switch {
@@ -69,15 +54,11 @@ func ComputeGroupKey(e RawEvent) GroupKey {
 		}
 	}
 
-	// A JSON array keeps the components apart, whatever they contain.
 	encoded, _ := json.Marshal(append([]string{"v" + strconv.Itoa(GroupingVersion)}, components...))
 	sum := sha256.Sum256(encoded)
 	return GroupKey{Version: GroupingVersion, Hash: hex.EncodeToString(sum[:]), Components: components}
 }
 
-// NormalizeFilename returns filename without scheme, host, query or
-// fragment, with bundler hashes replaced by <hash>, cut to its last two
-// segments, so the same file groups alike across deploys.
 func NormalizeFilename(filename string) string {
 	filename = strings.ReplaceAll(filename, `\`, "/")
 	if _, rest, ok := strings.Cut(filename, "://"); ok {
@@ -102,8 +83,6 @@ func NormalizeFilename(filename string) string {
 	return strings.Join(segments, "/")
 }
 
-// hasFrames reports whether an exception of e has a frame with a filename
-// that is an In-app frame, or any such frame unless inApp.
 func hasFrames(e RawEvent, inApp bool) bool {
 	for _, exception := range e.Exceptions {
 		for _, frame := range exception.Frames {
@@ -115,9 +94,6 @@ func hasFrames(e RawEvent, inApp bool) bool {
 	return false
 }
 
-// frameComponents returns the type and the frames of each exception of e,
-// only In-app frames if inApp. It drops frames without a filename and
-// collapses consecutive equal frames, as recursion repeats them.
 func frameComponents(e RawEvent, inApp bool) []string {
 	var components []string
 	for _, exception := range e.Exceptions {
@@ -154,9 +130,6 @@ func normalizeMessage(message string) string {
 	return numberPattern.ReplaceAllString(message, "<num>")
 }
 
-// replaceHashes replaces the tokens of segment, split by "." and "-", that
-// look like bundler hashes: long and alphanumeric, with a digit or only hex
-// digits. A word without a digit, such as "MyComponent", is not a hash.
 func replaceHashes(segment string) string {
 	tokens := strings.FieldsFunc(segment, func(r rune) bool { return r == '.' || r == '-' })
 	for _, token := range tokens {

@@ -12,9 +12,7 @@
   </dl>
   <h3>{t('event.components')}</h3>
   <ol>
-    <!-- A recursive stack repeats a component, so nothing identifies one but its place. -->
-    <!-- eslint-disable-next-line svelte/require-each-key -->
-    {#each components as component}
+    {#each components as component, index (index)}
       <li><code>{component}</code></li>
     {/each}
   </ol>

@@ -6,9 +6,7 @@ const REJECTIONS_FLAG = /^--unhandled-rejections(?:=(.+))?$/
 const DEFAULT_REJECTIONS_MODE = 'throw'
 // The typed overloads of process leave out the origin argument of these events.
 const emitter: NodeJS.EventEmitter = process
-// Every client shares one listener per event: a listener each would look like
-// the application's own to the others, and none would end the process.
-const targets = new Set<FatalTarget>()
+const sharedListenerTargets = new Set<FatalTarget>()
 
 export type FatalMechanism = 'uncaughtException' | 'unhandledrejection'
 
@@ -22,15 +20,15 @@ export interface FatalTarget {
 }
 
 export function installFatalHandlers(target: FatalTarget): () => void {
-  targets.add(target)
-  if (targets.size === 1) {
+  sharedListenerTargets.add(target)
+  if (sharedListenerTargets.size === 1) {
     process.on('uncaughtException', onUncaughtException)
     process.on('unhandledRejection', onUnhandledRejection)
   }
 
   return () => {
-    targets.delete(target)
-    if (targets.size === 0) {
+    sharedListenerTargets.delete(target)
+    if (sharedListenerTargets.size === 0) {
       process.off('uncaughtException', onUncaughtException)
       process.off('unhandledRejection', onUnhandledRejection)
     }
@@ -39,11 +37,11 @@ export function installFatalHandlers(target: FatalTarget): () => void {
 
 function onUncaughtException(error: unknown, origin: NodeJS.UncaughtExceptionOrigin): void {
   const exits = !hasOwnListeners('uncaughtException', onUncaughtException)
-    && ![...targets].some(target => target.onFatalError)
+    && ![...sharedListenerTargets].some(target => target.onFatalError)
   if (exits)
     printLikeNode(error)
 
-  const reported = [...targets].map(async (target) => {
+  const reported = [...sharedListenerTargets].map(async (target) => {
     await report(target, error, origin === 'unhandledRejection'
       ? 'unhandledrejection'
       : 'uncaughtException')
@@ -69,7 +67,7 @@ function onUnhandledRejection(reason: unknown): void {
     return
   }
 
-  for (const target of targets) report(target, reason, 'unhandledrejection')
+  for (const target of sharedListenerTargets) report(target, reason, 'unhandledrejection')
   if (unhandled && mode === 'warn-with-error-code') {
     process.emitWarning(inspect(reason), 'UnhandledPromiseRejectionWarning')
     process.exitCode = FATAL_EXIT_CODE
@@ -105,7 +103,6 @@ function hasOwnListeners(event: 'uncaughtException' | 'unhandledRejection', sdkL
   return emitter.listeners(event).some(listener => listener !== sdkListener)
 }
 
-// Neither call throws nor rejects: the client reports its own failures.
 async function report(target: FatalTarget, error: unknown, mechanism: FatalMechanism): Promise<void> {
   target.capture(error, mechanism)
   await target.flush()
@@ -128,6 +125,6 @@ function printLikeNode(error: unknown): void {
     process.stderr.write(`${shown}\n\nNode.js ${process.version}\n`)
   }
   catch (err) {
-    for (const target of targets) target.debug('could not print the fatal error', err)
+    for (const target of sharedListenerTargets) target.debug('could not print the fatal error', err)
   }
 }

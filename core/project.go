@@ -18,18 +18,14 @@ import (
 )
 
 const (
-	KeyPrefix = "o11y_"
-	keySize   = 24
-	// keyDigits is the length of keySize bytes in base62, so every key has
-	// the same length.
+	KeyPrefix       = "o11y_"
+	keySize         = 24
 	keyDigits       = 33
 	lastDigits      = 4
 	minLabelLength  = 3
 	DefaultKeyLabel = "default"
-	// useResolution is how often, at most, a request that sends a key writes
-	// its last_used_at, so ingestion does not write data.db on every batch.
-	useResolution  = time.Minute
-	projectColumns = "id, name, slug, redaction_terms, coalesce(rate_limit, 0)"
+	useResolution   = time.Minute
+	projectColumns  = "id, name, slug, redaction_terms, coalesce(rate_limit, 0)"
 )
 
 var (
@@ -40,25 +36,19 @@ var (
 var slugPattern = regexp.MustCompile(`^[a-z0-9-]+$`)
 
 type Project struct {
-	ID   string
-	Name string
-	Slug string
-	// RedactionTerms are the key terms the Project redacts on top of the
-	// default ones.
+	ID             string
+	Name           string
+	Slug           string
 	RedactionTerms []string
-	// RateLimit overrides the default rate limit, in Events/s. Zero keeps
-	// the default.
-	RateLimit float64
+	RateLimit      float64
 }
 
 type IngestKey struct {
-	ID    string
-	Label string
-	// Key is empty except on the IngestKey that creates it.
+	ID         string
+	Label      string
 	Key        string
 	LastDigits string
 	CreatedAt  time.Time
-	// LastUsedAt is zero if no request sent the key yet.
 	LastUsedAt time.Time
 }
 
@@ -66,15 +56,10 @@ type querier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// Projects resolves Ingest Keys from an in-memory cache of the active keys in
-// data.db. Every change to the keys must call Invalidate, so the next Resolve
-// reloads the cache; between changes, Resolve never reads data.db.
 type Projects struct {
 	data *DB
 
-	mu sync.RWMutex
-	// keys maps the hash of each active key to its Project. It is nil while
-	// the cache is invalid.
+	mu   sync.RWMutex
 	keys map[string]Project
 
 	usedMu sync.Mutex
@@ -166,8 +151,6 @@ func (p *Projects) Update(ctx context.Context, project Project) (Project, error)
 	return project, nil
 }
 
-// Delete removes the Project projectID from the API and revokes its Ingest
-// Keys at once. Its Events and Issues stay until the purge removes them.
 func (p *Projects) Delete(ctx context.Context, projectID string, now time.Time) error {
 	at := formatTime(now)
 	err := p.data.withTx(ctx, "delete project", func(tx *sql.Tx) error {
@@ -247,8 +230,6 @@ func (p *Projects) Revoke(ctx context.Context, projectID, keyID string) error {
 	return nil
 }
 
-// Resolve returns the Project of key, and false if key is unknown or revoked.
-// It reads data.db only to reload an invalid cache.
 func (p *Projects) Resolve(ctx context.Context, key string) (Project, bool, error) {
 	p.mu.RLock()
 	keys := p.keys
@@ -286,9 +267,6 @@ func (p *Projects) Invalidate() {
 	p.mu.Unlock()
 }
 
-// load fills the cache unless another call already did. It holds the lock
-// while it reads, so an Invalidate after a commit always discards a cache
-// read before it.
 func (p *Projects) load(ctx context.Context) (map[string]Project, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

@@ -7,7 +7,6 @@ export interface ErrorHandlersOptions {
   ignoreScriptErrors: boolean | undefined
 }
 
-// addEventListener, never window.onerror: the application's own handlers stay in place.
 export function installErrorHandlers({ capture, ignoreScriptErrors }: ErrorHandlersOptions): () => void {
   function onError(event: ErrorEvent): void {
     // A script of another origin served without CORS: the browser hides everything about its error.

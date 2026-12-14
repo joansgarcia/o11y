@@ -60,7 +60,6 @@ const routes: Record<string, Route> = {
   '/rejection': {
     description: 'rejects a promise nobody awaits: a fatal Event, and the process exits',
     run: () => {
-      // The missing await is the bug this route shows.
       syncInventory()
       return 'the process is about to exit; start it again'
     },
@@ -89,8 +88,6 @@ server.listen(PORT, () => {
 process.on('SIGINT', shutDown)
 process.on('SIGTERM', shutDown)
 
-// What a framework integration would do: report what a route throws, and
-// answer 500 instead of taking the process down.
 async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', ORIGIN)
   const route = routes[url.pathname]

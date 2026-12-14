@@ -25,11 +25,9 @@ import (
 )
 
 const (
-	ingestPath    = "/api/ingest/events"
-	keyHeader     = "X-O11y-Ingest-Key"
-	idPlaceholder = "00000000-0000-0000-0000-000000000000"
-	// rateHeadroom sets the rate limit of the server above the load, so the
-	// limiter runs on every Event without refusing any.
+	ingestPath      = "/api/ingest/events"
+	keyHeader       = "X-O11y-Ingest-Key"
+	idPlaceholder   = "00000000-0000-0000-0000-000000000000"
 	rateHeadroom    = 2
 	healthPath      = "/api/health"
 	listeningMsg    = "http server listening"
@@ -54,8 +52,6 @@ type logWatch struct {
 	sent  bool
 }
 
-// server is a running server process, the leader of its own process group so
-// that stopping it also stops any process the -server command forks.
 type server struct {
 	cmd    *exec.Cmd
 	exited chan struct{}
@@ -135,7 +131,6 @@ func benchmark(o options) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	// Stop the server on an early return; the last line stops it otherwise.
 	defer func() { _ = srv.stop() }()
 
 	client := &http.Client{
@@ -236,9 +231,6 @@ func waitHealthy(client *http.Client, base string) error {
 	return errors.New("timed out waiting for the server to be healthy")
 }
 
-// load sends a body of newBody with key at rate for duration without
-// waiting for responses, so a slow server cannot slow the load. Each latency
-// counts from the moment its request was due, not from when it was sent.
 func load(client *http.Client, base, key string, newBody func() []byte, rate float64, duration time.Duration) *result {
 	r := &result{client: client, url: base + ingestPath, key: key, newBody: newBody, reasons: map[string]int{}}
 	interval := time.Duration(float64(time.Second) / rate)
@@ -271,7 +263,6 @@ func newRequest(ctx context.Context, url, key string, body []byte) (*http.Reques
 	return req, nil
 }
 
-// The Events share their stack, so they group into one Issue.
 func buildBodies(size int) func() []byte {
 	inApp, dependency := true, false
 	frame := func(i int, in *bool) map[string]any {
@@ -296,7 +287,6 @@ func buildBodies(size int) func() []byte {
 		}},
 		"breadcrumbs": []any{},
 	}
-	// Breadcrumbs pad the Event to size.
 	for {
 		encoded, _ := json.Marshal(map[string]any{"events": []any{e}})
 		if len(encoded) >= size {

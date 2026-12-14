@@ -12,8 +12,7 @@ type projectItem struct {
 	Name           string   `json:"name"`
 	Slug           string   `json:"slug"`
 	RedactionTerms []string `json:"redaction_terms"`
-	// RateLimit is null while the Project keeps the default rate limit.
-	RateLimit *float64 `json:"rate_limit"`
+	RateLimit      *float64 `json:"rate_limit"`
 }
 
 type keyItem struct {

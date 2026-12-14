@@ -23,33 +23,19 @@ const (
 )
 
 type Config struct {
-	Addr            string
-	Version         string
-	DataDir         string
-	ShutdownTimeout time.Duration
-	// Nil uses the ones built into the binary.
-	Migrations *migrations.Schema
-	// Must be idempotent by Project and event_id, since a queued Event may be
-	// retried. Nil uses the processing of the ingest endpoint.
-	Process func(ctx context.Context, data *core.DB, event []byte) ([]core.Change, error)
-	// TrustedProxies are the CIDRs of the reverse proxies whose
-	// X-Forwarded-For and X-Forwarded-Proto headers resolve the IP and
-	// scheme of the client. Empty ignores those headers.
-	TrustedProxies []netip.Prefix
-	// In Events/s. Zero uses core.DefaultRateLimit.
-	IngestRateLimit float64
-	// Zero uses core.DefaultMaxPending.
-	IngestMaxPending int
-	// Beyond it, a new stream gets 503 realtime_overloaded. Zero uses
-	// DefaultSSEMaxConnections.
+	Addr              string
+	Version           string
+	DataDir           string
+	ShutdownTimeout   time.Duration
+	Migrations        *migrations.Schema
+	Process           func(ctx context.Context, data *core.DB, event []byte) ([]core.Change, error)
+	TrustedProxies    []netip.Prefix
+	IngestRateLimit   float64
+	IngestMaxPending  int
 	SSEMaxConnections int
-	// Nil uses the ones built into the binary: the real UI with the ui tag, a
-	// placeholder page without it.
-	UI fs.FS
-	// Nil discards the logs.
-	Logger *slog.Logger
-	// Nil uses time.Now.
-	Now func() time.Time
+	UI                fs.FS
+	Logger            *slog.Logger
+	Now               func() time.Time
 }
 
 type Server struct {
@@ -193,10 +179,8 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	s.hub.Close()
 	serverErr := s.server.Shutdown(ctx)
 	if serverErr != nil {
-		// Cut the requests still in flight before their files close.
 		serverErr = errors.Join(serverErr, s.server.Close())
 	}
-	// Once no request is in flight, the last rejections are logged.
 	s.ingest.Close()
 	err := errors.Join(queueErr, serverErr, s.database.Checkpoint(ctx), s.database.Close())
 	if err != nil {
@@ -217,7 +201,6 @@ func (s *Server) Run(ctx context.Context) error {
 	case <-ctx.Done():
 	case err, failed := <-s.serveErr:
 		if !failed {
-			// Serving ends cleanly only after Shutdown, which already ran.
 			return nil
 		}
 		serveErr = fmt.Errorf("serve http: %w", err)
@@ -229,8 +212,6 @@ func (s *Server) Run(ctx context.Context) error {
 	return errors.Join(serveErr, s.Shutdown(shutdownCtx))
 }
 
-// The installation URL carries the token, which the request logs never record.
-// Logged at Warn so the default and a quieter --log-level both show it.
 func (s *Server) openBootstrap() error {
 	token, open, err := s.admins.OpenBootstrap(context.Background())
 	if err != nil || !open {

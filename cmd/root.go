@@ -22,18 +22,12 @@ const binary = "o11y"
 const defaultDir = "./o11y_data"
 
 const (
-	exitError = 1
-	// exitLocked means another process, such as a running server, holds
-	// the data directory.
+	exitError  = 1
 	exitLocked = 3
 )
 
 var EnvPrefix = strings.ToUpper(binary) + "_"
 
-// Every flag of every command can also be set with an env variable named
-// after it (--log-level → O11Y_LOG_LEVEL). A flag on the command line wins
-// over its env variable, which wins over the default. An empty env variable
-// counts as unset.
 func NewRoot(version string) *cobra.Command {
 	// Run the env hook below even when a subcommand adds its own
 	// PersistentPreRunE; by default cobra runs only the nearest one.

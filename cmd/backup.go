@@ -26,10 +26,9 @@ type backupFileOutput struct {
 	Path      string    `json:"path"`
 	Kind      string    `json:"kind"`
 	CreatedAt time.Time `json:"created_at"`
-	// Projects and Issues are null if the file cannot be read.
-	Projects *int  `json:"projects"`
-	Issues   *int  `json:"issues"`
-	Size     int64 `json:"size"`
+	Projects  *int      `json:"projects"`
+	Issues    *int      `json:"issues"`
+	Size      int64     `json:"size"`
 }
 
 type backupPruneOutput struct {
@@ -61,7 +60,6 @@ func newBackup() *cobra.Command {
 			}
 			defer func() { err = errors.Join(err, s.Close()) }()
 
-			// Pending migrations are fine, but not a newer file.
 			if _, err := migrations.Status(cmd.Context(), s, schema); err != nil {
 				return err
 			}

@@ -1,6 +1,5 @@
 name: ui
 
-# The web UI and the binary that embeds it.
 on:
   push:
     branches: [main]
@@ -13,8 +12,6 @@ on:
       - pnpm-workspace.yaml
       - tsconfig.base.json
       - Makefile
-      # Go changes can break the build with the ui tag, which only this
-      # workflow builds.
       - '**.go'
       - go.mod
       - go.sum

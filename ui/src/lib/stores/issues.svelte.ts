@@ -11,7 +11,6 @@ const initialView = {
   sort: 'last_seen',
   search: '',
 } satisfies View
-// The order of the API for each sort: most first, ties by last_seen.
 const ranks = {
   last_seen: issue => Date.parse(issue.last_seen),
   first_seen: issue => Date.parse(issue.first_seen),
@@ -48,15 +47,12 @@ interface Signal {
 
 export function createIssuesStore(fail: (err: unknown) => void, clearError: () => void): IssuesStore {
   let view = $state.raw<View>(initialView)
-  // Every change replaces the list: the rows are keyed by the id of their
-  // Issue, so each keeps its element.
   let issues = $state.raw<IssueItem[]>([])
   let counts = $state.raw<IssuePage['counts']>()
   let nextCursor = $state.raw<string | null>(null)
   const flashes = new SvelteMap<string, number>()
 
   let latest = 0
-  // held keeps the Signals that arrive while a load is on its way.
   let held = $state.raw<Signal[]>()
   let controller: AbortController | undefined
   let outdated = false
@@ -79,8 +75,6 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
     const last = issues.at(-1)
     if (!shown && matches && nextCursor && last && compare(issue, last) > 0)
       return kind !== 'issue.updated'
-    // moved tells that the Issue entered or left the view, which changes
-    // the counts.
     const moved = matches !== (shown !== undefined)
     if (matches) {
       issues = put(issues, shown, issue).sort(compare)

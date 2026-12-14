@@ -2,7 +2,6 @@ const TIME_BYTES = 6
 const VERSION_7 = 0x70
 const VARIANT_RFC = 0x80
 
-// Time-ordered (RFC 9562 v7) so ids sort by the time of their Event.
 export function uuidV7(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   let time = Date.now()

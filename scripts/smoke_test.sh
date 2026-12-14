@@ -1,11 +1,4 @@
 #!/bin/sh
-# Smoke test of compose.yaml, against an image built from the working tree. CI
-# runs it on every change to it or to the Dockerfile; run it locally with:
-# scripts/smoke_test.sh
-#
-# It tags the local build with the image that compose.yaml names, so Compose
-# uses it instead of pulling, and it needs port 8090 free. It refuses to run
-# while a volume o11y_data exists, since it deletes that volume at the end.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)

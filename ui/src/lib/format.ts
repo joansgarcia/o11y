@@ -12,7 +12,6 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat(locale()).format(value)
 }
 
-// formatDate shows time in the locale and time zone of the browser.
 export function formatDate(time: string, style: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }): string {
   return new Intl.DateTimeFormat(locale(), style).format(new Date(time))
 }

@@ -128,7 +128,6 @@ func TestBackupListShowsDamagedCopyWithoutContents(t *testing.T) {
 func TestBackupListCountsPreMigrateCopyOfOlderSchema(t *testing.T) {
 	dir := t.TempDir()
 	schema := loadSchema(t)
-	// Version 7 predates live_projects.
 	migrateTo(t, dir, len(schema.Ingest), 7)
 	assertSuccess(t, execute(t, "migrate", "apply", "--dir="+dir))
 
@@ -464,7 +463,6 @@ func createProject(t *testing.T, s *core.Database, slug string) string {
 	return project.ID
 }
 
-// recordIssue records the n-th Event, which starts an Issue of its own.
 func recordIssue(t *testing.T, s *core.Database, projectID string, n int) {
 	t.Helper()
 

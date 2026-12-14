@@ -268,9 +268,6 @@ func TestUI(t *testing.T) {
 	}
 }
 
-// TestEmbeddedUI checks the web UI built into the binary it runs in: with
-// the ui tag, GET / serves the index.html of the UI build, and without it,
-// a placeholder page.
 func TestEmbeddedUI(t *testing.T) {
 	if !ui.Embedded {
 		Case{
@@ -377,8 +374,6 @@ func TestEventsAcceptedBeforeShutdownAreProcessedBeforeExit(t *testing.T) {
 	close(release)
 	<-stopped
 
-	// Without processing, the second app only shows what the first one
-	// left.
 	second, err := StartApp(t, dir, withEventsTable(t), WithoutProcess())
 	if err != nil {
 		t.Fatalf("restart app: %v", err)
@@ -400,8 +395,6 @@ func TestShutdownGivesUpAfterTimeoutAndKeepsEventsForNextStart(t *testing.T) {
 	}
 	queued.Stop(t)
 
-	// The processing function is never released, so the shutdown can only
-	// end by giving up.
 	started, _, process := newBlockingProcess()
 	config := apis.Config{
 		Addr:            "127.0.0.1:0",
@@ -482,8 +475,6 @@ func TestShutdownGivesUpAfterTimeoutWhenProcessIgnoresItsContext(t *testing.T) {
 	}
 	queued.Stop(t)
 
-	// stuck holds the only write connection of data.db and ignores its
-	// context, as a Process blocked in the middle of a commit would.
 	started := make(chan struct{}, 1)
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
@@ -604,9 +595,6 @@ func waitUnhealthy(t *testing.T, a *App) (int, string) {
 	return 0, ""
 }
 
-// saveEvent is a processing function for Events of the form
-// "<project>/<event_id>". It stores each one once in the table of
-// withEventsTable, and returns a change if it was new.
 func saveEvent(ctx context.Context, data *core.DB, event []byte) ([]core.Change, error) {
 	project, id, _ := strings.Cut(string(event), "/")
 	result, err := data.Write.ExecContext(ctx, "INSERT OR IGNORE INTO test_events (project, event_id) VALUES (?, ?)", project, id)

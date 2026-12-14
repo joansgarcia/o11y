@@ -8,16 +8,11 @@ import (
 )
 
 const (
-	// purgeBatch is the most rows one statement of the purge deletes. Each
-	// statement commits on its own, so the ingest writer waits for the write
-	// connection at most one batch.
 	purgeBatch = 500
 	purgeRetry = time.Minute
 )
 
-// purgeSteps delete the rows of a deleted Project ?1, ?2 rows at a time,
-// children first so no cascade grows a statement past its batch.
-var purgeSteps = []string{
+var childrenFirstPurgeSteps = []string{
 	"DELETE FROM events WHERE rowid IN (SELECT rowid FROM events WHERE project_id = ?1 LIMIT ?2)",
 	`DELETE FROM issue_users WHERE (issue_id, user_id) IN (
 		SELECT u.issue_id, u.user_id FROM issue_users u JOIN issues i ON i.id = u.issue_id
@@ -26,9 +21,6 @@ var purgeSteps = []string{
 	"DELETE FROM ingest_keys WHERE rowid IN (SELECT rowid FROM ingest_keys WHERE project_id = ?1 LIMIT ?2)",
 }
 
-// RunPurge purges the deleted Projects on start and after every Delete,
-// until ctx ends. A purge cut short resumes on the next run, even after a
-// restart.
 func (p *Projects) RunPurge(ctx context.Context, logger *slog.Logger) {
 	for {
 		var retry <-chan time.Time
@@ -71,7 +63,7 @@ func (p *Projects) listDeleted(ctx context.Context) ([]string, error) {
 }
 
 func (p *Projects) purgeProject(ctx context.Context, projectID string) error {
-	for _, step := range purgeSteps {
+	for _, step := range childrenFirstPurgeSteps {
 		for {
 			result, err := p.data.Write.ExecContext(ctx, step, projectID, purgeBatch)
 			if err != nil {

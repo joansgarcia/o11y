@@ -1,15 +1,9 @@
--- Every id is a UUIDv7, so ids reveal neither how many rows exist nor the
--- next one.
-
--- projects are the applications monitored by the instance.
 CREATE TABLE projects (
 	id         TEXT PRIMARY KEY,
 	name       TEXT NOT NULL,
 	created_at TEXT NOT NULL
 ) STRICT;
 
--- ingest_keys are the credentials of the SDKs of a Project. Only the SHA-256
--- of each key is stored. A key with revoked_at no longer authenticates.
 CREATE TABLE ingest_keys (
 	id         TEXT PRIMARY KEY,
 	project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
@@ -18,8 +12,6 @@ CREATE TABLE ingest_keys (
 	revoked_at TEXT
 ) STRICT;
 
--- issues group the equivalent Events of a Project by their Group Key, the
--- hex SHA-256 of its components.
 CREATE TABLE issues (
 	id             TEXT PRIMARY KEY,
 	project_id     TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
@@ -31,7 +23,6 @@ CREATE TABLE issues (
 	UNIQUE (project_id, group_key)
 ) STRICT;
 
--- events are the processed Events, stored once per Project and event_id.
 CREATE TABLE events (
 	id          TEXT PRIMARY KEY,
 	project_id  TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,

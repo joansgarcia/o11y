@@ -8,7 +8,6 @@ import { createBrowserTransport } from './transport.ts'
 
 export interface BrowserClientOptions extends ClientOptions {
   autoCapture?: boolean
-  // Whether to drop the "Script error." of a script of another origin. Default true.
   ignoreScriptErrors?: boolean
   breadcrumbs?: AutoBreadcrumbs
 }

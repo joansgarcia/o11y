@@ -11,59 +11,31 @@ import (
 )
 
 const (
-	// commitDelay is how long the writer waits for more Events before a
-	// group commit.
-	commitDelay = 5 * time.Millisecond
-	// commitSize is the number of Events that triggers a group commit
-	// without waiting for commitDelay.
-	commitSize     = 200
-	fetchSize      = 100
-	defaultWorkers = 4
-	// retryDelay is the wait before retrying a failed Event. It doubles
-	// after each failure, up to maxRetryDelay.
-	retryDelay    = 100 * time.Millisecond
-	maxRetryDelay = 30 * time.Second
-	// requestBuffer is the number of calls to Enqueue the writer holds
-	// while it commits.
-	requestBuffer = 64
-	// admitWait is how long Enqueue waits for the writer to hold its call
-	// before it fails with ErrOverloaded.
-	admitWait = 25 * time.Millisecond
-	// defaultCapacity is the capacity when Config.Capacity is 0: 25 group
-	// commits of commitSize.
+	commitDelay     = 5 * time.Millisecond
+	commitSize      = 200
+	fetchSize       = 100
+	defaultWorkers  = 4
+	retryDelay      = 100 * time.Millisecond
+	maxRetryDelay   = 30 * time.Second
+	requestBuffer   = 64
+	admitWait       = 25 * time.Millisecond
 	defaultCapacity = 5000
 )
 
 var (
-	// ErrOverloaded is returned by Enqueue when the writer cannot keep up:
-	// accepting the Events would exceed Config.Capacity, or the writer does
-	// not admit them within admitWait.
 	ErrOverloaded = errors.New("queue is overloaded")
-	// ErrFull is returned by Enqueue when ingest.db cannot grow, as on a
-	// full disk. The Events are not stored.
-	ErrFull = errors.New("queue is full")
-	// ErrStopped is returned by Enqueue once the queue is closing.
-	ErrStopped = errors.New("queue is shutting down")
+	ErrFull       = errors.New("queue is full")
+	ErrStopped    = errors.New("queue is shutting down")
 
 	errWriterStopped = errors.New("queue writer is not running")
 )
 
 type QueueConfig struct {
-	// DB is ingest.db, migrated.
-	DB *DB
-	// Process commits an Event to data.db. It may receive an Event more than
-	// once and must be idempotent. Nil starts no workers, so Events stay in
-	// the queue.
-	Process func(ctx context.Context, event []byte) error
-	// Workers is the number of concurrent calls to Process. Zero uses a
-	// default.
-	Workers int
-	// Capacity is the maximum number of Events accepted and waiting for
-	// their commit; Enqueue fails with ErrOverloaded beyond it. Zero uses a
-	// default.
+	DB       *DB
+	Process  func(ctx context.Context, event []byte) error
+	Workers  int
 	Capacity int
-	// Logger receives the queue logs. Nil discards them.
-	Logger *slog.Logger
+	Logger   *slog.Logger
 }
 
 type Queue struct {
@@ -72,18 +44,13 @@ type Queue struct {
 	requests chan *request
 	jobs     chan job
 	wake     chan struct{}
-	// pending counts the Events committed and not yet deleted.
-	pending atomic.Int64
-	// waiting counts the Events accepted and not yet committed.
-	waiting atomic.Int64
-	alive   atomic.Bool
+	pending  atomic.Int64
+	waiting  atomic.Int64
+	alive    atomic.Bool
 
-	// mu guards closed, so that no Enqueue sends on requests after Close
-	// closes it.
-	mu     sync.RWMutex
-	closed bool
-	stop   chan struct{}
-	// ctx is passed to Process; it ends when Close gives up waiting.
+	mu         sync.RWMutex
+	closed     bool
+	stop       chan struct{}
 	ctx        context.Context
 	cancel     context.CancelFunc
 	closeOnce  sync.Once
@@ -101,8 +68,6 @@ type job struct {
 	payload []byte
 }
 
-// NewQueue starts the writer and the workers on config.DB. Events left in the
-// queue by an earlier run are processed again.
 func NewQueue(config QueueConfig) (*Queue, error) {
 	if config.Workers == 0 {
 		config.Workers = defaultWorkers
@@ -150,10 +115,6 @@ func NewQueue(config QueueConfig) (*Queue, error) {
 	return q, nil
 }
 
-// Enqueue stores events and returns once they are committed to ingest.db. It
-// fails with ErrOverloaded if the writer cannot keep up, with ErrFull if
-// ingest.db cannot grow, and with ErrStopped once the queue is closing. If ctx
-// ends first, the Events may still be committed.
 func (q *Queue) Enqueue(ctx context.Context, events [][]byte) error {
 	if len(events) == 0 {
 		return nil
@@ -190,9 +151,6 @@ func (q *Queue) Ping() error {
 	return nil
 }
 
-// Close stops accepting Events, commits the ones already accepted, and waits
-// for the workers to finish the Events in progress, until ctx ends. Events
-// still in the queue are processed on the next start.
 func (q *Queue) Close(ctx context.Context) error {
 	q.closeOnce.Do(func() {
 		q.mu.Lock()
@@ -300,8 +258,6 @@ func (q *Queue) commit(batch []*request, size int) error {
 			}
 		}
 	}
-	// Count the Events before the commit makes them visible to the
-	// workers, so Pending never goes below the true count.
 	q.pending.Add(int64(size))
 	if err := tx.Commit(); err != nil {
 		q.pending.Add(-int64(size))
@@ -318,9 +274,6 @@ func (q *Queue) notify() {
 	}
 }
 
-// dispatch reads the queue in order and hands each Event to a worker. Within
-// a run, an Event is handed out once; one left in the queue is handed out
-// again on the next start.
 func (q *Queue) dispatch() {
 	defer close(q.jobs)
 
@@ -372,9 +325,6 @@ func (q *Queue) work() {
 	}
 }
 
-// process calls Process on j until it succeeds, waiting longer after each
-// failure. It returns false if the queue closes first; j then stays in the
-// queue for the next start.
 func (q *Queue) process(j job) bool {
 	delay := retryDelay
 	for {

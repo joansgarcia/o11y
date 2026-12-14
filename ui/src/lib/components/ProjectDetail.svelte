@@ -14,7 +14,6 @@
 
   let project = $state.raw<ProjectItem>()
   let keys = $state.raw<KeyItem[]>()
-  // newKey is the only Ingest Key shown in full: the one just created.
   let newKey = $state.raw(takeKey())
   let error = $state.raw<APIError>()
   let saved = $state(false)

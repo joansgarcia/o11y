@@ -16,9 +16,8 @@ import (
 )
 
 const (
-	backupDir        = "backups"
-	backupTimeFormat = "20060102T150405Z"
-	// A restore and its undo often run within the same second.
+	backupDir            = "backups"
+	backupTimeFormat     = "20060102T150405Z"
 	preRestoreTimeFormat = "20060102T150405.000Z"
 	backupMode           = 0o640
 	snapshotMode         = 0o644
@@ -43,8 +42,7 @@ type BackupFile struct {
 	Kind      BackupKind
 	CreatedAt time.Time
 	Size      int64
-	// Contents is nil if the file cannot be read as a data.db.
-	Contents *BackupContents
+	Contents  *BackupContents
 }
 
 type BackupContents struct {
@@ -57,9 +55,6 @@ type SchemaVersions struct {
 	Data   int
 }
 
-// Backup writes a verified snapshot of data.db to out, which must not exist,
-// and returns its path. An empty out means backups/o11y-<UTC>.db. It only
-// reads s, so it works while a server holds the data directory.
 func Backup(ctx context.Context, s *Database, out string, now time.Time) (string, error) {
 	if out == "" {
 		if _, err := CreateBackupDir(s.dir); err != nil {
@@ -76,8 +71,6 @@ func Backup(ctx context.Context, s *Database, out string, now time.Time) (string
 	return out, nil
 }
 
-// Snapshot writes a consistent copy of the database of pool to path,
-// replacing it. A verify that is not nil must accept the copy first.
 func Snapshot(ctx context.Context, pool *sql.DB, path string, verify func(ctx context.Context, path string) error) (err error) {
 	// A crash mid-copy must not leave a partial backup under the final name,
 	// and concurrent copies must not share a temporary file. VACUUM INTO
@@ -103,10 +96,6 @@ func Snapshot(ctx context.Context, pool *sql.DB, path string, verify func(ctx co
 	return os.Rename(tmp, path)
 }
 
-// Restore replaces data.db of dir with a copy of the backup source, keeping
-// ingest.db. It takes the directory lock, and changes nothing unless source
-// is sound and no newer than latest. It returns where it moved the previous
-// data.db, empty if there was none.
 func Restore(ctx context.Context, dir, source string, latest SchemaVersions, now time.Time) (previous string, err error) {
 	lock, err := lockDir(dir)
 	if err != nil {
@@ -122,8 +111,6 @@ func Restore(ctx context.Context, dir, source string, latest SchemaVersions, now
 		return "", err
 	}
 
-	// The checks run on the copy, so source cannot change between them and
-	// the swap.
 	tmp := data + ".restore.tmp"
 	defer func() { err = errors.Join(err, removeIfPresent(tmp)) }()
 	if err := copyBackup(source, tmp); err != nil {
@@ -140,17 +127,12 @@ func Restore(ctx context.Context, dir, source string, latest SchemaVersions, now
 	if err := errors.Join(removeIfPresent(data+"-wal"), removeIfPresent(data+"-shm")); err != nil {
 		return "", err
 	}
-	// The rename replaces data.db at once, so a crash never leaves dir
-	// without it, which the next start would take for a new instance.
-	if err := os.Rename(tmp, data); err != nil {
+	if err := replaceAtomically(tmp, data); err != nil {
 		return "", fmt.Errorf("restore %s: %w", DataFile, err)
 	}
-	syncDir(dir)
 	return previous, nil
 }
 
-// ListBackups lists the copies of data.db in the backups directory of dir,
-// newest first. It only reads them, so it works while a server runs.
 func ListBackups(ctx context.Context, dir string) ([]BackupFile, error) {
 	backups, err := listBackupFiles(dir)
 	if err != nil {
@@ -162,10 +144,6 @@ func ListBackups(ctx context.Context, dir string) ([]BackupFile, error) {
 	return backups, nil
 }
 
-// LatestPreRestore returns the newest pre-restore copy in dir that a
-// restore accepts, the data.db that the last restore replaced. It refuses
-// if that restore found no data.db to replace, since restoring an older
-// copy would not undo it.
 func LatestPreRestore(dir string) (string, error) {
 	backups, err := listBackupFiles(dir)
 	if err != nil {
@@ -183,10 +161,6 @@ func LatestPreRestore(dir string) (string, error) {
 	return "", errors.New("nothing to undo: backups/ has no pre-restore-*.db")
 }
 
-// PrunePreRestores deletes the pre-restore copies in dir older than the keep
-// newest that a restore accepts, together with the -wal file beside each one
-// it deletes, and returns what it deleted. It leaves the other kinds of copy
-// alone.
 func PrunePreRestores(dir string, keep int) ([]string, error) {
 	if keep < 0 {
 		return nil, fmt.Errorf("--keep must be 0 or more, not %d", keep)
@@ -235,8 +209,6 @@ func formatBackupPath(dir string, kind BackupKind, stamp string) string {
 	return filepath.Join(dir, backupDir, backupPrefixes[kind]+stamp+".db")
 }
 
-// refuseNewer lets an unreadable or missing file pass, because replacing a
-// damaged data.db is what a restore is for.
 func refuseNewer(ctx context.Context, path, name string, supported int) (err error) {
 	db, openErr := openReadOnlyDB(path)
 	if openErr != nil {
@@ -300,7 +272,6 @@ func checkBackup(ctx context.Context, path, name string, supported int) (err err
 	if err := CheckVersion(name, version, supported); err != nil {
 		return err
 	}
-	// A sound database may still be another one, such as ingest.db.
 	if projects == 0 {
 		return fmt.Errorf("%s is not a backup of %s", name, DataFile)
 	}
@@ -324,8 +295,6 @@ func checkIntegrity(ctx context.Context, path string) (err error) {
 	return nil
 }
 
-// openImmutable opens a file nothing else writes, without creating a WAL or
-// any other file beside it.
 func openImmutable(path string) (*sql.DB, error) {
 	uri, err := buildFileURI(path, "immutable=1")
 	if err != nil {
@@ -334,10 +303,6 @@ func openImmutable(path string) (*sql.DB, error) {
 	return sql.Open("sqlite", uri)
 }
 
-// keepPrevious gives data.db of dir a second name, leaving it in place, and
-// returns that name, or empty if there is no data.db. Without data.db it
-// leaves an empty copy under that name, so an undo knows that the newest
-// restore replaced nothing.
 func keepPrevious(ctx context.Context, dir string, now time.Time) (string, error) {
 	data := filepath.Join(dir, DataFile)
 	_, statErr := os.Stat(data)
@@ -356,8 +321,6 @@ func keepPrevious(ctx context.Context, dir string, now time.Time) (string, error
 	}
 
 	foldWAL(ctx, data)
-	// A WAL that could not be folded, as of a damaged file, holds commits,
-	// so it is kept too.
 	if hasWAL(data) {
 		if err := copyFile(data+"-wal", previous+"-wal"); err != nil {
 			return "", err
@@ -369,8 +332,6 @@ func keepPrevious(ctx context.Context, dir string, now time.Time) (string, error
 	return previous, nil
 }
 
-// foldWAL is best effort: it copies the WAL into the file, so that the file
-// alone is complete.
 func foldWAL(ctx context.Context, path string) {
 	db, err := openDB(path)
 	if err != nil {
@@ -386,6 +347,14 @@ func hasWAL(path string) bool {
 }
 
 // syncDir is best effort, because not every platform can sync a directory.
+func replaceAtomically(tmp, path string) error {
+	if err := os.Rename(tmp, path); err != nil {
+		return err
+	}
+	syncDir(filepath.Dir(path))
+	return nil
+}
+
 func syncDir(dir string) {
 	f, err := os.Open(dir)
 	if err != nil {
@@ -433,8 +402,6 @@ func listBackupFiles(dir string) ([]BackupFile, error) {
 		if err != nil {
 			return nil, fmt.Errorf("list backups: %w", err)
 		}
-		// Only o11y- and pre-restore- carry the time in their name. Parsing
-		// accepts the milliseconds of pre-restore- too.
 		created, err := time.Parse(backupTimeFormat, stamp)
 		if err != nil {
 			created = info.ModTime()
@@ -453,8 +420,6 @@ func listBackupFiles(dir string) ([]BackupFile, error) {
 	return backups, nil
 }
 
-// isRestorable leaves out the empty copy that marks a restore with no
-// data.db to keep, and a copy whose WAL could not be folded into it.
 func isRestorable(b BackupFile) bool {
 	return b.Size > 0 && !hasWAL(b.Path)
 }
@@ -484,7 +449,6 @@ func readContents(ctx context.Context, path string) *BackupContents {
 	}
 	defer func() { _ = db.Close() }()
 
-	// A pre-migrate copy may predate live_projects.
 	var views int
 	if db.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type = 'view' AND name = 'live_projects'").Scan(&views) != nil {
 		return nil

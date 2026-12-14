@@ -6,7 +6,6 @@
 
   interface Props {
     breadcrumbs: Breadcrumb[]
-    // since is the time of the Event the Breadcrumbs led to.
     since: string
   }
 

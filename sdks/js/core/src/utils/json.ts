@@ -24,7 +24,6 @@ export function toJsonRecord(value: unknown): Record<string, unknown> | undefine
   }
 }
 
-// JSON.stringify throws on a cycle and on a BigInt; both go out as text.
 export function stringify(value: unknown): string | undefined {
   const ancestors: unknown[] = []
   return JSON.stringify(value, function (this: unknown, _key: string, child: unknown): unknown {

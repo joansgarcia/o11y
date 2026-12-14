@@ -23,7 +23,6 @@ export interface BreadcrumbsOptions {
 
 type AddBreadcrumb = (breadcrumb: BreadcrumbInput) => void
 type Debug = (message: string, err: unknown) => void
-// Builds the Breadcrumb inside the application's own call, which it must never break.
 type Recorder = (build: () => BreadcrumbInput | undefined) => void
 type Wrap<F> = (original: F) => F
 type Uninstall = () => void
@@ -56,7 +55,6 @@ export function installBreadcrumbs({ add, debug, types = {} }: BreadcrumbsOption
 
 function consoleBreadcrumbs(record: Recorder): Uninstall[] {
   return CONSOLE_LEVELS.map(level => patch(console, level, original => function (this: unknown, ...args: unknown[]): void {
-    // The SDK's own debug output would otherwise push the application's Breadcrumbs out.
     const own = typeof args[0] === 'string' && args[0].startsWith(LOG_PREFIX)
     record(() => own
       ? undefined
@@ -70,11 +68,8 @@ function consoleBreadcrumbs(record: Recorder): Uninstall[] {
 }
 
 function httpBreadcrumbs(record: Recorder): Uninstall[] {
-  // The method and URL an XMLHttpRequest was opened with, which send() no longer has.
   const calls = new WeakMap<XMLHttpRequest, [method: string, url: string | URL]>()
 
-  // The clock starts at the call and the URL is read at the end, so nothing
-  // here can fail before the application's request is made.
   function start(method: unknown, target: unknown): Finish {
     const started = performance.now()
     return status => record(() => {
@@ -99,7 +94,6 @@ function httpBreadcrumbs(record: Recorder): Uninstall[] {
       const request = input as Partial<Request>
       const finish = start(init?.method ?? request.method, request.url ?? input)
       const response = original.call(this, input, init)
-      // The application gets the promise of its own call, not one chained here.
       response.then(({ status }) => finish(status), () => finish())
       return response
     }),
@@ -164,7 +158,6 @@ function uiBreadcrumbs(record: Recorder): Uninstall[] {
   ]
 }
 
-// The tag, id and classes of the element and its closest ancestors: never its text.
 function toSelector(target: Element): string {
   const parts: string[] = []
   let element: Element | null = target
@@ -190,7 +183,6 @@ function show(arg: unknown): string {
   }
 }
 
-// Puts the original back only if nobody wrapped the function after the SDK did.
 function patch<T extends object, K extends keyof T>(target: T, name: K, wrap: Wrap<T[K]>): Uninstall {
   const original = target[name]
   const patched = wrap(original)

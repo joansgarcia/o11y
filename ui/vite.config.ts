@@ -11,10 +11,7 @@ export default defineConfig({
       compilerOptions: {
         runes: true,
       },
-      // The Go server looks for every asset of the build under /assets/.
       appDir: 'assets',
-      // The UI is a single-page app: the Go server answers every route with
-      // the fallback page.
       adapter: adapter({
         pages: 'build',
         assets: 'build',
@@ -32,7 +29,6 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/**/*.test.ts'],
     setupFiles: ['tests/setup.ts'],
-    // Tests format dates in UTC, whatever the zone of the machine.
     env: { TZ: 'UTC' },
   },
 })

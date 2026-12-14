@@ -61,7 +61,6 @@ function consoleSubscriptions(add: AddBreadcrumb): Subscription[] {
   return CONSOLE_LEVELS.map(level => [
     `console.${level}`,
     (args: unknown[]) => {
-    // The SDK's own debug output would otherwise push the application's Breadcrumbs out.
       if (typeof args[0] === 'string' && args[0].startsWith(LOG_PREFIX))
         return
       add({
@@ -85,7 +84,6 @@ function httpSubscriptions(add: AddBreadcrumb): Subscription[] {
 
   function finish(request: object, call: HttpCall, status?: number): void {
     const started = startedAt.get(request)
-    // Absent for a request of the SDK, and for one that already left its Breadcrumb.
     if (started === undefined)
       return
     startedAt.delete(request)

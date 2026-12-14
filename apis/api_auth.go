@@ -55,8 +55,6 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// logout needs no session: a browser whose session already ended still
-// gets its cookie deleted.
 func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie(sessionCookie); err == nil {
 		if err := a.Admins.EndSession(r.Context(), cookie.Value); err != nil {
@@ -68,8 +66,6 @@ func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Like the login, it takes the email and the current password, so it needs no
-// session. Deleting the cookie makes the UI sign in again with the new password.
 func (a *API) changePassword(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Email           string `json:"email"`
@@ -94,8 +90,6 @@ func (a *API) serveSession(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"admin": map[string]string{"id": admin.ID, "email": admin.Email}})
 }
 
-// setSessionCookie sets the session cookie to token for maxAge seconds; a
-// negative maxAge deletes it.
 func (a *API) setSessionCookie(w http.ResponseWriter, r *http.Request, token string, maxAge int) {
 	_, scheme := resolveClient(r, a.Proxies)
 	http.SetCookie(w, &http.Cookie{

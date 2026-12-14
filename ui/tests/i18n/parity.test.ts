@@ -7,8 +7,6 @@ describe('es.json', () => {
   const source = flatten(en)
   const target = flatten(es)
 
-  // A plural form is a key with its CLDR suffix (issues.count_one), so this
-  // also checks the plural forms.
   it('has the keys of en.json, and no other', () => {
     expect(Object.keys(target).sort()).toEqual(Object.keys(source).sort())
   })

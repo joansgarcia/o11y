@@ -8,19 +8,12 @@ import (
 	"time"
 )
 
-// Entry is one accepted Event as it waits in the queue. Its JSON is the
-// payload of a row of the queue, so a change to it must still decode the
-// Entries an earlier version left there.
 type Entry struct {
 	ProjectID  string    `json:"project_id"`
 	ReceivedAt time.Time `json:"received_at"`
 	Event      RawEvent  `json:"event"`
 }
 
-// NewProcess returns the function that records a queued Entry into its
-// Issue and returns the change it made, if any. An Entry it cannot decode,
-// or whose Project was deleted, is logged and dropped, since retrying it
-// would never succeed.
 func NewProcess(logger *slog.Logger) func(ctx context.Context, data *DB, payload []byte) ([]Change, error) {
 	return func(ctx context.Context, data *DB, payload []byte) ([]Change, error) {
 		var entry Entry

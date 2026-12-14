@@ -6,7 +6,6 @@
     label: string
     type: 'email' | 'password' | 'text' | 'number'
     autocomplete: HTMLInputElement['autocomplete']
-    // error is the translated message of the field, shown next to it.
     error: string | undefined
     value?: string
     optional?: boolean

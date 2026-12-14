@@ -229,8 +229,6 @@ func TestChangingThePasswordRejectsAShortOne(t *testing.T) {
 	}
 }
 
-// The attempts spread over most of the 15 minutes, so a limit that refills
-// within them lets one more through.
 func TestLoginLimits(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -280,7 +278,6 @@ func TestLoginLimits(t *testing.T) {
 
 func TestChangingThePasswordIsLimited(t *testing.T) {
 	a := startAppWithAdmin(t, "ana@example.com")
-	// The sign-in is the first of the 5 attempts of the email.
 	signIn(t, a, "ana@example.com")
 	for i := range 4 {
 		if res, body := changePassword(t, a, "ana@example.com", "wrong password"); res.StatusCode != http.StatusUnauthorized {
@@ -347,7 +344,6 @@ func TestSameOriginRequestsPass(t *testing.T) {
 	}
 }
 
-// SDKs in browsers send Events from the origin of their host application.
 func TestIngestAcceptsCrossSiteRequests(t *testing.T) {
 	a := NewApp(t)
 

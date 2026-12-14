@@ -21,22 +21,15 @@ type Dictionary = Record<string, string>
 
 export interface Translator {
   t: (key: Key, params?: Params) => string
-  // tp picks the plural form of key for count by the rules of the locale, so
-  // "issues.count" reads "issues.count_one" or "issues.count_other".
   tp: (key: PluralKey, count: number) => string
-  // errorMessage translates the code of an API error, or names the code in
-  // errors.unknown when the catalog does not have it.
   errorMessage: (code: string) => string
   fieldErrorMessage: (code: string) => string
 }
 
 export const locales: Record<Locale, string> = { en: 'English', es: 'Español' }
 
-// Assigning es to Catalog makes the type check fail on a key en.json has and
-// es.json lacks; the parity test catches the rest.
 const spanish: Catalog = es
 
-// A message missing from es falls back to its en version.
 const dictionaries: Record<Locale, Dictionary> = {
   en: flatten(en),
   es: {
@@ -45,8 +38,6 @@ const dictionaries: Record<Locale, Dictionary> = {
   },
 }
 
-// The module knows no UI framework: whoever holds the locale decides how the
-// markup follows it.
 export function createTranslator(readLocale: () => Locale): Translator {
   const lookup = (key: string, params: Params = {}): string | undefined =>
     dictionaries[readLocale()][key]?.replace(/\{\{\s*(\w+)\s*\}\}/g, (placeholder, name: string) => String(params[name] ?? placeholder))
@@ -105,7 +96,6 @@ function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && Object.hasOwn(locales, value)
 }
 
-// Warns in development so the gap is found before release.
 function reportMissing(key: string): string {
   if (import.meta.env.DEV)
     console.warn(`missing translation: ${key}`)

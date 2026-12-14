@@ -10,13 +10,11 @@
   interface Props {
     issue: IssueItem
     project: string
-    // flashes counts the Signals that changed the row since the view loaded.
     flashes: number
   }
 
   const newForMs = 3600 * 1000
 
-  // Fatal is the loudest level: a filled chip, not only a hue.
   const levelStyle: Record<IssueItem['level'], string> = {
     fatal: 'border border-fatal/50 bg-fatal/15 px-1.5 font-semibold text-fatal',
     error: 'font-medium text-error',

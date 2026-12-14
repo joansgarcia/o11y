@@ -118,8 +118,6 @@ func TestIssuesSortsByEachCriterion(t *testing.T) {
 	}
 }
 
-// The Events of each Issue tie in every criterion somewhere, so a page ends
-// between two Issues that only the last tie break tells apart.
 func TestIssuesPagesContinueWhereTheLastOneEnded(t *testing.T) {
 	a := startAppWithAdmin(t, "ana@example.com")
 	cookie := signIn(t, a, "ana@example.com")
@@ -154,7 +152,6 @@ func TestIssuesPageHoldsFiftyByDefault(t *testing.T) {
 	cookie := signIn(t, a, "ana@example.com")
 	project := addProject(t, a, "shop")
 	for i := range 51 {
-		// Messages that differ only in digits group into one Issue.
 		recordEvent(t, a, project, strings.Repeat("a", i+1), time.Now(), "")
 	}
 
@@ -281,7 +278,6 @@ func TestEventsOfAnIssueAreNavigatedByTheTimeTheyWereReceived(t *testing.T) {
 	start := time.Now()
 	issue := recordRelease(t, a, project, "2", start.Add(time.Second))
 	recordRelease(t, a, project, "3", start.Add(2*time.Second))
-	// Workers may record an Event after a later one.
 	recordRelease(t, a, project, "1", start)
 
 	latest := queryEvent(t, a, cookie, issue, "latest")
@@ -353,7 +349,6 @@ func TestIssueStatusChangesByHandInEveryDirection(t *testing.T) {
 	}
 }
 
-// The UI marks a Regression only while both times match.
 func TestIssueStatusChangedByHandNoLongerMatchesItsRegression(t *testing.T) {
 	a, session := startAppSignedIn(t)
 	project := addProject(t, a, "shop")

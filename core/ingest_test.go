@@ -33,8 +33,6 @@ type endpoint struct {
 	Data     *core.DB
 }
 
-// changeFeed receives every change the endpoint commits, and drops them
-// once full rather than block the queue.
 type changeFeed chan core.Change
 
 func (f changeFeed) Publish(change core.Change) {
@@ -160,8 +158,6 @@ func TestIngestKeyIsRequiredAndValid(t *testing.T) {
 
 func TestRequestWithAnInvalidKeyIsRejectedWithoutReadingTheBody(t *testing.T) {
 	e := newEndpoint(t)
-	// The body never ends, so the response only arrives if the server
-	// answers without reading it.
 	body, writer := io.Pipe()
 	t.Cleanup(func() { _ = writer.Close() })
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, e.URL, body)
@@ -538,7 +534,6 @@ func TestEveryResponseAllowsAnyOrigin(t *testing.T) {
 func TestGzipBombIsRejected(t *testing.T) {
 	e := newEndpoint(t)
 	_, key := createProject(t, e)
-	// 64 MiB of spaces compress to about 64 KiB.
 	bomb := compress(t, bytes.Repeat([]byte(" "), 64<<20))
 
 	res, body := send(t, e, request{
@@ -555,7 +550,6 @@ func TestBodyOverTheSentLimitIsRejected(t *testing.T) {
 		encoding string
 		body     []byte
 	}{
-		// Random hex barely compresses, so the gzip body stays over 256 KiB.
 		{"gzip", "gzip", compress(t, []byte(randomHex(t, 600<<10)))},
 		{"identity", "", bytes.Repeat([]byte(" "), 300<<10)},
 	}
@@ -578,8 +572,6 @@ func TestBodyOverTheSentLimitIsRejected(t *testing.T) {
 func TestEventOverTheSerializedLimitIsRejected(t *testing.T) {
 	e := newEndpoint(t)
 	_, key := createProject(t, e)
-	// extra stays under its own 16 KiB, but the raw_stack of the Event
-	// takes it past 128 KiB.
 	large := `{
 		"event_id": "0190b7a4-7c1e-7000-8000-000000000002",
 		"timestamp": "2026-11-27T10:00:00.000Z",
@@ -604,7 +596,6 @@ func TestEventOverTheSerializedLimitIsRejected(t *testing.T) {
 }
 
 func TestProjectOverItsRateLimitIsRateLimited(t *testing.T) {
-	// 1 Event/s allows a burst of 100 Events, one full batch.
 	e := newEndpoint(t, withRateLimit(1))
 	_, key := createProject(t, e)
 	post(t, e, key, 100, http.StatusAccepted)
@@ -625,7 +616,6 @@ func TestRateLimitedBatchConsumesNoTokens(t *testing.T) {
 	res, body := send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key}, Body: batchOf(50)})
 
 	assertError(t, res, body, http.StatusTooManyRequests, "rate_limited")
-	// 40 tokens are left, and 1 Event/s adds the 10 missing in 10 s.
 	if got := res.Header.Get("Retry-After"); got != "10" {
 		t.Errorf("Retry-After = %q, want 10", got)
 	}
@@ -653,7 +643,6 @@ func TestProjectRateLimitOverridesTheDefault(t *testing.T) {
 
 	post(t, e, limitedKey, 100, http.StatusAccepted)
 	post(t, e, limitedKey, 1, http.StatusTooManyRequests)
-	// The default of 200 Events/s allows a burst of 1000.
 	for range 10 {
 		post(t, e, defaultKey, 100, http.StatusAccepted)
 	}
@@ -675,7 +664,6 @@ func TestBacklogOverTheMaximumIsOverloaded(t *testing.T) {
 func TestStalledWriterIsOverloadedAndAcceptedEventsAreProcessed(t *testing.T) {
 	e := newEndpoint(t, withProcess(), withRateLimit(1e6))
 	project, key := createProject(t, e)
-	// Holding the only write connection of ingest.db stalls the writer.
 	stall, err := e.Database.Ingest.Write.BeginTx(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("stall writer: %v", err)
@@ -696,9 +684,6 @@ func TestStalledWriterIsOverloadedAndAcceptedEventsAreProcessed(t *testing.T) {
 			answered <- struct{}{}
 		})
 	}
-	// Nothing is accepted while the writer stalls, so the first answer is a
-	// refusal. Releasing the writer after a fixed delay would let a slow
-	// machine send every batch too late to be refused.
 	select {
 	case <-answered:
 	case <-time.After(timeout):
@@ -731,7 +716,6 @@ func TestStalledWriterIsOverloadedAndAcceptedEventsAreProcessed(t *testing.T) {
 func TestFullDiskIsOverloaded(t *testing.T) {
 	e := newEndpoint(t)
 	_, key := createProject(t, e)
-	// ingest.db cannot grow past the pages it has, as on a full disk.
 	if _, err := e.Database.Ingest.Write.Exec("PRAGMA max_page_count = 1"); err != nil {
 		t.Fatalf("limit ingest.db: %v", err)
 	}
@@ -750,13 +734,9 @@ func TestRejectionsAreLoggedByProjectAndCode(t *testing.T) {
 	post(t, e, key, 50, http.StatusTooManyRequests)
 	send(t, e, request{Headers: map[string]string{"X-O11y-Ingest-Key": key, "Content-Type": "application/xml"}, Body: batchOf(1)})
 
-	// Close logs what is left, so both rejections land in one record
-	// whatever the timing.
 	e.Handler.Close()
 	record := waitRecord(t, logs, "ingest rejections")
 
-	// Only refusals to retry later count: an invalid request is the SDK's
-	// own error.
 	want := []any{
 		map[string]any{"project_id": project.ID, "code": "rate_limited", "count": float64(2)},
 	}

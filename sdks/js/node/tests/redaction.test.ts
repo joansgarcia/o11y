@@ -258,7 +258,6 @@ function toContext(event: CaseEvent): CaptureContext {
   return context
 }
 
-// The parts of an Event that the cases compare.
 function carried(event: CaseEvent): CaseEvent {
   return {
     exceptions: event.exceptions.map(({ type, message, raw_stack }) => ({ type, message, raw_stack })),

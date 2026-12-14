@@ -3,25 +3,55 @@ name: sdk-js
 on:
   push:
     branches: [main]
+    paths: &paths
+      - sdks/js/**
+      - examples/js/**
+      - .changeset/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.base.json
+      - .github/actions/setup-js/**
+      - .github/workflows/sdk-js.yml
+  pull_request:
+    paths: *paths
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+# A run on main may be publishing, so only pull requests cancel theirs.
+concurrency:
+  group: sdk-js-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  release:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-js
+      # The examples take their types from the built packages.
+      - run: pnpm --filter "./sdks/js/*" build
+      - run: pnpm --filter "./sdks/js/*" --filter "./examples/js/*" typecheck
+      - run: pnpm --filter "./sdks/js/*" test
+      - name: Check that @geto11y/browser fits its size budget
+        run: pnpm --filter @geto11y/browser size
+
+  release:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-js
         with:
-          node-version-file: package.json
-          cache: pnpm
+          cache: ''
           registry-url: https://registry.npmjs.org
-      - run: pnpm install --frozen-lockfile
       - uses: changesets/action@v2.1.2
         with:
           version-script: pnpm version-packages

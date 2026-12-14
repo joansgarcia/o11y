@@ -22,7 +22,7 @@ diagnosis. The repository holds:
 | `sdks/js/`        | The JavaScript SDKs (`core`, `node`, `browser`) |
 | `examples/`       | Example apps that use the SDKs                  |
 | `bench/`          | Load generator for the ingest benchmark         |
-| `scripts/`        | Compose smoke test                              |
+| `scripts/`        | Smoke tests of the binary and Compose           |
 | `docs/`           | Deployment guide, ADRs, and standards           |
 
 The domain terms are defined in [GLOSSARY.md](../GLOSSARY.md).

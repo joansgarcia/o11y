@@ -5,7 +5,7 @@ project_name: o11y
 
 before:
   hooks:
-    - pnpm build
+    - pnpm --filter @geto11y/ui build
 
 builds:
   - id: o11y

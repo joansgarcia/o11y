@@ -113,6 +113,9 @@
   },
   "issues": {
     "title": "Issues",
+    "search": "Buscar",
+    "count_of": "{{ shown }} de {{ total }} Issues",
+    "load_more": "Cargar más",
     "live": "En vivo",
     "reconnecting": "Reconectando…",
     "count_one": "{{ count }} Issue",

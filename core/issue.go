@@ -10,10 +10,16 @@ import (
 	"time"
 )
 
-const selectIssues = `
-	SELECT id, project_id, status, title, culprit, level, event_count, user_count,
-		first_seen, last_seen, status_changed_at, coalesce(resolved_at, ''), coalesce(regressed_at, '')
-	FROM issues`
+const issueColumns = `id, project_id, status, title, culprit, level, event_count, user_count,
+	first_seen, last_seen, status_changed_at, coalesce(resolved_at, ''), coalesce(regressed_at, '')`
+
+const selectIssues = "SELECT " + issueColumns + " FROM issues"
+
+// The Issues of a page of FindIssues, unless the query sets another limit.
+const (
+	issuePageSize    = 50
+	maxIssuePageSize = 500
+)
 
 // timeLayout stores times in UTC with a fixed width, so they sort as text.
 const timeLayout = "2006-01-02T15:04:05.000000000Z"
@@ -39,16 +45,11 @@ var (
 	// ErrInvalidStatus is returned by SetStatus for an unknown status.
 	ErrInvalidStatus = errors.New("invalid issue status")
 	ErrInvalidSort   = errors.New("invalid issue sort")
+	ErrInvalidLimit  = errors.New("invalid issue page limit")
+	ErrInvalidCursor = errors.New("invalid issue cursor")
 	// errAlreadyStored makes Record roll back for an Event it stored before.
 	errAlreadyStored = errors.New("event already stored")
 )
-
-var orders = map[IssueSort]string{
-	SortLastSeen:  "last_seen DESC",
-	SortFirstSeen: "first_seen DESC, last_seen DESC",
-	SortEvents:    "event_count DESC, last_seen DESC",
-	SortUsers:     "user_count DESC, last_seen DESC",
-}
 
 var severity = []Level{LevelWarning, LevelError, LevelFatal}
 
@@ -90,6 +91,19 @@ type IssueQuery struct {
 	ProjectID string
 	Status    Status
 	Sort      IssueSort
+	// Search selects the Issues whose title contains it, without case.
+	Search string
+	// Limit is the size of the page, up to 500; zero means 50.
+	Limit int
+	// Cursor is the NextCursor of the page before this one, of the same
+	// Sort; empty for the first page.
+	Cursor string
+}
+
+type IssuePage struct {
+	Issues []Issue
+	// NextCursor is empty for the last page.
+	NextCursor string
 }
 
 type IssueCounts struct {
@@ -230,40 +244,73 @@ func SetStatus(ctx context.Context, data *DB, issueID string, status Status, now
 func ListIssues(ctx context.Context, data *DB, projectID string) ([]Issue, error) {
 	// rowid follows the order of insertion, which ids within one
 	// millisecond do not.
-	issues, err := queryAll(ctx, data.Read, scanIssue, selectIssues+" WHERE (? = '' OR project_id = ?) AND project_id IN (SELECT id FROM live_projects) ORDER BY rowid", projectID, projectID)
+	issues, err := queryAll(ctx, data.Read, func(row scanner) (Issue, error) { return scanIssue(row) }, selectIssues+" WHERE (? = '' OR project_id = ?) AND project_id IN (SELECT id FROM live_projects) ORDER BY rowid", projectID, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list Issues: %w", err)
 	}
 	return issues, nil
 }
 
-// FindIssues returns the Issues of the live Projects that match query, in
-// its order. It fails with ErrInvalidStatus or ErrInvalidSort for an
-// unknown status or order.
-func FindIssues(ctx context.Context, data *DB, query IssueQuery) ([]Issue, error) {
+// FindIssues returns a page of the Issues of the live Projects that match
+// query, in its order. It fails with ErrInvalidStatus, ErrInvalidSort,
+// ErrInvalidLimit or ErrInvalidCursor for a bad query.
+func FindIssues(ctx context.Context, data *DB, query IssueQuery) (IssuePage, error) {
 	if query.Status != "" && !slices.Contains([]Status{StatusOpen, StatusResolved, StatusIgnored}, query.Status) {
-		return nil, fmt.Errorf("%w: %q", ErrInvalidStatus, query.Status)
+		return IssuePage{}, fmt.Errorf("%w: %q", ErrInvalidStatus, query.Status)
 	}
 	if query.Sort == "" {
 		query.Sort = SortLastSeen
 	}
-	order, ok := orders[query.Sort]
-	if !ok {
-		return nil, fmt.Errorf("%w: %q", ErrInvalidSort, query.Sort)
+	if _, ok := sortKeys[query.Sort]; !ok {
+		return IssuePage{}, fmt.Errorf("%w: %q", ErrInvalidSort, query.Sort)
 	}
-	// rowid breaks the last ties by the order of insertion, newest first.
-	issues, err := queryAll(ctx, data.Read, scanIssue, selectIssues+`
-		WHERE (?1 = '' OR project_id = ?1) AND (?2 = '' OR status = ?2) AND project_id IN (SELECT id FROM live_projects)
-		ORDER BY `+order+`, rowid DESC`, query.ProjectID, query.Status)
+	if query.Limit == 0 {
+		query.Limit = issuePageSize
+	}
+	if query.Limit < 0 || query.Limit > maxIssuePageSize {
+		return IssuePage{}, fmt.Errorf("%w: %d", ErrInvalidLimit, query.Limit)
+	}
+	after, args := "TRUE", []any{}
+	if query.Cursor != "" {
+		cursor, err := decodeIssueCursor(query.Cursor, query.Sort)
+		if err != nil {
+			return IssuePage{}, err
+		}
+		after, args = cursor.condition()
+	}
+	search, searchArgs := searchCondition(query.Search)
+
+	// One row more than the page tells whether another one follows.
+	var rowids []int64
+	issues, err := queryAll(ctx, data.Read, func(row scanner) (Issue, error) {
+		var rowid int64
+		issue, err := scanIssue(row, &rowid)
+		rowids = append(rowids, rowid)
+		return issue, err
+	}, "SELECT "+issueColumns+`, rowid FROM issues
+		WHERE (? = '' OR project_id = ?) AND (? = '' OR status = ?) AND project_id IN (SELECT id FROM live_projects)
+			AND `+search+` AND `+after+`
+		ORDER BY `+orderBy(query.Sort)+` LIMIT ?`,
+		slices.Concat([]any{query.ProjectID, query.ProjectID, query.Status, query.Status}, searchArgs, args, []any{query.Limit + 1})...)
 	if err != nil {
-		return nil, fmt.Errorf("find Issues: %w", err)
+		return IssuePage{}, fmt.Errorf("find Issues: %w", err)
 	}
-	return issues, nil
+
+	page := IssuePage{Issues: issues}
+	if len(issues) > query.Limit {
+		page.Issues = issues[:query.Limit]
+		last := query.Limit - 1
+		if page.NextCursor, err = newIssueCursor(query.Sort, issues[last], rowids[last]).encode(); err != nil {
+			return IssuePage{}, err
+		}
+	}
+	return page, nil
 }
 
-// CountIssues counts the Issues of the Project projectID by status, or of
-// every live Project if projectID is empty.
-func CountIssues(ctx context.Context, data *DB, projectID string) (IssueCounts, error) {
+// CountIssues counts by status the Issues that match the ProjectID and the
+// Search of query, of the live Projects only.
+func CountIssues(ctx context.Context, data *DB, query IssueQuery) (IssueCounts, error) {
+	search, searchArgs := searchCondition(query.Search)
 	var counts IssueCounts
 	err := data.Read.QueryRowContext(ctx, `
 		SELECT
@@ -271,7 +318,8 @@ func CountIssues(ctx context.Context, data *DB, projectID string) (IssueCounts, 
 			count(*) FILTER (WHERE status = 'resolved'),
 			count(*) FILTER (WHERE status = 'ignored')
 		FROM issues
-		WHERE (?1 = '' OR project_id = ?1) AND project_id IN (SELECT id FROM live_projects)`, projectID).
+		WHERE (? = '' OR project_id = ?) AND project_id IN (SELECT id FROM live_projects) AND `+search,
+		slices.Concat([]any{query.ProjectID, query.ProjectID}, searchArgs)...).
 		Scan(&counts.Open, &counts.Resolved, &counts.Ignored)
 	if err != nil {
 		return IssueCounts{}, fmt.Errorf("count Issues: %w", err)
@@ -398,11 +446,11 @@ func countUser(ctx context.Context, tx *sql.Tx, issueID, userID string) error {
 	return nil
 }
 
-func scanIssue(row scanner) (Issue, error) {
+func scanIssue(row scanner, extra ...any) (Issue, error) {
 	var issue Issue
 	var firstSeen, lastSeen, changedAt, resolvedAt, regressedAt string
-	if err := row.Scan(&issue.ID, &issue.ProjectID, &issue.Status, &issue.Title, &issue.Culprit, &issue.Level, &issue.EventCount, &issue.UserCount,
-		&firstSeen, &lastSeen, &changedAt, &resolvedAt, &regressedAt); err != nil {
+	if err := row.Scan(append([]any{&issue.ID, &issue.ProjectID, &issue.Status, &issue.Title, &issue.Culprit, &issue.Level, &issue.EventCount, &issue.UserCount,
+		&firstSeen, &lastSeen, &changedAt, &resolvedAt, &regressedAt}, extra...)...); err != nil {
 		return Issue{}, err
 	}
 	times := []struct {

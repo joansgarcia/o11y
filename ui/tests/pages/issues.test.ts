@@ -5,7 +5,7 @@ import { flushSync } from 'svelte'
 import { expect, it, vi } from 'vitest'
 import Issues from '../../src/routes/(app)/issues/+page.svelte'
 import { apiError, fakeAPI, ok, signedIn } from '../helpers/api'
-import { showPage } from '../helpers/app'
+import { fill, showPage } from '../helpers/app'
 import { FakeEventSource, stream } from '../helpers/realtime'
 
 const counts = {
@@ -441,6 +441,242 @@ it('loads the view again, instead of writing a Signal into rows of another view,
 
   expect(await screen.findByText('Error: of All')).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('adds the next page below the rows shown, until the last one', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': () => ok({
+      issues: [
+        issue(),
+      ],
+      counts,
+      next_cursor: 'c1',
+    }),
+    'GET /api/issues?status=open&sort=last_seen&cursor=c1': () => ok({
+      issues: [
+        issue({ id: 'i2', title: 'Error: of page two' }),
+      ],
+      counts,
+      next_cursor: null,
+    }),
+  }))
+  showPage(Issues)
+  await screen.findByText('1 of 2 Issues')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+
+  expect(await screen.findByText('Error: of page two')).toBeTruthy()
+  expect(screen.getByText('TypeError: x is undefined')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
+})
+
+it('keeps the pages already loaded when it loads the view again', async () => {
+  const first = issue()
+  const second = issue({ id: 'i2', title: 'Error: of page two' })
+  const many = Array.from({ length: 49 }, (_, n) => issue({ id: `m${n}`, title: `Error: number ${n}` }))
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': () => ok({
+      issues: [first, ...many],
+      counts,
+      next_cursor: 'c1',
+    }),
+    'GET /api/issues?status=open&sort=last_seen&cursor=c1': () => ok({
+      issues: [second],
+      counts,
+      next_cursor: null,
+    }),
+    'GET /api/issues?status=open&sort=last_seen&limit=51': () => ok({
+      issues: [
+        first,
+        ...many,
+        { ...second, title: 'Error: loaded again' },
+      ],
+      counts,
+      next_cursor: null,
+    }),
+  }))
+  showPage(Issues)
+  fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
+  await screen.findByText('Error: of page two')
+
+  stream().send('resync')
+
+  expect(await screen.findByText('Error: loaded again')).toBeTruthy()
+})
+
+it('leaves an Issue of a later page out until its turn', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': () => ok({
+      issues: [
+        issue(),
+      ],
+      counts,
+      next_cursor: 'c1',
+    }),
+  }))
+  showPage(Issues)
+  await screen.findByText('TypeError: x is undefined')
+
+  stream().send('issue.updated', issue({ id: 'i2', title: 'Error: further down', last_seen: '2026-12-02T10:00:00Z' }))
+
+  expect(screen.queryByText('Error: further down')).toBeNull()
+})
+
+it('searches the Issues for the text typed', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [
+      issue(),
+    ],
+    'GET /api/issues?status=open&sort=last_seen&q=too%20deep': [
+      issue({ title: 'RangeError: too deep' }),
+    ],
+  }))
+  showPage(Issues)
+  await screen.findByText('TypeError: x is undefined')
+
+  fill('Search', ' too deep ')
+
+  expect(await screen.findByText('RangeError: too deep')).toBeTruthy()
+  expect(screen.queryByText('TypeError: x is undefined')).toBeNull()
+})
+
+it('adds a new Issue to a search only if its title matches', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [],
+    'GET /api/issues?status=open&sort=last_seen&q=DECLINED': [
+      issue({ title: 'Error: card declined' }),
+    ],
+  }))
+  showPage(Issues)
+  await screen.findByRole('tab', { name: 'Open 2' })
+  fill('Search', 'DECLINED')
+  await screen.findByText('Error: card declined')
+
+  stream().send('issue.created', issue({ id: 'i2', title: 'Error: timeout', last_seen: '2026-12-03T11:00:00Z' }))
+  stream().send('issue.created', issue({ id: 'i3', title: 'Error: refund Declined', last_seen: '2026-12-03T11:00:00Z' }))
+
+  expect(await screen.findByText('Error: refund Declined')).toBeTruthy()
+  expect(screen.queryByText('Error: timeout')).toBeNull()
+})
+
+it('keeps more rows than one page of the API takes when it loads the view again', async () => {
+  const rows = Array.from({ length: 500 }, (_, n) => issue({ id: `m${n}`, title: `Error: number ${n}` }))
+  const last = issue({ id: 'i2', title: 'Error: the last one' })
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': () => ok({ issues: rows, counts, next_cursor: 'c1' }),
+    'GET /api/issues?status=open&sort=last_seen&cursor=c1': () => ok({
+      issues: [last],
+      counts,
+      next_cursor: null,
+    }),
+    'GET /api/issues?status=open&sort=last_seen&limit=500': () => ok({ issues: rows, counts, next_cursor: 'c2' }),
+    'GET /api/issues?status=open&sort=last_seen&cursor=c2': () => ok({
+      issues: [
+        { ...last, title: 'Error: loaded again' },
+      ],
+      counts,
+      next_cursor: null,
+    }),
+  }))
+  showPage(Issues)
+  fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
+  await screen.findByText('Error: the last one')
+
+  stream().send('resync')
+
+  expect(await screen.findByText('Error: loaded again', {}, { timeout: 5000 })).toBeTruthy()
+}, 20000)
+
+it('keeps offering more rows after a reload that failed', async () => {
+  let loads = 0
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': () => loads++ === 0
+      ? ok({
+          issues: [
+            issue(),
+          ],
+          counts,
+          next_cursor: 'c1',
+        })
+      : apiError(500, 'internal_error'),
+  }))
+  showPage(Issues)
+  await screen.findByText('TypeError: x is undefined')
+
+  stream().send('resync')
+  await screen.findByRole('alert')
+
+  expect(screen.getByRole('button', { name: 'Load more' })).toBeTruthy()
+})
+
+it('loads the rows shown again, with the next ones, after the next page failed', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': () => ok({
+      issues: [
+        issue(),
+      ],
+      counts,
+      next_cursor: 'c1',
+    }),
+    'GET /api/issues?status=open&sort=last_seen&cursor=c1': () => apiError(500, 'internal_error'),
+    'GET /api/issues?status=open&sort=last_seen&limit=51': () => ok({
+      issues: [
+        issue({ title: 'Error: changed meanwhile' }),
+      ],
+      counts,
+      next_cursor: null,
+    }),
+  }))
+  showPage(Issues)
+  const more = await screen.findByRole('button', { name: 'Load more' })
+  fireEvent.click(more)
+  await screen.findByRole('alert')
+
+  fireEvent.click(more)
+
+  expect(await screen.findByText('Error: changed meanwhile')).toBeTruthy()
+})
+
+it('does not take a click for more rows while it loads', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': () => ok({
+      issues: [
+        issue(),
+      ],
+      counts,
+      next_cursor: 'c1',
+    }),
+  }))
+  showPage(Issues)
+  const more = await screen.findByRole('button', { name: 'Load more' })
+
+  stream().send('resync')
+
+  expect(more.hasAttribute('disabled')).toBe(true)
+  await expect.poll(() => more.hasAttribute('disabled')).toBe(false)
+})
+
+it('cancels the request of a view that was left before its answer', async () => {
+  fakeAPI(issueRoutes({
+    'GET /api/issues?status=open&sort=last_seen': [
+      issue(),
+    ],
+    'GET /api/issues?status=resolved&sort=last_seen': [],
+    'GET /api/issues?status=ignored&sort=last_seen': [],
+  }))
+  const fetchNow = fetch
+  const sent: { url: string, signal: AbortSignal | null | undefined }[] = []
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    sent.push({ url: input, signal: init?.signal })
+    return fetchNow(input, init)
+  })
+  showPage(Issues)
+  await screen.findByText('TypeError: x is undefined')
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Resolved 1' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Ignored 0' }))
+
+  expect(sent.find(r => r.url.includes('resolved'))?.signal?.aborted).toBe(true)
 })
 
 function issue(fields: Record<string, unknown> = {}) {

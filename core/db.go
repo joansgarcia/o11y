@@ -225,7 +225,7 @@ func lockDir(dir string) (*os.File, error) {
 }
 
 func openDB(path string) (*DB, error) {
-	c := connector{name: path, driver: &sqlite.Driver{}}
+	c := connector{name: path, driver: newDriver()}
 
 	write := sql.OpenDB(c)
 	write.SetMaxOpenConns(1)
@@ -250,7 +250,7 @@ func openReadOnlyDB(path string) (*DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	read := sql.OpenDB(connector{name: uri, driver: &sqlite.Driver{}})
+	read := sql.OpenDB(connector{name: uri, driver: newDriver()})
 	read.SetMaxOpenConns(readConns)
 	read.SetMaxIdleConns(readConns)
 

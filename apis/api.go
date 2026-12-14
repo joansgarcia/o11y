@@ -51,6 +51,8 @@ var knownErrors = []struct {
 	{core.ErrEventNotFound, http.StatusNotFound, codeNotFound, "the event does not exist"},
 	{core.ErrInvalidStatus, http.StatusBadRequest, codeInvalidRequest, "the status is not valid"},
 	{core.ErrInvalidSort, http.StatusBadRequest, codeInvalidRequest, "the sort is not valid"},
+	{core.ErrInvalidLimit, http.StatusBadRequest, codeInvalidRequest, "the limit is not valid"},
+	{core.ErrInvalidCursor, http.StatusBadRequest, codeInvalidRequest, "the cursor is not valid"},
 	{core.ErrInvalidBootstrapToken, http.StatusForbidden, codeInvalidBootstrapToken, "the installation URL is no longer valid"},
 }
 

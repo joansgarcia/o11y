@@ -6,4 +6,12 @@ The server follows [semantic versioning](https://semver.org). The ingest protoco
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-14
+
+Upgrading migrates `data.db`, and 0.1 refuses to start on the migrated file. Take an [offline copy](docs/deploy.md#offline-copy) first, then put `0.2` in the image tag of your `compose.yaml` and follow [Upgrade](docs/deploy.md#upgrade).
+
 - **New: a retention period for Events.** `o11y serve --retention-days=<n>`, or `O11Y_RETENTION_DAYS`, deletes the Events older than `n` days and the Issues left without Events. It is off by default: upgrading deletes nothing until you set it. An Issue deleted this way that happens again is a new Issue, not a Regression, even if it was ignored. See the [deployment guide](docs/deploy.md#retention-period).
+- **New: search Issues by text**, and the list of Issues is paginated.
+- **New: manage backups.** `o11y backup list`, `o11y backup prune --keep=<n>` and `o11y restore --undo`. See [Backup and restore](docs/deploy.md#backup-and-restore).
+- **New: `o11y healthcheck`**, which the image runs as its `HEALTHCHECK`.
+- **Stricter Redaction of URLs.** It now also redacts sensitive values in URL fragments, in nested or percent-encoded queries, and the `user:pass@` of URLs without a scheme.

@@ -11,10 +11,6 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-// The argon2id parameters are the OWASP minimum (19 MiB, 2 passes, 1
-// thread): each sign-in holds that memory, and one process serves every
-// request. A stored hash keeps its own parameters, so raising them later
-// leaves existing passwords valid.
 const (
 	argonMemory  = 19 * 1024
 	argonTime    = 2
@@ -23,8 +19,6 @@ const (
 	argonSalt    = 16
 )
 
-// dummyHash is the hash Authenticate verifies for an unknown email, so it
-// costs as much as a wrong password.
 var dummyHash = sync.OnceValue(func() string {
 	hash, err := hashPassword(rand.Text())
 	if err != nil {
@@ -33,8 +27,6 @@ var dummyHash = sync.OnceValue(func() string {
 	return hash
 })
 
-// hashPassword returns the PHC string of password:
-// $argon2id$v=19$m=<KiB>,t=<passes>,p=<threads>$<salt>$<key>.
 func hashPassword(password string) (string, error) {
 	salt := make([]byte, argonSalt)
 	if _, err := rand.Read(salt); err != nil {

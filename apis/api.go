@@ -56,8 +56,6 @@ var knownErrors = []struct {
 	{core.ErrInvalidBootstrapToken, http.StatusForbidden, codeInvalidBootstrapToken, "the installation URL is no longer valid"},
 }
 
-// API is the REST API the web UI calls, same-origin and authenticated by
-// the session cookie. Its routes live in one api_<subdomain>.go file each.
 type API struct {
 	APIConfig
 	streams atomic.Int64
@@ -150,8 +148,6 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 	}
 }
 
-// respondJSON receives body already built, even when err is set, so building
-// it from the zero values of a failed call must be safe.
 func (a *API) respondJSON(w http.ResponseWriter, err error, status int, body any) {
 	if err != nil {
 		a.fail(w, err)
@@ -168,8 +164,6 @@ func (a *API) respondStatus(w http.ResponseWriter, err error, status int) {
 	w.WriteHeader(status)
 }
 
-// rejectCrossSite answers 403 csrf_rejected to a request that may change
-// state unless the browser marks it same-origin or its Origin is this host.
 // SameSite=Lax already keeps the session cookie off a cross-site POST; this
 // also covers sibling subdomains, which count as the same site.
 func rejectCrossSite(next http.Handler) http.Handler {

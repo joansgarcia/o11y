@@ -14,12 +14,8 @@ import (
 	"github.com/joansgarcia/o11y/core"
 )
 
-// ErrPending reports a file older than the binary, which only the migrate
-// apply command may change.
 var ErrPending = errors.New("migrations pending: run 'o11y migrate apply'")
 
-// Migration is one forward step of the schema of a file. Version n is
-// applied on top of version n-1; version 0 is an empty file.
 type Migration struct {
 	Version int
 	Name    string
@@ -31,8 +27,6 @@ type Schema struct {
 	Data   []Migration
 }
 
-// Version is the schema version of a file: Current in the file, Expected
-// by the binary.
 type Version struct {
 	File     string `json:"file"`
 	Current  int    `json:"current"`
@@ -43,13 +37,10 @@ type plan struct {
 	name       string
 	db         *core.DB
 	migrations []Migration
-	// backup, if not nil, runs before changing a file that is not new.
-	backup func(ctx context.Context, from, to int) error
-	from   int
+	backup     func(ctx context.Context, from, to int) error
+	from       int
 }
 
-// Load reads a Schema from fsys, which holds an "ingest" and a "data"
-// directory with files named "<version>_<name>.sql", as Files does.
 func Load(fsys fs.FS) (*Schema, error) {
 	ingest, err := loadSequence(fsys, "ingest")
 	if err != nil {
@@ -62,10 +53,6 @@ func Load(fsys fs.FS) (*Schema, error) {
 	return &Schema{Ingest: ingest, Data: data}, nil
 }
 
-// Apply applies the pending migrations of schema to both files of s, each in
-// a single transaction. Before migrating data.db from a version other than 0, it
-// snapshots the file to backups/pre-migrate-<from>-<to>.db. It changes
-// nothing if a sequence is invalid or a file is newer than its sequence.
 func Apply(ctx context.Context, s *core.Database, schema *Schema) error {
 	plans, err := checkPlans(ctx, s, schema)
 	if err != nil {
@@ -80,8 +67,6 @@ func Apply(ctx context.Context, s *core.Database, schema *Schema) error {
 	return nil
 }
 
-// Status reports the schema version of ingest.db and data.db, failing if
-// a sequence is invalid or a file is newer than its sequence. It only reads.
 func Status(ctx context.Context, s *core.Database, schema *Schema) ([]Version, error) {
 	plans, err := checkPlans(ctx, s, schema)
 	if err != nil {
@@ -94,9 +79,6 @@ func Status(ctx context.Context, s *core.Database, schema *Schema) ([]Version, e
 	return versions, nil
 }
 
-// Check is the guard of the offline commands other than migrate apply: it fails
-// with ErrPending if a file has pending migrations, and like Status if a
-// file is newer than its sequence.
 func Check(ctx context.Context, s *core.Database, schema *Schema) error {
 	versions, err := Status(ctx, s, schema)
 	if err != nil {

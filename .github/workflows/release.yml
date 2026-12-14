@@ -1,7 +1,5 @@
 name: release
 
-# A tag vX.Y.Z on main publishes the binaries, checksums.txt, the changelog
-# and the image ghcr.io/joansgarcia/o11y (see .goreleaser.yaml).
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
@@ -20,8 +18,6 @@ jobs:
           fetch-depth: 0
       - name: Check that the tag is on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-      # The release attaches compose.yaml as it is, so it must already name the
-      # minor version of this tag.
       - name: Check that compose.yaml names this release
         run: |
           minor=$(echo "$GITHUB_REF_NAME" | sed -E 's/^v([0-9]+\.[0-9]+)\..*/\1/')

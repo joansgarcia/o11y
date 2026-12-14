@@ -11,17 +11,15 @@ import (
 
 const (
 	// pingInterval keeps proxies from closing an idle stream.
-	pingInterval = 25 * time.Second
-	sessionCheck = 25 * time.Second
-	// retryDelay is how long a browser waits to reconnect, in milliseconds.
-	retryDelay = 3000
+	pingInterval     = 25 * time.Second
+	sessionCheck     = 25 * time.Second
+	retryDelayMillis = 3000
 )
 
 func (a *API) bindRealtime(routes map[string]http.Handler) {
 	routes["GET /api/realtime"] = a.authenticate(a.streamRealtime)
 }
 
-// It replays nothing: a client loads what it shows on ready.
 func (a *API) streamRealtime(w http.ResponseWriter, r *http.Request) {
 	if a.streams.Add(1) > int64(a.SSEMaxConnections) {
 		a.streams.Add(-1)
@@ -38,7 +36,7 @@ func (a *API) streamRealtime(w http.ResponseWriter, r *http.Request) {
 	header.Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 	controller := http.NewResponseController(w)
-	if !writeEvent(w, controller, fmt.Sprintf("retry: %d\n\n", retryDelay)+formatSignal(core.Signal{Kind: core.SignalReady})) {
+	if !writeEvent(w, controller, fmt.Sprintf("retry: %d\n\n", retryDelayMillis)+formatSignal(core.Signal{Kind: core.SignalReady})) {
 		return
 	}
 

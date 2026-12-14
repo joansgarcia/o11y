@@ -255,7 +255,6 @@ function useFakeClock(): void {
   })
 }
 
-// Moves the fake clock in steps, yielding to the real network between them.
 async function elapse(ms: number): Promise<void> {
   for (let passed = 0; passed < ms; passed += STEP_MS) {
     await vi.advanceTimersByTimeAsync(STEP_MS)

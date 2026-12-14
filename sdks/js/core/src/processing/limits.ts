@@ -7,13 +7,9 @@ import { asRecord, byteLength, isRecord } from '../utils/json.ts'
 import { truncateCodePoints } from '../utils/text.ts'
 
 const MAX_EVENT_BYTES = 128 * 1024
-// The protocol sets no limit for these, but the server rejects the whole batch
-// of an Event over MAX_EVENT_BYTES.
 const MAX_REQUEST_URL = 2048
 const MAX_REQUEST_METHOD = 32
 
-// Runs again after Redaction and after beforeSend: both can lengthen a value
-// that was within its limit when the Event was built.
 export function fitFields(event: O11YEvent): O11YEvent {
   event.exceptions = event.exceptions.slice(0, MAX_EXCEPTIONS) as O11YEvent['exceptions']
   for (const exception of event.exceptions) {
@@ -33,7 +29,6 @@ export function fitFields(event: O11YEvent): O11YEvent {
     delete event.extra
 
   if (event.breadcrumbs) {
-    // The newest Breadcrumbs are the ones closest to the error.
     event.breadcrumbs = event.breadcrumbs.slice(-PROTOCOL_MAX_BREADCRUMBS)
     for (const breadcrumb of event.breadcrumbs) {
       if (breadcrumb.message !== undefined)
@@ -57,8 +52,6 @@ export function fitSize(event: O11YEvent): O11YEvent {
   return event
 }
 
-// Not done when the request is set: cutting a secret in two before Redaction
-// would keep it from being recognized.
 function fitRequest(value: unknown): EventRequest | undefined {
   const request = toRequest(value)
   if (request?.url !== undefined)

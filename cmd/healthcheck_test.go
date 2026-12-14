@@ -40,8 +40,6 @@ func TestHealthcheckFailsAgainstUnavailableServer(t *testing.T) {
 	assertFailure(t, res, "503 Service Unavailable")
 }
 
-// startBrokenServer starts a server whose data.db is unreachable, so its
-// /api/health answers 503.
 func startBrokenServer(t *testing.T) *apis.Server {
 	t.Helper()
 
@@ -49,7 +47,6 @@ func startBrokenServer(t *testing.T) *apis.Server {
 	if err := server.Start(); err != nil {
 		t.Fatalf("start server: %v", err)
 	}
-	// Shutdown fails to checkpoint the closed database, which is expected.
 	t.Cleanup(func() { _ = server.Shutdown(context.Background()) })
 	if err := server.Database().Data.Write.Close(); err != nil {
 		t.Fatalf("close data.db: %v", err)

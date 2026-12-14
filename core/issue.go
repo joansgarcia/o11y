@@ -15,14 +15,12 @@ const issueColumns = `id, project_id, status, title, culprit, level, event_count
 
 const selectIssues = "SELECT " + issueColumns + " FROM issues"
 
-// The Issues of a page of FindIssues, unless the query sets another limit.
 const (
 	issuePageSize    = 50
 	maxIssuePageSize = 500
 )
 
-// timeLayout stores times in UTC with a fixed width, so they sort as text.
-const timeLayout = "2006-01-02T15:04:05.000000000Z"
+const sortableTimeLayout = "2006-01-02T15:04:05.000000000Z"
 
 const (
 	StatusOpen     Status = "open"
@@ -30,8 +28,6 @@ const (
 	StatusIgnored  Status = "ignored"
 )
 
-// The orders of FindIssues, most first. Ties go by last_seen, most recent
-// first.
 const (
 	SortLastSeen  IssueSort = "last_seen"
 	SortFirstSeen IssueSort = "first_seen"
@@ -42,67 +38,46 @@ const (
 var (
 	ErrIssueNotFound = errors.New("issue not found")
 	ErrEventNotFound = errors.New("event not found")
-	// ErrInvalidStatus is returned by SetStatus for an unknown status.
 	ErrInvalidStatus = errors.New("invalid issue status")
 	ErrInvalidSort   = errors.New("invalid issue sort")
 	ErrInvalidLimit  = errors.New("invalid issue page limit")
 	ErrInvalidCursor = errors.New("invalid issue cursor")
-	// errAlreadyStored makes Record roll back for an Event it stored before.
 	errAlreadyStored = errors.New("event already stored")
 )
 
 var severity = []Level{LevelWarning, LevelError, LevelFatal}
 
-// Status is the lifecycle state of an Issue. It is global to its Project
-// and Group Key, across Environments and Releases.
 type Status string
 
 type Issue struct {
-	ID        string
-	ProjectID string
-	Status    Status
-	// Title is "type: message" of the first exception of the first Event.
-	Title string
-	// Culprit is "function @ filename" of the first In-app frame of the
-	// first Event, or empty if it has none.
-	Culprit string
-	// Level is the most severe Level of its Events.
-	Level      Level
-	EventCount int
-	// UserCount is the number of distinct Users of its Events. Events
-	// without a User do not count.
-	UserCount int
-	FirstSeen time.Time
-	LastSeen  time.Time
-	// StatusChangedAt is the time of the last change of Status, by hand or
-	// by a Regression.
+	ID              string
+	ProjectID       string
+	Status          Status
+	Title           string
+	Culprit         string
+	Level           Level
+	EventCount      int
+	UserCount       int
+	FirstSeen       time.Time
+	LastSeen        time.Time
 	StatusChangedAt time.Time
-	// ResolvedAt is the time of the last resolution, and RegressedAt of the
-	// last Regression; zero if none.
-	ResolvedAt  time.Time
-	RegressedAt time.Time
+	ResolvedAt      time.Time
+	RegressedAt     time.Time
 }
 
 type IssueSort string
 
-// IssueQuery selects Issues. An empty ProjectID selects every Project, an
-// empty Status every status, and an empty Sort means SortLastSeen.
 type IssueQuery struct {
 	ProjectID string
 	Status    Status
 	Sort      IssueSort
-	// Search selects the Issues whose title contains it, without case.
-	Search string
-	// Limit is the size of the page, up to 500; zero means 50.
-	Limit int
-	// Cursor is the NextCursor of the page before this one, of the same
-	// Sort; empty for the first page.
-	Cursor string
+	Search    string
+	Limit     int
+	Cursor    string
 }
 
 type IssuePage struct {
-	Issues []Issue
-	// NextCursor is empty for the last page.
+	Issues     []Issue
 	NextCursor string
 }
 
@@ -113,36 +88,20 @@ type IssueCounts struct {
 }
 
 type Event struct {
-	ID         string
-	IssueID    string
-	ReceivedAt time.Time
-	// GroupingVersion is the version of the Group Key algorithm that
-	// grouped the Event, and GroupComponents the readable components of its
-	// Group Key: why it belongs to its Issue.
+	ID              string
+	IssueID         string
+	ReceivedAt      time.Time
 	GroupingVersion int
 	GroupComponents []string
 	Event           RawEvent
 }
 
-// IssueEvent is an Event with its neighbors among those of its Issue, by the
-// time the server received them. An empty id means there is none.
 type IssueEvent struct {
 	Event
-	// PreviousID is the id of the next older Event, and NextID of the next
-	// newer one.
 	PreviousID string
 	NextID     string
 }
 
-// Record stores event, received at receivedAt for the Project projectID, and
-// applies it to its Issue in one transaction: it creates the Issue for the
-// first Event of a Group Key and updates its aggregates. An Event for a
-// resolved Issue is a Regression: the Issue goes back to open. An ignored
-// Issue stays ignored.
-//
-// Record does nothing for an event_id the Project already stored, so
-// recording an Event again is safe; it then returns a zero Change. It fails
-// with ErrProjectNotFound if the Project no longer exists.
 func Record(ctx context.Context, data *DB, projectID string, receivedAt time.Time, event RawEvent) (Change, error) {
 	payload, err := json.Marshal(event)
 	if err != nil {
@@ -153,7 +112,7 @@ func Record(ctx context.Context, data *DB, projectID string, receivedAt time.Tim
 	if err != nil {
 		return Change{}, fmt.Errorf("encode Group Key components: %w", err)
 	}
-	now := receivedAt.UTC().Format(timeLayout)
+	now := receivedAt.UTC().Format(sortableTimeLayout)
 
 	var change Change
 	err = data.withTx(ctx, "record Event", func(tx *sql.Tx) error {
@@ -205,14 +164,11 @@ func Record(ctx context.Context, data *DB, projectID string, receivedAt time.Tim
 	return change, nil
 }
 
-// SetStatus changes the status of the Issue issueID by hand, at now. Every
-// transition between the three states is allowed; setting the current
-// status changes nothing. A resolution also records resolved_at.
 func SetStatus(ctx context.Context, data *DB, issueID string, status Status, now time.Time) error {
 	if !slices.Contains([]Status{StatusOpen, StatusResolved, StatusIgnored}, status) {
 		return fmt.Errorf("%w: %q", ErrInvalidStatus, status)
 	}
-	at := now.UTC().Format(timeLayout)
+	at := now.UTC().Format(sortableTimeLayout)
 	result, err := data.Write.ExecContext(ctx, `
 		UPDATE issues SET
 			status = ?1,
@@ -239,11 +195,7 @@ func SetStatus(ctx context.Context, data *DB, issueID string, status Status, now
 	return nil
 }
 
-// ListIssues returns the Issues of the Project projectID, or of every
-// Project if projectID is empty, oldest first.
 func ListIssues(ctx context.Context, data *DB, projectID string) ([]Issue, error) {
-	// rowid follows the order of insertion, which ids within one
-	// millisecond do not.
 	issues, err := queryAll(ctx, data.Read, func(row scanner) (Issue, error) { return scanIssue(row) }, selectIssues+" WHERE (? = '' OR project_id = ?) AND project_id IN (SELECT id FROM live_projects) ORDER BY rowid", projectID, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("list Issues: %w", err)
@@ -251,9 +203,6 @@ func ListIssues(ctx context.Context, data *DB, projectID string) ([]Issue, error
 	return issues, nil
 }
 
-// FindIssues returns a page of the Issues of the live Projects that match
-// query, in its order. It fails with ErrInvalidStatus, ErrInvalidSort,
-// ErrInvalidLimit or ErrInvalidCursor for a bad query.
 func FindIssues(ctx context.Context, data *DB, query IssueQuery) (IssuePage, error) {
 	if query.Status != "" && !slices.Contains([]Status{StatusOpen, StatusResolved, StatusIgnored}, query.Status) {
 		return IssuePage{}, fmt.Errorf("%w: %q", ErrInvalidStatus, query.Status)
@@ -280,7 +229,6 @@ func FindIssues(ctx context.Context, data *DB, query IssueQuery) (IssuePage, err
 	}
 	search, searchArgs := searchCondition(query.Search)
 
-	// One row more than the page tells whether another one follows.
 	var rowids []int64
 	issues, err := queryAll(ctx, data.Read, func(row scanner) (Issue, error) {
 		var rowid int64
@@ -307,8 +255,6 @@ func FindIssues(ctx context.Context, data *DB, query IssueQuery) (IssuePage, err
 	return page, nil
 }
 
-// CountIssues counts by status the Issues that match the ProjectID and the
-// Search of query, of the live Projects only.
 func CountIssues(ctx context.Context, data *DB, query IssueQuery) (IssueCounts, error) {
 	search, searchArgs := searchCondition(query.Search)
 	var counts IssueCounts
@@ -365,7 +311,7 @@ func GetEvent(ctx context.Context, data *DB, issueID, eventID string) (IssueEven
 		{"SELECT id FROM events WHERE issue_id = ? AND (received_at, rowid) < (?, ?) ORDER BY received_at DESC, rowid DESC LIMIT 1", &found.PreviousID},
 		{"SELECT id FROM events WHERE issue_id = ? AND (received_at, rowid) > (?, ?) ORDER BY received_at, rowid LIMIT 1", &found.NextID},
 	}
-	at := event.ReceivedAt.Format(timeLayout)
+	at := event.ReceivedAt.Format(sortableTimeLayout)
 	for _, n := range neighbors {
 		err := data.Read.QueryRowContext(ctx, n.query, issueID, at, rowid).Scan(n.to)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -375,7 +321,6 @@ func GetEvent(ctx context.Context, data *DB, issueID, eventID string) (IssueEven
 	return found, nil
 }
 
-// ListEvents returns the Events of the Project projectID, oldest first.
 func ListEvents(ctx context.Context, data *DB, projectID string) ([]Event, error) {
 	events, err := queryAll(ctx, data.Read, func(row scanner) (Event, error) { return scanEvent(row) },
 		"SELECT id, issue_id, received_at, grouping_version, group_components, payload FROM events WHERE project_id = ? ORDER BY rowid", projectID)
@@ -406,7 +351,6 @@ func applyEvent(ctx context.Context, tx *sql.Tx, projectID, groupKey, now string
 		return "", "", fmt.Errorf("find Issue: %w", err)
 	}
 
-	// Only a resolved Issue regresses: an ignored one stays ignored.
 	kind := IssueUpdated
 	if status == StatusResolved {
 		kind = IssueRegressed

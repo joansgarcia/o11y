@@ -16,19 +16,15 @@ import (
 )
 
 const (
-	// IngestFile holds the queue of accepted Events.
 	IngestFile = "ingest.db"
-	// DataFile holds Projects, Issues, processed Events and Ingest Keys.
-	DataFile = "data.db"
+	DataFile   = "data.db"
 )
 
 const (
-	lockFile = ".lock"
-	dirMode  = 0o750
-	lockMode = 0o600
-	// pingQuery reads the schema, so it fails if the file is unreadable.
-	pingQuery = "SELECT count(*) FROM sqlite_master"
-	// checkpointQuery copies the whole WAL into the file and empties it.
+	lockFile        = ".lock"
+	dirMode         = 0o750
+	lockMode        = 0o600
+	pingQuery       = "SELECT count(*) FROM sqlite_master"
 	checkpointQuery = "PRAGMA wal_checkpoint(TRUNCATE)"
 	readConns       = 8
 )
@@ -56,8 +52,7 @@ type Database struct {
 }
 
 type DB struct {
-	Read *sql.DB
-	// Write is nil in a Database opened with OpenReadOnly.
+	Read  *sql.DB
 	Write *sql.DB
 }
 
@@ -93,8 +88,6 @@ func Open(dir string) (*Database, error) {
 	return &Database{Ingest: ingest, Data: data, dir: dir, lock: lock}, nil
 }
 
-// OpenReadOnly opens the files of an existing dir for reading, without the
-// directory lock, so it works while a server holds dir.
 func OpenReadOnly(dir string) (*Database, error) {
 	if _, err := os.Stat(dir); err != nil {
 		return nil, fmt.Errorf("open data directory: %w", err)
@@ -126,9 +119,6 @@ func (s *Database) Ping(ctx context.Context) error {
 	return errors.Join(s.Ingest.Ping(ctx), s.Data.Ping(ctx))
 }
 
-// Checkpoint copies the WAL of both files into them and empties it, so that
-// the next start has no WAL to replay. It gives up when ctx ends, such as
-// while a writer still holds a file.
 func (s *Database) Checkpoint(ctx context.Context) error {
 	return errors.Join(checkpoint(ctx, s.Ingest.Write), checkpoint(ctx, s.Data.Write))
 }
@@ -245,7 +235,6 @@ func openDB(path string) (*DB, error) {
 }
 
 func openReadOnlyDB(path string) (*DB, error) {
-	// mode=ro refuses a missing file instead of creating it.
 	uri, err := buildFileURI(path, "mode=ro")
 	if err != nil {
 		return nil, err

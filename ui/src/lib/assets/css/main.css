@@ -9,7 +9,6 @@
   --hover: light-dark(oklch(0.93 0.006 95), oklch(0.225 0.006 286));
   --line: light-dark(oklch(0.888 0.006 95), oklch(0.27 0.006 286));
   --line-strong: light-dark(oklch(0.8 0.008 95), oklch(0.37 0.008 286));
-  /* Form controls need 3:1 against panel and canvas (WCAG 1.4.11). */
   --line-control: light-dark(oklch(0.62 0.01 286), oklch(0.54 0.01 286));
 
   --ink: light-dark(oklch(0.218 0.006 286), oklch(0.955 0.003 286));

@@ -5,11 +5,8 @@ export interface Reply {
   body?: unknown
 }
 
-// A route answers a request, given its JSON body, as "METHOD /path" of the
-// API would.
 export type Routes = Record<string, (body: unknown) => Reply>
 
-// A request to any route not in routes fails the test.
 export function fakeAPI(routes: Routes): void {
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const route = `${init?.method ?? 'GET'} ${input}`

@@ -50,8 +50,6 @@ func newMigrateApply() *cobra.Command {
 		Short: "Apply the pending schema migrations, after backing up data.db",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) (err error) {
-			// Unlike serve, apply never creates the directory, so a
-			// mistyped --dir fails instead of migrating a new, empty one.
 			if err := requireDir(dir); err != nil {
 				return err
 			}

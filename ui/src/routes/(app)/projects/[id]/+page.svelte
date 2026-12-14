@@ -6,7 +6,6 @@
 </script>
 
 <p><a href={resolve('/(app)/projects')}>{t('project.back')}</a></p>
-<!-- Another Project starts from nothing, instead of showing the last one while it loads. -->
 {#key page.params.id}
   <ProjectDetail path='/api/projects/{page.params.id}' />
 {/key}

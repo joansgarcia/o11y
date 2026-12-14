@@ -21,9 +21,6 @@ func New(burst func(rate float64) float64) *Limiter {
 	return &Limiter{burst: burst, buckets: map[string]*bucket{}}
 }
 
-// Take reports whether n tokens of the bucket of key, which refills at rate
-// tokens/s, fit, and takes them only if they do. When they do not, it returns
-// the wait until they would.
 func (l *Limiter) Take(key string, rate float64, n int, now time.Time) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -44,7 +41,6 @@ func (l *Limiter) Check(key string, rate float64, n int, now time.Time) (bool, t
 	return wait == 0, wait
 }
 
-// Give undoes a Take, for a request that failed after it.
 func (l *Limiter) Give(key string, n int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

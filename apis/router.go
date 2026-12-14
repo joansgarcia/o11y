@@ -14,8 +14,6 @@ import (
 	"github.com/joansgarcia/o11y/core"
 )
 
-// assetsPrefix starts the path of every asset of the UI build, the appDir
-// of SvelteKit.
 const assetsPrefix = "/assets/"
 
 type statusRecorder struct {
@@ -25,12 +23,9 @@ type statusRecorder struct {
 
 type notFoundWriter struct {
 	http.ResponseWriter
-	// replaced is set once the JSON error is written, so the plain-text
-	// body that follows is dropped.
 	replaced bool
 }
 
-// Once stopping is set, every request gets 503 shutting_down.
 func NewRouter(logger *slog.Logger, proxies []netip.Prefix, ping func(context.Context) error, stopping *atomic.Bool, events http.Handler, app *API, ui fs.FS) http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/health", serveHealth(logger, ping))
@@ -80,9 +75,6 @@ func serveAPI(api *http.ServeMux, w http.ResponseWriter, r *http.Request) {
 	api.ServeHTTP(w, r)
 }
 
-// Paths with no file get index.html, so the client-side router resolves them,
-// except under assetsPrefix: a missing asset, such as a chunk of an older
-// build, gets 404 rather than HTML the browser would fail to run.
 func serveUI(ui fs.FS, w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
@@ -133,8 +125,6 @@ func logRequests(logger *slog.Logger, proxies []netip.Prefix, next http.Handler)
 		recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(recorder, r)
 		attrs := []any{"method", r.Method, "path", r.URL.Path, "status", recorder.status, "scheme", scheme}
-		// o11y keeps nothing of the clients that send Events, not even in
-		// its logs: no IP and, as for every request, no query.
 		if r.URL.Path != core.Path {
 			attrs = append(attrs, "client_ip", ip)
 		}
@@ -142,9 +132,6 @@ func logRequests(logger *slog.Logger, proxies []netip.Prefix, next http.Handler)
 	})
 }
 
-// The forwarding headers count only when the peer is one of proxies; then the
-// client is the nearest X-Forwarded-For hop that is not a proxy, so hops a
-// client prepends itself cannot spoof it.
 func resolveClient(r *http.Request, proxies []netip.Prefix) (ip, scheme string) {
 	peer := parseAddr(r.RemoteAddr)
 	scheme = "http"
@@ -158,8 +145,20 @@ func resolveClient(r *http.Request, proxies []netip.Prefix) (ip, scheme string) 
 		return peer.String(), scheme
 	}
 
+	client := nearestUntrustedHop(peer, r.Header, proxies)
+
+	// The rightmost value comes from the nearest proxy, which is trusted.
+	protos := splitValues(r.Header.Values("X-Forwarded-Proto"))
+	switch proto := strings.ToLower(protos[len(protos)-1]); proto {
+	case "http", "https":
+		scheme = proto
+	}
+	return client.String(), scheme
+}
+
+func nearestUntrustedHop(peer netip.Addr, header http.Header, proxies []netip.Prefix) netip.Addr {
 	client := peer
-	hops := splitValues(r.Header.Values("X-Forwarded-For"))
+	hops := splitValues(header.Values("X-Forwarded-For"))
 	for i := len(hops) - 1; i >= 0; i-- {
 		hop, err := netip.ParseAddr(hops[i])
 		if err != nil {
@@ -170,14 +169,7 @@ func resolveClient(r *http.Request, proxies []netip.Prefix) (ip, scheme string) 
 			break
 		}
 	}
-
-	// The rightmost value comes from the nearest proxy, which is trusted.
-	protos := splitValues(r.Header.Values("X-Forwarded-Proto"))
-	switch proto := strings.ToLower(protos[len(protos)-1]); proto {
-	case "http", "https":
-		scheme = proto
-	}
-	return client.String(), scheme
+	return client
 }
 
 func splitValues(lines []string) []string {

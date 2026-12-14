@@ -17,16 +17,13 @@ import (
 )
 
 const (
-	DefaultRateLimit  = 200
-	DefaultMaxPending = 100_000
-	Path              = "/api/ingest/events"
-	keyHeader         = "X-O11y-Ingest-Key"
-	keyParam          = "ingest_key"
-	// maxSent is the largest body as sent, compressed or not.
-	maxSent = 256 << 10
-	// maxBody is the largest body after decompression.
-	maxBody = 1 << 20
-	// overloadedRetry is the Retry-After, in seconds, of an overloaded queue.
+	DefaultRateLimit      = 200
+	DefaultMaxPending     = 100_000
+	Path                  = "/api/ingest/events"
+	keyHeader             = "X-O11y-Ingest-Key"
+	keyParam              = "ingest_key"
+	maxSent               = 256 << 10
+	maxBody               = 1 << 20
 	overloadedRetry       = 5
 	defaultReportInterval = time.Minute
 	preflightMaxAge       = "86400"
@@ -52,18 +49,11 @@ var (
 )
 
 type IngestConfig struct {
-	Projects *Projects
-	Queue    *Queue
-	// Logger receives the endpoint logs. Nil discards them.
-	Logger *slog.Logger
-	// RateLimit is the default rate limit of a Project, in Events/s. Zero
-	// uses DefaultRateLimit.
-	RateLimit float64
-	// MaxPending is the largest backlog of the queue, in Events. Zero uses
-	// DefaultMaxPending.
-	MaxPending int
-	// ReportInterval is how often the rejections are logged. Zero uses
-	// defaultReportInterval.
+	Projects       *Projects
+	Queue          *Queue
+	Logger         *slog.Logger
+	RateLimit      float64
+	MaxPending     int
 	ReportInterval time.Duration
 }
 
@@ -77,7 +67,6 @@ type IngestHandler struct {
 	closeOnce  sync.Once
 }
 
-// code is the stable, snake_case code of an error response.
 type code string
 
 type apiError struct {
@@ -86,15 +75,11 @@ type apiError struct {
 	Details []Detail `json:"details"`
 }
 
-// attempt is one authenticated request for a batch, which counts its
-// rate_limited or ingest_overloaded rejection, if any, to its Project.
 type attempt struct {
 	w          http.ResponseWriter
 	projectID  string
 	rejections *rejections
-	// bodyRead is set once the whole body is read, so the connection can
-	// serve another request.
-	bodyRead bool
+	bodyRead   bool
 }
 
 func NewIngestHandler(config IngestConfig) *IngestHandler {
@@ -123,8 +108,6 @@ func NewIngestHandler(config IngestConfig) *IngestHandler {
 	return h
 }
 
-// ServeHTTP answers the CORS preflight of the endpoint and accepts batches
-// of Events. Every response allows any origin, without credentials.
 func (h *IngestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	switch r.Method {
@@ -141,8 +124,6 @@ func (h *IngestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Close stops logging the rejections, after logging those not yet logged.
-// Call it once the server no longer serves the endpoint.
 func (h *IngestHandler) Close() {
 	h.closeOnce.Do(func() {
 		close(h.stop)
@@ -150,10 +131,6 @@ func (h *IngestHandler) Close() {
 	})
 }
 
-// accept runs a batch through the steps of the endpoint: authenticate its
-// Ingest Key, read its Events, and commit them to the queue. Nothing
-// unredacted reaches the queue, and nothing of the client but its Events:
-// not its IP.
 func (h *IngestHandler) accept(w http.ResponseWriter, r *http.Request) {
 	project, ok := h.authenticate(w, r)
 	if !ok {
@@ -168,8 +145,6 @@ func (h *IngestHandler) accept(w http.ResponseWriter, r *http.Request) {
 	h.enqueue(r.Context(), a, rate, events)
 }
 
-// authenticate resolves the Ingest Key of r to its Project, before reading
-// the body, and answers the request itself if it cannot.
 func (h *IngestHandler) authenticate(w http.ResponseWriter, r *http.Request) (Project, bool) {
 	key, conflict := readKey(r)
 	switch {
@@ -196,10 +171,6 @@ func (h *IngestHandler) authenticate(w http.ResponseWriter, r *http.Request) (Pr
 	return project, true
 }
 
-// readEvents reads the Events of r, validated and redacted. Before reading
-// the body, it checks the media type, that the Project has a token left,
-// and that the backlog has room: only the body tells how many Events the
-// batch holds, so the rate limit of the whole batch comes in enqueue.
 func (h *IngestHandler) readEvents(a *attempt, r *http.Request, project Project, rate float64) ([]RawEvent, bool) {
 	if !isSupported(r) {
 		a.fail(http.StatusUnsupportedMediaType, apiError{Code: codeUnsupportedMedia, Message: "the body must be application/json or text/plain, optionally gzip"})
@@ -242,11 +213,7 @@ func (h *IngestHandler) readEvents(a *attempt, r *http.Request, project Project,
 	return events, true
 }
 
-// enqueue takes the tokens of events, at rate, and commits them to the
-// queue if the backlog has room for them, answering 202 once committed. A
-// batch the queue refuses gives its tokens back.
 func (h *IngestHandler) enqueue(ctx context.Context, a *attempt, rate float64, events []RawEvent) {
-	// Duplicates count too: the rate limit counts the Events sent.
 	if ok, wait := h.limiter.Take(a.projectID, rate, len(events), time.Now()); !ok {
 		a.rejectRateLimited(wait)
 		return
@@ -320,8 +287,6 @@ func (h *IngestHandler) logRejections() {
 	}
 }
 
-// fail writes the rejection of a. Before the whole body is read, the
-// connection closes, so the server does not read the rest.
 func (a *attempt) fail(status int, e apiError) {
 	if !a.bodyRead {
 		reject(a.w, status, e)
@@ -342,8 +307,6 @@ func (a *attempt) rejectOverloaded() {
 	a.fail(http.StatusServiceUnavailable, apiError{Code: codeOverloaded, Message: "the server is overloaded; retry later"})
 }
 
-// readKey returns the Ingest Key of r, from the header or else the query,
-// and whether both carry different keys.
 func readKey(r *http.Request) (string, bool) {
 	header := r.Header.Get(keyHeader)
 	query := r.URL.Query().Get(keyParam)
@@ -368,8 +331,6 @@ func isSupported(r *http.Request) bool {
 	return false
 }
 
-// readBody reads the body of r, decompressed, and fails with errTooLarge as
-// soon as it exceeds a limit, without reading further.
 func readBody(w http.ResponseWriter, r *http.Request) ([]byte, error) {
 	var body io.Reader = http.MaxBytesReader(w, r.Body, maxSent)
 	if r.Header.Get("Content-Encoding") == "gzip" {

@@ -26,14 +26,12 @@ export class FakeEventSource extends EventTarget {
     flushSync()
   }
 
-  // The browser retries by itself.
   drop() {
     this.readyState = FakeEventSource.CONNECTING
     this.dispatchEvent(new Event('error'))
     flushSync()
   }
 
-  // After an error status the browser gives up.
   refuse() {
     this.readyState = FakeEventSource.CLOSED
     this.dispatchEvent(new Event('error'))

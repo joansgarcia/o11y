@@ -7,7 +7,6 @@ import (
 	"github.com/joansgarcia/o11y/cmd"
 )
 
-// version is set at build time with -ldflags "-X main.version=<version>".
 var version = "dev"
 
 func main() {

@@ -112,8 +112,6 @@ func TestIgnoredIssueSignalsNothing(t *testing.T) {
 		t.Fatalf("signal of the ignored Issue %s, want the creation of another", ignored.ID)
 	}
 
-	// The update of the open Issue comes after the window that the update of
-	// the ignored one would have opened first.
 	ingest(t, a, key.Key, 3)
 	ingestBody(t, a, key.Key, `{"events":[`+eventOf(4, "RangeError", "y")+`]}`)
 
@@ -127,8 +125,6 @@ func TestStalledStreamGetsResyncWithoutSlowingIngestion(t *testing.T) {
 	body := connectStream(t, a, cookie, slowClient(t))
 	_, key := createProject(t, a, cookie, "Checkout", "checkout")
 
-	// Far more distinct Issues, each signaled at once, than the stream and
-	// the TCP buffers between it and the client hold.
 	message := strings.Repeat("x", 8000)
 	for batch := range 20 {
 		events := make([]string, 25)
@@ -206,8 +202,6 @@ func openStream(t *testing.T, a *App, cookie map[string]string) *stream {
 	return readStream(connectStream(t, a, cookie, &http.Client{}))
 }
 
-// connectStream returns the body of a Realtime stream, which nothing reads
-// until readStream does.
 func connectStream(t *testing.T, a *App, cookie map[string]string, client *http.Client) io.Reader {
 	t.Helper()
 
@@ -253,8 +247,6 @@ func readStream(body io.Reader) *stream {
 	return &stream{signals: signals}
 }
 
-// slowClient reads through a small TCP buffer, so a stream it leaves unread
-// soon stalls the server.
 func slowClient(t *testing.T) *http.Client {
 	t.Helper()
 
@@ -295,7 +287,6 @@ func (s *stream) next(t *testing.T) signal {
 	}
 }
 
-// end waits for the server to end the stream, with no signal before.
 func (s *stream) end(t *testing.T) {
 	t.Helper()
 

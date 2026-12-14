@@ -4,7 +4,6 @@
 
   interface Props {
     exception: ExceptionItem
-    // isCause is true on every exception of the chain but the outermost.
     isCause: boolean
   }
 
@@ -20,7 +19,6 @@
   const title = $derived([exception.type, exception.message].filter(Boolean).join(': '))
   const runs = $derived(splitRuns(exception.frames ?? []))
 
-  // Vendor frames fold where they are, to keep the order of the stack.
   function splitRuns(frames: Frame[]): FrameRun[] {
     const split: FrameRun[] = []
     for (const frame of frames) {

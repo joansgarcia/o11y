@@ -134,7 +134,6 @@ func TestQueuedEventIsAlreadyRedacted(t *testing.T) {
 			t.Errorf("logs hold %q", secret)
 		}
 	}
-	// The client of the test connects from 127.0.0.1.
 	if strings.Contains(queued, "127.0.0.1") {
 		t.Errorf("queued Event holds the IP of the client: %s", queued)
 	}
@@ -151,7 +150,7 @@ func TestKeyNamesAreMatchedIgnoringCaseDashesAndUnderscores(t *testing.T) {
 		{"set-cookie", true},
 		{"x_csrf_token", true},
 		{"Private-Key", true},
-		{"author", true}, // a false positive the rules accept
+		{"author", true},
 		{"plan", false},
 		{"email", false},
 		{"api", false},
@@ -289,7 +288,6 @@ func decodeEvent(t *testing.T, body json.RawMessage) core.RawEvent {
 	return events[0]
 }
 
-// Compared as decoded JSON, so key order does not count.
 func generic(t *testing.T, e core.RawEvent) any {
 	t.Helper()
 

@@ -7,7 +7,6 @@ import { build } from 'tsdown'
 const BUDGET_BYTES = 8000
 const OUT_DIR = '.size'
 
-// Bundled and minified as an application's bundler would, since that is what it pays for.
 await build({
   config: false,
   entry: ['dist/index.mjs'],

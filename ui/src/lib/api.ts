@@ -20,7 +20,6 @@ export interface IssueItem {
 export interface Frame {
   function?: string
   filename?: string
-  // lineno and colno count from 1; absent means unknown.
   lineno?: number
   colno?: number
   in_app?: boolean
@@ -42,15 +41,11 @@ export interface Breadcrumb {
 
 export interface EventPayload {
   event_id: string
-  // timestamp is by the clock of the host application, not of the server.
   timestamp: string
-  // breadcrumbs go from the oldest to the newest.
   breadcrumbs?: Breadcrumb[]
-  // exceptions go from the outermost one to its last cause.
   exceptions: ExceptionItem[]
   environment: string
   release?: string
-  // handled is absent if the SDK did not tell.
   handled?: boolean
   mechanism?: string
   request?: { url?: string, method?: string }
@@ -66,8 +61,6 @@ export interface EventItem {
   received_at: string
   grouping_version: number
   group_components: string[] | null
-  // previous_id is the next older Event of the Issue, and next_id the next
-  // newer one.
   previous_id: string | null
   next_id: string | null
   payload: EventPayload
@@ -84,14 +77,12 @@ export interface ProjectItem {
   name: string
   slug: string
   redaction_terms: string[]
-  // rate_limit is the override in Events/s, or null for the default.
   rate_limit: number | null
 }
 
 export interface KeyItem {
   id: string
   label: string
-  // key comes only in the response that creates the key.
   key?: string
   last_digits: string
   created_at: string
@@ -118,7 +109,6 @@ export class APIError extends Error {
 }
 
 export function isRegressed(issue: IssueItem): boolean {
-  // A later change of status by hand moves status_changed_at.
   return issue.status === 'open' && issue.regressed_at === issue.status_changed_at
 }
 

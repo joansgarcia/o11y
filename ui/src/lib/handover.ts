@@ -1,9 +1,7 @@
 import type { KeyItem } from './api'
 
-// The key lives only in memory, so a reload never shows it again: history
-// state would survive the reload.
-let pending: KeyItem | undefined
-let signIn: SignIn | undefined
+let keyInMemory: KeyItem | undefined
+let signInInMemory: SignIn | undefined
 
 export interface SignIn {
   email: string
@@ -11,23 +9,21 @@ export interface SignIn {
 }
 
 export function handOverKey(key: KeyItem): void {
-  pending = key
+  keyInMemory = key
 }
 
 export function takeKey(): KeyItem | undefined {
-  const key = pending
-  pending = undefined
+  const key = keyInMemory
+  keyInMemory = undefined
   return key
 }
 
-// Saves the Admin from typing a temporary password again on the page that
-// changes it.
 export function handOverSignIn(attempt: SignIn): void {
-  signIn = attempt
+  signInInMemory = attempt
 }
 
 export function takeSignIn(): SignIn | undefined {
-  const attempt = signIn
-  signIn = undefined
+  const attempt = signInInMemory
+  signInInMemory = undefined
   return attempt
 }

@@ -10,8 +10,6 @@ export interface Enabled {
 
 export interface O11y<Options, Client> {
   init: (options: Options & Enabled) => void
-  // The client of the last init, for what only one runtime has (such as
-  // withScope in Node); undefined when init was disabled or failed.
   client: () => Client | undefined
   captureException: (error: unknown, context?: CaptureContext) => string | undefined
   setUser: (user: User | null) => void
@@ -25,8 +23,6 @@ export interface O11y<Options, Client> {
   close: (timeoutMs?: number) => Promise<boolean>
 }
 
-// The functions a package exports next to its client: they do nothing, and
-// never throw, until init has made one.
 export function defineO11y<Options extends ClientOptions, Client extends BaseClient>(
   create: (options: Options) => Client,
 ): O11y<Options, Client> {

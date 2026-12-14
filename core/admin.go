@@ -28,14 +28,8 @@ const (
 )
 
 var (
-	// ErrInvalidCredentials is returned by Authenticate for an unknown email
-	// or a wrong password alike, so a caller cannot tell which one failed.
-	ErrInvalidCredentials = errors.New("invalid credentials")
-	// ErrInvalidBootstrapToken is returned by Bootstrap for a wrong token, or
-	// for any token once an Admin exists.
-	ErrInvalidBootstrapToken = errors.New("invalid bootstrap token")
-	// ErrPasswordChangeRequired is returned by Authenticate for the right
-	// temporary password: the Admin must change it before signing in.
+	ErrInvalidCredentials     = errors.New("invalid credentials")
+	ErrInvalidBootstrapToken  = errors.New("invalid bootstrap token")
 	ErrPasswordChangeRequired = errors.New("password change required")
 )
 
@@ -47,8 +41,6 @@ type Admin struct {
 	TemporaryPassword bool
 }
 
-// LimitError is returned by Authenticate when the IP or the email ran out of
-// sign-in attempts.
 type LimitError struct {
 	Wait time.Duration
 }
@@ -72,14 +64,10 @@ type Admins struct {
 }
 
 func NewAdmins(data *DB, now func() time.Time) *Admins {
-	// Hash the dummy password now, so the first sign-in with an unknown
-	// email takes no longer than the next ones.
 	dummyHash()
 	return &Admins{data: data, now: now, signIns: newWindowLimiter(signInWindow)}
 }
 
-// OpenBootstrap issues the token that creates the first Admin, and returns
-// it, or false if an Admin already exists.
 func (a *Admins) OpenBootstrap(ctx context.Context) (string, bool, error) {
 	exists, err := a.exist(ctx)
 	if err != nil || exists {
@@ -98,8 +86,6 @@ func (a *Admins) OpenBootstrap(ctx context.Context) (string, bool, error) {
 	return token, true, nil
 }
 
-// Bootstrap creates the first Admin with token, the one OpenBootstrap issued.
-// It returns a *ValidationError for invalid credentials.
 func (a *Admins) Bootstrap(ctx context.Context, token, email, password string) (Admin, error) {
 	a.mu.Lock()
 	current := a.bootstrapToken
@@ -114,8 +100,6 @@ func (a *Admins) Bootstrap(ctx context.Context, token, email, password string) (
 	}
 
 	err = a.data.withTx(ctx, "bootstrap", func(tx *sql.Tx) error {
-		// The write pool has one connection, so two requests with the same
-		// token cannot both see no Admin.
 		var count int
 		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM admins").Scan(&count); err != nil {
 			return fmt.Errorf("count admins: %w", err)
@@ -139,12 +123,6 @@ func (a *Admins) Bootstrap(ctx context.Context, token, email, password string) (
 	return admin, nil
 }
 
-// Authenticate returns the Admin with email and password, or
-// ErrInvalidCredentials, or ErrPasswordChangeRequired for the right
-// temporary password. It takes as long for an unknown email as for a
-// wrong password. Every attempt counts against the limits of ip and email,
-// and once either runs out it returns a *LimitError without checking the
-// password.
 func (a *Admins) Authenticate(ctx context.Context, ip, email, password string) (Admin, error) {
 	admin, err := a.verify(ctx, ip, email, password)
 	if err != nil {
@@ -182,12 +160,6 @@ func (a *Admins) verify(ctx context.Context, ip, email, password string) (Admin,
 	return admin, nil
 }
 
-// ChangePassword replaces the password of the Admin with email, given its
-// current one, temporary or not, and ends every session of that Admin. It needs
-// no session, as the login does not: a wrong email or current password returns
-// ErrInvalidCredentials and counts against the sign-in limits of ip and
-// email, as Authenticate does. An invalid next password returns a
-// *ValidationError before any attempt counts.
 func (a *Admins) ChangePassword(ctx context.Context, ip, email, current, next string) error {
 	if err := checkPassword(next); err != nil {
 		return err
@@ -213,7 +185,6 @@ func (e *LimitError) Error() string {
 	return fmt.Sprintf("too many sign-in attempts, retry in %s", e.Wait)
 }
 
-// RetryAfter is Wait in whole seconds, rounded up and at least 1.
 func (e *LimitError) RetryAfter() int {
 	return roundUpSeconds(e.Wait)
 }
@@ -275,7 +246,6 @@ func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
-// isEmail accepts a bare address, without a display name or angle brackets.
 func isEmail(email string) bool {
 	addr, err := mail.ParseAddress(email)
 	return err == nil && addr.Address == email
@@ -286,5 +256,5 @@ func (a *Admins) formatNow() string {
 }
 
 func formatTime(t time.Time) string {
-	return t.UTC().Format(timeLayout)
+	return t.UTC().Format(sortableTimeLayout)
 }

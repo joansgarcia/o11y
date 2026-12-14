@@ -1,7 +1,5 @@
 name: bench
 
-# The benchmark is an acceptance criterion (docs/benchmark.md), not a CI
-# test: it runs only on demand.
 on:
   workflow_dispatch:
     inputs:
@@ -21,11 +19,6 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      # The whole benchmark, server and load generator, runs as the runner
-      # user in a scope of 2 vCPU and 4 GB with no swap, the size the capacity
-      # target assumes. The generator sharing those CPUs makes the result
-      # pessimistic. sudo is needed only to create the scope; the generator
-      # signals the server directly.
       - name: Run benchmark
         env:
           BENCH_FLAGS: ${{ inputs.flags }}

@@ -64,7 +64,6 @@ func (a *API) listIssues(w http.ResponseWriter, r *http.Request) {
 	}
 	if text := params.Get("limit"); text != "" {
 		limit, err := strconv.Atoi(text)
-		// Zero is the default of the core, not a limit a caller may ask for.
 		if err != nil || limit == 0 {
 			a.fail(w, core.ErrInvalidLimit)
 			return

@@ -8,7 +8,6 @@ export type SignalKind = typeof issueKinds[number]
 
 export interface Listener {
   receive: (kind: SignalKind, issue: IssueItem) => void
-  // Some changes may have been missed.
   reload: () => void
   setLive: (live: boolean) => void
   leave: () => void

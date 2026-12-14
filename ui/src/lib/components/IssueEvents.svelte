@@ -14,11 +14,8 @@
 
   let event = $state.raw<EventItem>()
   let error = $state.raw<APIError>()
-  // latest numbers each load, so a slow answer never replaces a newer one.
   let latest = 0
 
-  // id may be "latest", for the newest Event of the Issue. The shown Event stays
-  // on screen until the answer arrives.
   async function show(id: string) {
     const load = ++latest
     try {

@@ -28,7 +28,6 @@ export interface CaptureContext {
   extra?: Record<string, unknown>
   user?: User
   level?: Level
-  // A Custom Group Key: 1 to 10 strings of 1 to 200 characters.
   groupKey?: string[]
 }
 
@@ -36,7 +35,6 @@ export interface EventHint {
   originalException: unknown
 }
 
-// Returns the Event to send, or null to drop it.
 export type BeforeSend = (event: O11YEvent, hint: EventHint) => O11YEvent | null
 
 export interface ClientOptions {
@@ -45,7 +43,6 @@ export interface ClientOptions {
   environment?: string
   release?: string
   debug?: boolean
-  // The share of Events to send, from 0 to 1.
   sampleRate?: number
   beforeSend?: BeforeSend
   inAppExclude?: InAppPattern[]
@@ -98,8 +95,6 @@ export abstract class BaseClient {
     this.changeScope('setUser', scope => scope.setUser(user))
   }
 
-  // The request being served. In Node, call it inside withScope so it does not
-  // reach the Events of other requests.
   setRequest(request: RequestInput | null): void {
     this.changeScope('setRequest', scope => scope.setRequest(request))
   }
@@ -182,7 +177,6 @@ export abstract class BaseClient {
     if (typeof beforeSend !== 'function')
       return event
     try {
-      // The hook gets a copy, so what it changed before throwing is not sent.
       const result = beforeSend(structuredClone(event), { originalException: error })
       if (result === null)
         return null
@@ -243,13 +237,7 @@ export abstract class BaseClient {
     if (this.options.release)
       event.release = this.options.release
 
-    // The tag limit keeps the first keys, so the ones of this call go first.
-    const callTags = asRecord(context.tags)
-    const tags = toTags({
-      ...callTags,
-      ...scope.tags,
-      ...callTags,
-    })
+    const tags = toTags(withCallTagsFirst(asRecord(context.tags), scope.tags))
     if (tags)
       event.tags = tags
 
@@ -282,11 +270,17 @@ function toSampleRate(option: unknown): number {
     : DEFAULT_SAMPLE_RATE
 }
 
-// What a hook returns goes through the same serialization as the rest, so a
-// cycle or a BigInt in it cannot break the batch it is sent in.
 function toSendable(event: unknown): O11YEvent {
   const sendable = toJsonRecord(event)
   if (!sendable || !Array.isArray(sendable.exceptions))
     throw new TypeError('beforeSend must return an Event or null')
   return sendable as unknown as O11YEvent
+}
+
+function withCallTagsFirst(callTags: object, scopeTags: object): Record<string, unknown> {
+  return {
+    ...callTags,
+    ...scopeTags,
+    ...callTags,
+  }
 }

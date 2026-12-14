@@ -12,8 +12,7 @@ import (
 )
 
 type restoreOutput struct {
-	Source string `json:"source"`
-	// Previous is empty if there was no data.db to keep.
+	Source   string `json:"source"`
 	Previous string `json:"previous"`
 }
 

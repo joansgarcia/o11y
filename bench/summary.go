@@ -5,11 +5,8 @@ import (
 	"time"
 )
 
-// rateTolerance is the fraction of Target.Rate a run must reach: an open-loop
-// run that keeps up still ends a little under the rate it sends at.
 const rateTolerance = 0.95
 
-// Target is the capacity target of docs/benchmark.md that a run verifies.
 type Target struct {
 	Rate float64
 	P99  time.Duration
@@ -41,7 +38,6 @@ func Summarize(latencies []time.Duration, failed int, elapsed time.Duration, tar
 	return s
 }
 
-// Nearest-rank; sorted must not be empty.
 func rankPercentile(sorted []time.Duration, p int) time.Duration {
 	rank := (len(sorted)*p + 99) / 100
 	return sorted[max(rank, 1)-1]

@@ -77,7 +77,6 @@ func TestEditedRateLimitAppliesToTheNextEvents(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("update = %d %s, want 200", res.StatusCode, body)
 	}
-	// A rate of 1 Event/s allows a burst of one full batch.
 	ingestBody(t, a, key.Key, batchOf(100))
 	status, body := ingest(t, a, key.Key, 100)
 
@@ -220,7 +219,6 @@ func TestDeletedProjectEventsArePurged(t *testing.T) {
 	if record := logs.Wait(t, purgedMessage); record["project_id"] != project.ID {
 		t.Errorf("purge log = %v, want project_id %s", record, project.ID)
 	}
-	// What stays at rest is the property, so the check reads data.db.
 	if events, err := core.ListEvents(t.Context(), a.Database().Data, project.ID); err != nil || len(events) != 0 {
 		t.Errorf("events after the purge = %d %v, want none", len(events), err)
 	}
@@ -333,8 +331,6 @@ func listKeys(t *testing.T, a *App, cookie map[string]string, projectID string) 
 	return got.Keys
 }
 
-// eventWith returns the Event number n with fields, a list of JSON members
-// that each end in a comma.
 func eventWith(n int, fields string) string {
 	return fmt.Sprintf(`{"event_id":"0190b7a4-7c1e-7000-8000-%012d","timestamp":"2026-11-27T10:00:00.000Z","platform":"javascript",%s`+
 		`"sdk":{"name":"o11y-js","version":"0.1.0"},"exceptions":[{"type":"TypeError","message":"x is undefined"}]}`, n, fields)

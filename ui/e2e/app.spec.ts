@@ -16,8 +16,6 @@ test.afterAll(async () => {
   await server.stop()
 })
 
-// One test walks the app in the order an Admin meets it, because each step
-// needs what the one before it left in the server.
 test('an Admin installs o11y, watches an Issue arrive and opens it', async ({ page }) => {
   await test.step('creates the first Admin from the installation URL', async () => {
     await page.goto(server.installationURL)

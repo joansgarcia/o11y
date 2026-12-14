@@ -18,8 +18,6 @@ export function toMaxBreadcrumbs(option: unknown): number {
     : DEFAULT_MAX_BREADCRUMBS
 }
 
-// The message keeps its full length here: trimming it before Redaction could
-// cut a secret into a shape the patterns no longer match.
 export function toBreadcrumb(input: BreadcrumbInput): Breadcrumb {
   const breadcrumb: Breadcrumb = {
     timestamp: new Date().toISOString(),

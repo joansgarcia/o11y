@@ -5,7 +5,6 @@ import { o11y } from '../../src/index.ts'
 o11y.init({
   endpoint: process.env.O11Y_ENDPOINT!,
   ingestKey: 'k',
-  // Keeps the process alive after the first error, so the second one happens.
   onFatalError: () => {},
 })
 

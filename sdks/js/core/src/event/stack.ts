@@ -21,7 +21,6 @@ export type InAppPattern = string | RegExp
 
 export interface InAppRules {
   exclude: readonly InAppPattern[]
-  // The origin of the page: a script served from another one is not the application's.
   origin: string | undefined
 }
 

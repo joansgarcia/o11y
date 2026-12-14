@@ -3,7 +3,6 @@
   import { Tabs } from 'bits-ui'
 
   type Props = TabsTriggerProps & {
-    // count is already formatted, shown in a mono chip after the label.
     count?: string
   }
 

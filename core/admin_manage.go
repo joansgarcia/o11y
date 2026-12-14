@@ -10,28 +10,18 @@ import (
 
 var (
 	ErrAdminNotFound = errors.New("admin not found")
-	// ErrLastAdmin is returned by Delete for the only Admin, so the
-	// instance always keeps one that can sign in.
-	ErrLastAdmin = errors.New("last admin")
-	// ErrOwnPassword is returned by ResetPassword for the Admin that asks
-	// for it, who must change it with ChangePassword and its current one.
-	ErrOwnPassword = errors.New("own password")
+	ErrLastAdmin     = errors.New("last admin")
+	ErrOwnPassword   = errors.New("own password")
 )
 
-// Create adds an Admin with a temporary password, which the Admin must
-// change before signing in. It returns a *ValidationError for an invalid or
-// taken email, or a short password.
 func (a *Admins) Create(ctx context.Context, email, name, password string) (Admin, error) {
 	return a.insert(ctx, email, name, password, true)
 }
 
-// Provision is Create for the Operator, who has no Admin to hand a temporary
-// password to: the password is final, so the Admin can sign in with it.
 func (a *Admins) Provision(ctx context.Context, email, name, password string) (Admin, error) {
 	return a.insert(ctx, email, name, password, false)
 }
 
-// List returns every Admin, the oldest first.
 func (a *Admins) List(ctx context.Context) ([]Admin, error) {
 	admins, err := queryAll(ctx, a.data.Read, scanAdmin, "SELECT id, email, name, created_at, temporary_password FROM admins ORDER BY created_at, email")
 	if err != nil {
@@ -40,8 +30,6 @@ func (a *Admins) List(ctx context.Context) ([]Admin, error) {
 	return admins, nil
 }
 
-// Update changes the email and the name of admin.ID, and returns the Admin
-// as stored. It returns a *ValidationError for an invalid or taken email.
 func (a *Admins) Update(ctx context.Context, admin Admin) (Admin, error) {
 	admin.Email = normalizeEmail(admin.Email)
 	admin.Name = strings.TrimSpace(admin.Name)
@@ -71,9 +59,6 @@ func (a *Admins) Update(ctx context.Context, admin Admin) (Admin, error) {
 	return admin, nil
 }
 
-// ResetPassword gives the Admin id a temporary password, which it must
-// change before signing in again, and ends every session of that Admin.
-// requester is the Admin who asks for it, and must be another one.
 func (a *Admins) ResetPassword(ctx context.Context, requester, id, password string) error {
 	if requester == id {
 		return ErrOwnPassword
@@ -81,8 +66,6 @@ func (a *Admins) ResetPassword(ctx context.Context, requester, id, password stri
 	return a.replacePassword(ctx, id, password, true)
 }
 
-// SetPassword is ResetPassword for the Operator, who names the Admin by its
-// email: the password is final, and every session of that Admin ends.
 func (a *Admins) SetPassword(ctx context.Context, email, password string) (Admin, error) {
 	admin := Admin{Email: normalizeEmail(email)}
 	var created string
@@ -105,8 +88,6 @@ func (a *Admins) SetPassword(ctx context.Context, email, password string) (Admin
 
 func (a *Admins) Delete(ctx context.Context, id string) error {
 	return a.data.withTx(ctx, "delete admin", func(tx *sql.Tx) error {
-		// The write pool has one connection, so two Admins who delete each
-		// other at once cannot both see the other one left.
 		var count int
 		var exists bool
 		if err := tx.QueryRowContext(ctx, "SELECT count(*), coalesce(max(id = ?), 0) FROM admins", id).Scan(&count, &exists); err != nil {

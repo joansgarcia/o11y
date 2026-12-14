@@ -8,8 +8,6 @@ import (
 )
 
 const (
-	// signalBuffer is the number of Signals a subscriber may leave unread
-	// before it gets SignalResync.
 	signalBuffer   = 64
 	coalesceWindow = time.Second
 )
@@ -35,10 +33,6 @@ type Signal struct {
 	Issue Issue
 }
 
-// Hub turns the changes of Issues into the Signals of the Realtime stream.
-// A creation or a Regression is signaled at once; the updates of an Issue
-// are gathered for coalesceWindow into one Signal with its latest state. An
-// ignored Issue is never signaled.
 type Hub struct {
 	broker  *subscriptions.Broker[Signal]
 	mu      sync.Mutex
@@ -53,8 +47,6 @@ func NewHub() *Hub {
 	}
 }
 
-// A slow subscriber never slows the processing of Events: Publish never
-// blocks.
 func (h *Hub) Publish(change Change) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -64,8 +56,6 @@ func (h *Hub) Publish(change Change) {
 	}
 	id := change.Issue.ID
 	if change.Kind != IssueUpdated || change.Issue.Status == StatusIgnored {
-		// The change is later than the pending update, which it replaces
-		// or, for an ignored Issue, cancels.
 		delete(h.pending, id)
 		if change.Issue.Status != StatusIgnored {
 			h.broker.Publish(Signal{Kind: signalKinds[change.Kind], Issue: change.Issue})
@@ -78,8 +68,6 @@ func (h *Hub) Publish(change Change) {
 	h.pending[id] = change.Issue
 }
 
-// Subscribe returns a subscription to every Signal from now on. Its
-// channel closes when the Hub closes.
 func (h *Hub) Subscribe() *subscriptions.Subscription[Signal] {
 	return h.broker.Subscribe()
 }

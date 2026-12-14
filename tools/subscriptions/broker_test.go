@@ -26,7 +26,6 @@ func TestSlowSubscriptionGetsOverflowWithoutBlockingAPublish(t *testing.T) {
 	b := subscriptions.NewBroker(4, overflow)
 	s := b.Subscribe()
 
-	// Far more messages than a subscription buffers, none read.
 	for i := range 1000 {
 		b.Publish(i)
 	}

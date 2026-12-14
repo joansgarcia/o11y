@@ -379,8 +379,6 @@ func TestFilenamesAreNormalized(t *testing.T) {
 		{"webpack://checkout/./src/cart.js", "src/cart.js"},
 		{"app.js", "app.js"},
 		{"https://cdn.example.com/assets/app.abcdefab.js", "assets/app.<hash>.js"},
-		// Words without a digit that are not hex are not hashes, whatever
-		// their length.
 		{"src/controllers/checkout.js", "controllers/checkout.js"},
 		{"src/components/MyComponent.js", "components/MyComponent.js"},
 		{"https://example.com", ""},
@@ -451,8 +449,6 @@ func TestGroupKeyDependsOnlyOnTheComponents(t *testing.T) {
 	if core.ComputeGroupKey(first).Hash != core.ComputeGroupKey(second).Hash {
 		t.Error("Events with the same components have other Group Keys")
 	}
-	// The kind of each component counts, so a Custom Group Key never
-	// collides with a computed one.
 	if core.ComputeGroupKey(first).Hash == core.ComputeGroupKey(custom).Hash {
 		t.Error("a Custom Group Key collides with a computed one")
 	}
@@ -477,7 +473,6 @@ func TestFailedEventPublishesNothing(t *testing.T) {
 func setStatus(t *testing.T, e *endpoint, issueID string, status core.Status) {
 	t.Helper()
 
-	// Each change gets a later time than the one before.
 	time.Sleep(time.Millisecond)
 	if err := core.SetStatus(t.Context(), e.Data, issueID, status, time.Now()); err != nil {
 		t.Fatalf("set status %s: %v", status, err)

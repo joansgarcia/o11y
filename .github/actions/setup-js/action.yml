@@ -1,0 +1,24 @@
+name: Set up JavaScript
+description: Install pnpm, Node.js and the dependencies of the workspace
+
+inputs:
+  cache:
+    description: The package manager whose store to cache; empty for a job that publishes, so a poisoned cache cannot reach a release
+    required: false
+    default: pnpm
+  registry-url:
+    description: The npm registry to authenticate against, for a job that publishes
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: package.json
+        cache: ${{ inputs.cache }}
+        registry-url: ${{ inputs.registry-url }}
+    - run: pnpm install --frozen-lockfile
+      shell: bash

@@ -1,0 +1,52 @@
+name: server
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - '**.go'
+      - go.mod
+      - go.sum
+      - migrations/**
+      - ui/index.html
+      - Makefile
+      - .golangci.yml
+      - Dockerfile
+      - .goreleaser.yaml
+      - compose.yaml
+      - scripts/**
+      - .github/workflows/server.yml
+  pull_request:
+    paths: *paths
+  workflow_call:
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: make lint
+      - run: make test
+      - run: make build
+      - run: scripts/ui_test.sh placeholder
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: scripts/smoke_test.sh

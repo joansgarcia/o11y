@@ -14,4 +14,4 @@ See `ui/` designed via the `impeccable` skill. Read `PRODUCT.md` and `DESIGN.md`
 
 ### Coding standards
 
-Read `CODING_STANDARDS.md` and `docs/TESTING_STANDARD.md`.
+Read `CODING_STANDARDS.md`

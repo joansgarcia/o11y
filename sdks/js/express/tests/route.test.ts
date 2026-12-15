@@ -131,4 +131,130 @@ describe.each(Object.entries(versions))('%s', (_name, load) => {
       request: { url: '/orders/2' },
     })
   })
+
+  it.each([
+    [
+      'status',
+      { status: 404 },
+    ],
+    [
+      'statusCode',
+      { statusCode: 400 },
+    ],
+  ])('does not capture a 4xx error with %s and still calls next(err)', async (_field, props) => {
+    const app = (await load())()
+    setup(app)
+    app.get('/missing', () => {
+      throw Object.assign(new Error('nope'), props)
+    })
+    app.use(o11yErrorHandler())
+    app.use((_err: unknown, _req: unknown, res: Response, _next: unknown) => {
+      res.status(418).send('next handler')
+    })
+
+    const response = await withServer(app, base => fetch(`${base}/missing`))
+    await o11y.flush()
+
+    expect(response.status).toBe(418)
+    expect(ingest.received).toHaveLength(0)
+  })
+
+  it('captures an error with a 5xx status', async () => {
+    const app = (await load())()
+    setup(app)
+    app.get('/down', () => {
+      throw Object.assign(new Error('down'), { status: 503 })
+    })
+    app.use(o11yErrorHandler())
+
+    await withServer(app, base => fetch(`${base}/down`))
+    await o11y.flush()
+    const request = await ingest.next()
+
+    expect(request.events).toHaveLength(1)
+  })
+
+  it('captures only the listed 4xx statuses on top of the default when given an array', async () => {
+    const app = (await load())()
+    setup(app)
+    app.get('/conflict', () => {
+      throw Object.assign(new Error('conflict'), { status: 409 })
+    })
+    app.get('/missing', () => {
+      throw Object.assign(new Error('missing'), { status: 404 })
+    })
+    app.use(o11yErrorHandler({
+      shouldCapture: [400, 409],
+    }))
+
+    await withServer(app, async (base) => {
+      await fetch(`${base}/missing`)
+      await fetch(`${base}/conflict`)
+    })
+    await o11y.flush()
+    const request = await ingest.next()
+
+    expect(request.events).toHaveLength(1)
+    expect(request.events[0]!.exceptions[0].message).toBe('conflict')
+  })
+
+  it('captures every error when given true and none when given false', async () => {
+    const app = (await load())()
+    setup(app)
+    app.get('/missing', () => {
+      throw Object.assign(new Error('missing'), { status: 404 })
+    })
+    app.use(o11yErrorHandler({
+      shouldCapture: true,
+    }))
+
+    await withServer(app, base => fetch(`${base}/missing`))
+    await o11y.flush()
+    const request = await ingest.next()
+    expect(request.events).toHaveLength(1)
+
+    const quiet = (await load())()
+    setup(quiet)
+    quiet.get('/boom', () => {
+      throw new Error('boom')
+    })
+    quiet.use(o11yErrorHandler({
+      shouldCapture: false,
+    }))
+    const before = ingest.received.length
+
+    await withServer(quiet, base => fetch(`${base}/boom`))
+    await o11y.flush()
+
+    expect(ingest.received).toHaveLength(before)
+  })
+
+  it('does not leak the scope of a request that never reached the error handler', async () => {
+    const app = (await load())()
+    setup(app)
+    app.get('/ok', (_req, res) => {
+      o11y.setTag('leaky', 'yes')
+      res.send('ok')
+    })
+    app.get('/fail', () => {
+      throw new Error('boom')
+    })
+    app.use(o11yErrorHandler())
+
+    await withServer(app, async (base) => {
+      await fetch(`${base}/ok`)
+      await fetch(`${base}/fail`)
+    })
+    await o11y.flush()
+    const request = await ingest.next()
+
+    expect(request.events[0]!.tags).not.toHaveProperty('leaky')
+  })
+
+  it('rejects an invalid shouldCapture when the handler is created', async () => {
+    expect(() => o11yErrorHandler({ shouldCapture: 'all' as never })).toThrow(TypeError)
+    expect(() => o11yErrorHandler({
+      shouldCapture: [404, '409'] as never,
+    })).toThrow(TypeError)
+  })
 })

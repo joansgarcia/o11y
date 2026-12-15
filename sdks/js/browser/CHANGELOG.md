@@ -1,5 +1,12 @@
 # @geto11y/browser
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [e119ff4]
+  - @geto11y/core@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

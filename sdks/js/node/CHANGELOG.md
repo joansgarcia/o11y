@@ -1,5 +1,16 @@
 # @geto11y/node
 
+## 0.4.0
+
+### Minor Changes
+
+- e119ff4: `captureException` accepts `handled` in its context, so an integration can send Events with `handled: false`. It stays `true` by default and the `mechanism` stays `manual`.
+
+### Patch Changes
+
+- Updated dependencies [e119ff4]
+  - @geto11y/core@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

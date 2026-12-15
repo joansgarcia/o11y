@@ -187,3 +187,26 @@ describe('transport failures', () => {
     await expect(client.flush(100)).resolves.toBe(false)
   })
 })
+
+describe('captureException handled', () => {
+  it('sends handled false when the context says so, keeping the manual mechanism', async () => {
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+
+    o11y.captureException(new Error('boom'), { handled: false })
+    await o11y.flush()
+    const request = await server.next()
+
+    expect(request.schemaErrors).toEqual([])
+    expect(request.events[0]).toMatchObject({ handled: false, mechanism: 'manual' })
+  })
+
+  it('keeps handled true when the context does not set it', async () => {
+    o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
+
+    o11y.captureException(new Error('boom'))
+    await o11y.flush()
+    const request = await server.next()
+
+    expect(request.events[0]).toMatchObject({ handled: true, mechanism: 'manual' })
+  })
+})

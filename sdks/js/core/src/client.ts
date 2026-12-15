@@ -29,6 +29,7 @@ export interface CaptureContext {
   user?: User
   level?: Level
   groupKey?: string[]
+  handled?: boolean
 }
 
 export interface EventHint {
@@ -88,7 +89,7 @@ export abstract class BaseClient {
   }
 
   captureException(error: unknown, context: CaptureContext = {}): string | undefined {
-    return this.capture(error, context, { handled: true, mechanism: 'manual' })
+    return this.capture(error, context, { handled: context.handled !== false, mechanism: 'manual' })
   }
 
   setUser(user: User | null): void {

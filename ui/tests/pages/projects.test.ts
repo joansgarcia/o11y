@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation'
-import { fireEvent, screen } from '@testing-library/svelte'
+import { fireEvent, screen, within } from '@testing-library/svelte'
 import { expect, it, vi } from 'vitest'
 import Projects from '../../src/routes/(app)/projects/+page.svelte'
 import Project from '../../src/routes/(app)/projects/[id]/+page.svelte'
@@ -259,7 +259,9 @@ it('deletes a Project only once its exact slug is typed', async () => {
   }))
   showProject()
   await screen.findByRole('heading', { name: 'Checkout' })
-  const button = () => screen.getByRole('button', { name: 'Delete Project' }) as HTMLButtonElement
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Project' }))
+  const dialog = await screen.findByRole('alertdialog')
+  const button = () => within(dialog).getByRole('button', { name: 'Delete Project' }) as HTMLButtonElement
 
   fill('Type checkout to confirm', 'checkout')
   await expect.poll(() => button().disabled).toBe(false)

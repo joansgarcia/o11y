@@ -1,6 +1,6 @@
 <script lang='ts'>
   import type { AdminItem } from '../api'
-  import { Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
+  import { Button, Dialog, Input, PasswordInput } from '#lib/components/ui/index.ts'
   import { formatDate } from '../format'
   import { t } from '../i18n/locale.svelte'
 
@@ -14,11 +14,12 @@
     ondelete: () => Promise<void>
   }
 
-  type Mode = 'view' | 'edit' | 'reset' | 'delete'
+  type Mode = 'view' | 'edit' | 'reset'
 
   const { admin, self, busy, fieldError, onupdate, onresetpassword, ondelete }: Props = $props()
 
   let mode = $state<Mode>('view')
+  let deleting = $state(false)
 
   async function update(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault()
@@ -37,8 +38,8 @@
 <tr>
   <td>{admin.email}</td>
   <td>{admin.name}</td>
-  <td>{formatDate(admin.created_at, { dateStyle: 'medium' })}</td>
-  <td>{admin.temporary_password
+  <td data-secondary>{formatDate(admin.created_at, { dateStyle: 'medium' })}</td>
+  <td data-secondary>{admin.temporary_password
     ? t('admins.temporary')
     : ''}</td>
   <td>
@@ -51,7 +52,7 @@
           {t('admins.reset')}
         </Button>
       {/if}
-      <Button variant='danger-outline' disabled={busy} onclick={() => mode = 'delete'} aria-label={t('admins.delete_label', { email: admin.email })}>
+      <Button variant='danger-outline' disabled={busy} onclick={() => deleting = true} aria-label={t('admins.delete_label', { email: admin.email })}>
         {t('admins.delete')}
       </Button>
     {:else if mode === 'edit'}
@@ -68,10 +69,15 @@
         <Button variant='primary' type='submit' disabled={busy}>{t('admins.reset_submit')}</Button>
         <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
       </form>
-    {:else}
-      <p>{t('admins.delete_warning')}</p>
-      <Button variant='danger' disabled={busy} onclick={ondelete}>{t('admins.delete_confirm')}</Button>
-      <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
     {/if}
   </td>
 </tr>
+<Dialog
+  bind:open={deleting}
+  title={t('admins.delete_label', { email: admin.email })}
+  description={t('admins.delete_warning')}
+  confirmLabel={t('admins.delete_confirm')}
+  cancelLabel={t('admins.cancel')}
+  {busy}
+  onconfirm={ondelete}
+/>

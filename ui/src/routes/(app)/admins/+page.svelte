@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import AdminRow from '#lib/components/AdminRow.svelte'
-  import { Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
+  import { Button, Input, notify, PasswordInput, Table } from '#lib/components/ui/index.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
   import { failWith, leave } from '#lib/session.ts'
 
@@ -13,7 +13,11 @@
   let errorSource = $state<string>()
   let busy = $state(false)
 
-  const fail = failWith(err => error = err)
+  const fail = failWith((err) => {
+    error = err
+    if (errorSource !== undefined)
+      notify(errorMessage(err.code))
+  })
 
   function fieldError(target: string | undefined, field: string): string | undefined {
     if (errorSource !== target)
@@ -103,11 +107,8 @@
 
 <h1>{t('admins.title')}</h1>
 <p>{t('admins.intro')}</p>
-{#if error && errorSource !== undefined}
-  <p role='alert'>{errorMessage(error.code)}</p>
-{/if}
 {#if admins}
-  <table class='admins'>
+  <Table class='admins'>
     <thead>
       <tr>
         <th scope='col'>{t('auth.email')}</th>
@@ -130,7 +131,7 @@
         />
       {/each}
     </tbody>
-  </table>
+  </Table>
 {/if}
 <h2>{t('admins.new')}</h2>
 <form onsubmit={create} novalidate>

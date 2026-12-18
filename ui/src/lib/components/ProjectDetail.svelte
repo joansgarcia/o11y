@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { onMount } from 'svelte'
-  import { Button, Input } from '#lib/components/ui/index.ts'
+  import { Button, Dialog, Input, notify, Table } from '#lib/components/ui/index.ts'
   import { request } from '../api'
   import { takeKey } from '../handover'
   import { errorMessage, fieldErrorMessage, t } from '../i18n/locale.svelte'
@@ -20,8 +20,12 @@
   let slugEdited = $state(false)
   let busy = $state(false)
   let typedSlug = $state('')
+  let deleting = $state(false)
 
-  const fail = failWith(err => error = err)
+  const fail = failWith((err) => {
+    error = err
+    notify(errorMessage(err.code))
+  })
 
   function fieldError(field: string): string | undefined {
     const found = error?.details.find(detail => detail.field === field)
@@ -86,8 +90,7 @@
     })
   }
 
-  function remove(event: SubmitEvent) {
-    event.preventDefault()
+  function remove() {
     return run(async () => {
       await request('DELETE', path)
       await goto(resolve('/(app)/projects'), { replace: true })
@@ -107,9 +110,6 @@
   })
 </script>
 
-{#if error}
-  <p role='alert'>{errorMessage(error.code)}</p>
-{/if}
 {#if project}
   <h1>{project.name}</h1>
   <section>
@@ -130,11 +130,20 @@
   </section>
   <section>
     <h2>{t('project.delete_title')}</h2>
-    <form onsubmit={remove} novalidate>
-      <p>{t('project.delete_warning')}</p>
-      <Input name='confirm_slug' label={t('project.delete_confirm', { slug: project.slug })} type='text' autocomplete='off' error={undefined} oninput={event => typedSlug = event.currentTarget.value} required />
-      <Button variant='danger' type='submit' disabled={busy || typedSlug !== project.slug}>{t('project.delete')}</Button>
-    </form>
+    <p>{t('project.delete_warning')}</p>
+    <Button variant='danger-outline' disabled={busy} onclick={() => deleting = true}>{t('project.delete')}</Button>
+    <Dialog
+      bind:open={deleting}
+      title={t('project.delete_title')}
+      description={t('project.delete_warning')}
+      confirmLabel={t('project.delete')}
+      cancelLabel={t('keys.cancel')}
+      {busy}
+      confirmDisabled={typedSlug !== project.slug}
+      onconfirm={remove}
+    >
+      <Input name='confirm_slug' label={t('project.delete_confirm', { slug: project.slug })} type='text' autocomplete='off' error={undefined} oninput={event => typedSlug = event.currentTarget.value} />
+    </Dialog>
   </section>
 {/if}
 {#if keys}
@@ -147,7 +156,7 @@
       </div>
     {/if}
     {#if keys.length > 0}
-      <table class='keys'>
+      <Table class='keys'>
         <thead>
           <tr>
             <th scope='col'>{t('keys.label')}</th>
@@ -162,7 +171,7 @@
             <KeyRow {key} last={keys.length === 1} {busy} onrevoke={() => revoke(key)} />
           {/each}
         </tbody>
-      </table>
+      </Table>
     {:else}
       <p class='empty'>{t('keys.empty')}</p>
     {/if}

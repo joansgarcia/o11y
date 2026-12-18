@@ -34,6 +34,7 @@ catalogs:
   styles:
     '@tailwindcss/vite': ^4.3.5
     bits-ui: ^2.24.0
+    svelte-sonner: ^1.2.3
     tailwindcss: ^4.3.5
   svelte:
     '@sveltejs/adapter-static': ^4.0.1

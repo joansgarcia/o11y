@@ -1,5 +1,6 @@
 <script lang='ts'>
   import type { Snippet } from 'svelte'
+  import { Toaster } from '#lib/components/ui/index.ts'
   import { t, useDetectedLocale } from '#lib/i18n/locale.svelte.ts'
   import { useDetectedTheme } from '#lib/theme.svelte.ts'
   import '#lib/assets/css/main.css'
@@ -15,3 +16,4 @@
 </svelte:head>
 
 {@render children()}
+<Toaster />

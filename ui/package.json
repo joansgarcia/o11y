@@ -26,6 +26,7 @@
     "jsdom": "catalog:testing",
     "svelte": "catalog:svelte",
     "svelte-check": "catalog:svelte",
+    "svelte-sonner": "catalog:styles",
     "tailwindcss": "catalog:styles",
     "typescript": "catalog:cli",
     "vite": "catalog:cli",

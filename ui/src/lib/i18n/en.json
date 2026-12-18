@@ -1,7 +1,9 @@
 {
   "app": {
     "title": "o11y · Error tracking",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "dismiss": "Dismiss",
+    "remove_filter": "Remove {{ label }}"
   },
   "locale": {
     "label": "Language"

@@ -1,7 +1,9 @@
 {
   "app": {
     "title": "o11y · Seguimiento de errores",
-    "loading": "Cargando…"
+    "loading": "Cargando…",
+    "dismiss": "Cerrar",
+    "remove_filter": "Quitar {{ label }}"
   },
   "locale": {
     "label": "Idioma"

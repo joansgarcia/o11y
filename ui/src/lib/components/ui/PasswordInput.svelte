@@ -1,7 +1,7 @@
 <script lang='ts'>
   import type { ComponentProps } from 'svelte'
   import { t } from '#lib/i18n/locale.svelte.ts'
-  import Input from '../input/Input.svelte'
+  import Input from './Input.svelte'
 
   type Props = Omit<ComponentProps<typeof Input>, 'type' | 'trailing'>
 

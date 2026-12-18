@@ -5,7 +5,7 @@ import { flushSync } from 'svelte'
 import { expect, it, vi } from 'vitest'
 import Issues from '../../src/routes/(app)/issues/+page.svelte'
 import { apiError, fakeAPI, ok, signedIn } from '../helpers/api'
-import { fill, showPage } from '../helpers/app'
+import { choose, fill, showPage } from '../helpers/app'
 import { FakeEventSource, stream } from '../helpers/realtime'
 
 const counts = {
@@ -97,9 +97,7 @@ it('reloads the list for one Project', async () => {
   showPage(Issues)
   await screen.findByText('TypeError: x is undefined')
 
-  fireEvent.change(screen.getByLabelText('Project'), {
-    target: { value: 'p2' },
-  })
+  await choose('Project', 'Billing')
 
   expect(await screen.findByText('Error: card declined')).toBeTruthy()
 })
@@ -116,9 +114,7 @@ it('reloads the list in another order', async () => {
   showPage(Issues)
   await screen.findByText('TypeError: x is undefined')
 
-  fireEvent.change(screen.getByLabelText('Sort by'), {
-    target: { value: 'users' },
-  })
+  await choose('Sort by', 'Most Users')
 
   expect(await screen.findByText('Error: most Users')).toBeTruthy()
 })
@@ -221,9 +217,7 @@ it('adds the row of a new Issue that matches the view, and ignores one that does
   }))
   showPage(Issues)
   await screen.findByText('TypeError: x is undefined')
-  fireEvent.change(screen.getByLabelText('Project'), {
-    target: { value: 'p1' },
-  })
+  await choose('Project', 'Checkout')
   await screen.findByText('TypeError: x is undefined')
 
   stream().send('issue.created', issue({ id: 'i2', project_id: 'p2', title: 'Error: of Billing' }))

@@ -1,16 +1,16 @@
 import { Tabs as BitsTabs } from 'bits-ui'
-import Button from './button/Button.svelte'
-import Checkbox from './checkbox/Checkbox.svelte'
-import Chip from './chip/Chip.svelte'
-import Level from './chip/Level.svelte'
-import Input from './input/Input.svelte'
-import Nav from './nav/Nav.svelte'
-import NavLink from './nav/NavLink.svelte'
-import PasswordInput from './password-input/PasswordInput.svelte'
-import Select from './select/Select.svelte'
-import TabsContent from './tabs/Content.svelte'
-import TabsList from './tabs/List.svelte'
-import TabsTrigger from './tabs/Trigger.svelte'
+import Button from './Button.svelte'
+import Checkbox from './Checkbox.svelte'
+import Chip from './Chip.svelte'
+import ChipLevel from './ChipLevel.svelte'
+import Input from './Input.svelte'
+import Nav from './Nav.svelte'
+import NavLink from './NavLink.svelte'
+import PasswordInput from './PasswordInput.svelte'
+import Select from './Select.svelte'
+import TabsContent from './TabsContent.svelte'
+import TabsList from './TabsList.svelte'
+import TabsTrigger from './TabsTrigger.svelte'
 
 const Tabs = {
   Root: BitsTabs.Root,
@@ -19,4 +19,15 @@ const Tabs = {
   Content: TabsContent,
 }
 
-export { Button, Checkbox, Chip, Input, Level, Nav, NavLink, PasswordInput, Select, Tabs }
+export {
+  Button,
+  Checkbox,
+  Chip,
+  ChipLevel,
+  Input,
+  Nav,
+  NavLink,
+  PasswordInput,
+  Select,
+  Tabs,
+}

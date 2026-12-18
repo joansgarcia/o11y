@@ -59,7 +59,8 @@ test('an Admin installs o11y, watches an Issue arrive and opens it', async ({ pa
   })
 
   await test.step('switches the language and signs out', async () => {
-    await page.getByLabel('Language').selectOption('es')
+    await page.getByRole('combobox', { name: 'Language' }).click()
+    await page.getByRole('option', { name: 'Español' }).click()
     await expect(page).toHaveTitle('o11y · Seguimiento de errores')
     await page.getByRole('button', { name: 'Cerrar sesión' }).click()
     await expect(page.getByRole('heading', { name: 'Inicia sesión en o11y' })).toBeVisible()

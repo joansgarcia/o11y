@@ -17,7 +17,7 @@
     neutral: 'border-line bg-sunken text-ink-muted',
   }
 
-  let { variant = 'neutral', class: className, children, ...rest }: Props = $props()
+  const { variant = 'neutral', class: className, children, ...rest }: Props = $props()
 </script>
 
 <span class={['inline-flex items-center rounded-chip border px-1.5 text-sm font-medium', variants[variant], className]} {...rest}>

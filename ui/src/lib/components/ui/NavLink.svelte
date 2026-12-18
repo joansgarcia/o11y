@@ -5,7 +5,7 @@
     current?: boolean
   }
 
-  let { class: className, current = false, children, ...rest }: Props = $props()
+  const { class: className, current = false, children, ...rest }: Props = $props()
 </script>
 
 <a

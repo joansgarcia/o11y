@@ -13,10 +13,22 @@
   import { failWith, isSignedOut, leave } from '#lib/session.ts'
 
   const links = [
-    { href: resolve('/(app)'), label: 'nav.home' },
-    { href: resolve('/(app)/issues'), label: 'nav.issues' },
-    { href: resolve('/(app)/projects'), label: 'nav.projects' },
-    { href: resolve('/(app)/admins'), label: 'nav.admins' },
+    {
+      href: resolve('/(app)'),
+      label: 'nav.home',
+    },
+    {
+      href: resolve('/(app)/issues'),
+      label: 'nav.issues',
+    },
+    {
+      href: resolve('/(app)/projects'),
+      label: 'nav.projects',
+    },
+    {
+      href: resolve('/(app)/admins'),
+      label: 'nav.admins',
+    },
   ] as const
 
   const { children }: { children: Snippet } = $props()

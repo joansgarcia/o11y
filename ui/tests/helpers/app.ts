@@ -19,6 +19,14 @@ export function fill(label: string, value: string) {
   })
 }
 
+export async function choose(label: string, option: string) {
+  const trigger = screen.getByRole('combobox', { name: label })
+  await fireEvent.keyDown(trigger, { key: 'Enter' })
+  const item = await screen.findByRole('option', { name: option })
+  await fireEvent.pointerDown(item)
+  await fireEvent.pointerUp(item)
+}
+
 export function readDescription(input: HTMLElement): string | undefined {
   const id = input.getAttribute('aria-describedby')
   return id

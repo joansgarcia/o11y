@@ -25,6 +25,18 @@
   let live = $state<boolean>()
   let pendingSearch: ReturnType<typeof setTimeout> | undefined
 
+  const projectItems = $derived([
+    {
+      value: '',
+      label: t('issues.all_projects'),
+    },
+    ...projects.map(project => ({ value: project.id, label: project.name })),
+  ])
+  const sortItems = $derived(sorts.map(sort => ({
+    value: sort,
+    label: t(`issues.sort.${sort}`),
+  })))
+
   const fail = failWith(err => error = err)
   const store = createIssuesStore(fail, () => error = undefined)
 
@@ -100,20 +112,11 @@
       </label>
       <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
         {t('issues.project')}
-        <Select class='min-w-0 flex-1' value={store.view.project} onchange={event => store.show({ project: event.currentTarget.value })}>
-          <option value="">{t('issues.all_projects')}</option>
-          {#each projects as project (project.id)}
-            <option value={project.id}>{project.name}</option>
-          {/each}
-        </Select>
+        <Select class='min-w-0 flex-1' value={store.view.project} items={projectItems} onValueChange={value => store.show({ project: value })} />
       </label>
       <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
         {t('issues.sort.label')}
-        <Select class='min-w-0 flex-1' value={store.view.sort} onchange={event => store.show({ sort: event.currentTarget.value as IssueSort })}>
-          {#each sorts as sort (sort)}
-            <option value={sort}>{t(`issues.sort.${sort}`)}</option>
-          {/each}
-        </Select>
+        <Select class='min-w-0 flex-1' value={store.view.sort} items={sortItems} onValueChange={value => store.show({ sort: value as IssueSort })} />
       </label>
     </div>
   </div>

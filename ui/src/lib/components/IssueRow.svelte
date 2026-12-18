@@ -6,7 +6,7 @@
   import { formatNumber } from '../format'
   import { t } from '../i18n/locale.svelte'
   import Time from './Time.svelte'
-  import { Chip, Level } from './ui/index.ts'
+  import { Chip, ChipLevel } from './ui/index.ts'
 
   interface Props {
     issue: IssueItem
@@ -33,7 +33,7 @@
 
 <tr class='hover:bg-sunken max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-3 max-md:gap-y-1 max-md:border-b max-md:border-line max-md:px-3 max-md:py-2.5 max-md:[&>td]:border-0 max-md:[&>td]:p-0' {@attach flash} onanimationend={event => event.currentTarget.classList.remove('flash')}>
   <td class='level {issue.level}'>
-    <Level level={issue.level} />
+    <ChipLevel level={issue.level} />
   </td>
   <td class='w-full max-md:order-first max-md:basis-full md:max-w-0 md:min-w-80'>
     <div class='flex flex-wrap items-center gap-x-2 gap-y-1'>

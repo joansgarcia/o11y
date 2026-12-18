@@ -1,0 +1,451 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Components — o11y</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'error': '#c33751',
+        'on-error': '#ffffff',
+        'warning': '#e57534',
+        'success': '#22a96d',
+        'info': '#3376e5',
+        'light-canvas': '#f8f9fa',
+        'light-on-canvas': '#25272d',
+        'light-surface': '#ffffff',
+        'light-on-surface': '#25272d',
+        'light-sunken': '#e4e8ec',
+        'light-on-sunken': '#25272d',
+        'light-hairline': '#d3d9df',
+        'light-control-border': '#25272d',
+        'light-primary': '#25272d',
+        'light-on-primary': '#ffffff',
+        'light-ink': '#25272d',
+        'light-muted': '#687278',
+        'light-error-bg': '#fbecee',
+        'light-error-text': '#a8243d',
+        'light-warning-bg': '#fef1e8',
+        'light-warning-text': '#9e410b',
+        'light-success-bg': '#eaf7f1',
+        'light-success-text': '#157348',
+        'light-info-bg': '#ebf2fc',
+        'light-info-text': '#1e5bc6',
+        'dark-canvas': '#111113',
+        'dark-on-canvas': '#edeef0',
+        'dark-surface': '#18191b',
+        'dark-on-surface': '#edeef0',
+        'dark-sunken': '#212225',
+        'dark-on-sunken': '#edeef0',
+        'dark-hairline': '#363a3f',
+        'dark-control-border': '#edeef0',
+        'dark-primary': '#edeef0',
+        'dark-on-primary': '#111113',
+        'dark-ink': '#edeef0',
+        'dark-muted': '#b0b4ba',
+        'dark-error-bg': '#34151b',
+        'dark-error-text': '#ff9592',
+        'dark-warning-bg': '#331e12',
+        'dark-warning-text': '#f7a474',
+        'dark-success-bg': '#112b20',
+        'dark-success-text': '#5dd49d',
+        'dark-info-bg': '#14223b',
+        'dark-info-text': '#82b1ff',
+      },
+      borderRadius: {
+        'chip': '2px',
+        'DEFAULT': '3px',
+        'sm': '3px',
+        'md': '3px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit-1': '4px',
+        'unit-2': '8px',
+        'unit-3': '12px',
+        'unit-4': '16px',
+        'unit-5': '20px',
+        'unit-6': '24px',
+        'unit-8': '32px',
+        'control-h': '40px',
+      },
+      fontFamily: {
+        'headline': ['"Google Sans"', 'sans-serif'],
+        'title': ['"Google Sans"', 'sans-serif'],
+        'body': ['"Google Sans"', 'sans-serif'],
+        'label': ['"Google Sans"', 'sans-serif'],
+        'mono': ['"Google Sans Code"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'mono-strong': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'mono-label': ['14px', { lineHeight: '18px', letterSpacing: '0.56px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '50ms',
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-canvas text-light-on-canvas font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-light-canvas text-light-on-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Page Header Band -->
+    <header class="bg-light-surface border-b border-light-hairline">
+      <div class="max-w-[1280px] mx-auto px-unit-6 py-unit-5 flex flex-wrap items-center justify-between gap-unit-4">
+        <div class="flex items-center gap-unit-4">
+          <span class="inline-flex items-center text-light-ink">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="22.5 4 51 20" fill="none" role="img" aria-label="o11y" class="h-unit-5 w-auto block">
+              <g fill="currentColor">
+                <path d="M30.5,4A8,8 0 1,0 30.5,20A8,8 0 1,0 30.5,4ZM30.5,6A6,6 0 1,1 30.5,18A6,6 0 1,1 30.5,6Z"></path>
+                <path d="M46,4L47,4Q47.5,4 47.5,4.5L47.5,19.5Q47.5,20 47,20L46,20Q45.5,20 45.5,19.5L45.5,4.5Q45.5,4 46,4Z"></path>
+                <path d="M54,4L55,4Q55.5,4 55.5,4.5L55.5,19.5Q55.5,20 55,20L54,20Q53.5,20 53.5,19.5L53.5,4.5Q53.5,4 54,4Z"></path>
+                <path d="M62.199,4L64.129,4L70.219,13.188L68.609,14.812Z"></path>
+                <path d="M71.564,4L73.5,4L68.436,24L66.5,24Z"></path>
+              </g>
+            </svg>
+          </span>
+          <span class="text-light-hairline">/</span>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-ink">Components</h1>
+        </div>
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">v2.14.8</span>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-unit-6 py-unit-6 flex flex-col gap-unit-6">
+
+      <!-- Band 1: Buttons -->
+      <section class="bg-light-surface border border-light-hairline rounded p-unit-6 flex flex-col gap-unit-5">
+        <div class="border-b border-light-hairline pb-unit-3">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-ink">Buttons</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-muted">Shared 40px box, 2px border, 3px radius, 14px/600 label, no shadow at rest, instant 2px press.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-unit-6">
+          <!-- Primary states -->
+          <div class="flex flex-col gap-unit-3">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Primary</span>
+            <div class="flex flex-wrap items-end gap-unit-4">
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Default</span>
+                <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-ink bg-light-primary text-light-on-primary font-label text-label-md font-semibold">
+                  <span data-design-text-token="label-md">Resolve</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Hover</span>
+                <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-ink bg-light-ink opacity-90 text-light-on-primary font-label text-label-md font-semibold">
+                  <span data-design-text-token="label-md">Resolve</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Pressed</span>
+                <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-ink bg-light-primary text-light-on-primary font-label text-label-md font-semibold translate-x-[2px] translate-y-[2px]">
+                  <span data-design-text-token="label-md">Resolve</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Focus</span>
+                <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-ink bg-light-primary text-light-on-primary font-label text-label-md font-semibold outline outline-2 outline-light-ink outline-offset-2">
+                  <span data-design-text-token="label-md">Resolve</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Disabled</span>
+                <button type="button" disabled class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-ink bg-light-primary text-light-on-primary font-label text-label-md font-semibold opacity-50 pointer-events-none">
+                  <span data-design-text-token="label-md">Resolve</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secondary states -->
+          <div class="flex flex-col gap-unit-3">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Secondary</span>
+            <div class="flex flex-wrap items-end gap-unit-4">
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Default</span>
+                <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-surface text-light-ink font-label text-label-md font-semibold">
+                  <span data-design-text-token="label-md">Ignore</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Hover</span>
+                <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-sunken text-light-ink font-label text-label-md font-semibold">
+                  <span data-design-text-token="label-md">Ignore</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Pressed</span>
+                <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-sunken text-light-ink font-label text-label-md font-semibold translate-x-[2px] translate-y-[2px]">
+                  <span data-design-text-token="label-md">Ignore</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Focus</span>
+                <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-surface text-light-ink font-label text-label-md font-semibold outline outline-2 outline-light-ink outline-offset-2">
+                  <span data-design-text-token="label-md">Ignore</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-unit-1">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Disabled</span>
+                <button type="button" disabled class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-surface text-light-ink font-label text-label-md font-semibold opacity-50 pointer-events-none">
+                  <span data-design-text-token="label-md">Ignore</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Band 2: Chips -->
+      <section class="bg-light-surface border border-light-hairline rounded p-unit-6 flex flex-col gap-unit-4">
+        <div class="border-b border-light-hairline pb-unit-3">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-ink">Chips</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-unit-4">
+          <span class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-error text-on-error uppercase">
+            <span data-design-text-token="mono-label" class="font-mono text-mono-label">FATAL</span>
+          </span>
+          <span class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-error-bg text-light-error-text border border-light-hairline uppercase">
+            <span data-design-text-token="mono-label" class="font-mono text-mono-label">ERROR</span>
+          </span>
+          <span class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-warning-bg text-light-warning-text border border-light-hairline uppercase">
+            <span data-design-text-token="mono-label" class="font-mono text-mono-label">WARN</span>
+          </span>
+          <span class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-info-bg text-light-info-text border border-light-hairline uppercase">
+            <span data-design-text-token="mono-label" class="font-mono text-mono-label">INFO</span>
+          </span>
+          <span class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-error-bg text-light-error-text border border-light-hairline">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Regression</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Band 3: Inputs -->
+      <section class="bg-light-surface border border-light-hairline rounded p-unit-6 flex flex-col gap-unit-4">
+        <div class="border-b border-light-hairline pb-unit-3">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-ink">Inputs</h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-unit-5">
+          <!-- Text input -->
+          <div class="flex flex-col gap-unit-2">
+            <label for="comp-text" class="font-label text-label-md text-light-ink">
+              <span data-design-text-token="label-md">Project name</span>
+            </label>
+            <input id="comp-text" type="text" value="checkout-api" class="h-control-h px-unit-3 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+          </div>
+
+          <!-- Password with show/hide -->
+          <div class="flex flex-col gap-unit-2">
+            <label for="comp-pass" class="font-label text-label-md text-light-ink">
+              <span data-design-text-token="label-md">Password</span>
+            </label>
+            <div class="relative flex items-center">
+              <input id="comp-pass" type="password" value="correct-horse-battery" class="w-full h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <button type="button" aria-label="Show password" class="absolute right-unit-2 inline-flex items-center justify-center w-8 h-8 text-light-muted hover:text-light-ink">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Select -->
+          <div class="flex flex-col gap-unit-2">
+            <label for="comp-select" class="font-label text-label-md text-light-ink">
+              <span data-design-text-token="label-md">Environment</span>
+            </label>
+            <select id="comp-select" class="h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <option selected>production</option>
+              <option>staging</option>
+            </select>
+          </div>
+
+          <!-- Error state input -->
+          <div class="flex flex-col gap-unit-2">
+            <label for="comp-err" class="font-label text-label-md text-light-ink">
+              <span data-design-text-token="label-md">Admin email</span>
+            </label>
+            <input id="comp-err" type="email" value="not-an-email" aria-invalid="true" class="h-control-h px-unit-3 rounded bg-light-surface border-2 border-error font-mono text-mono-md text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-error-text">Enter a valid email address.</span>
+          </div>
+
+          <!-- Checkbox -->
+          <div class="flex items-center gap-unit-3 pt-unit-6">
+            <input id="comp-check" type="checkbox" checked class="w-4 h-4 rounded-chip border-light-control-border text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+            <label for="comp-check" class="font-label text-label-md text-light-ink">
+              <span data-design-text-token="label-md">Include resolved issues</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Band 4: Nav and Tabs -->
+      <section class="bg-light-surface border border-light-hairline rounded p-unit-6 flex flex-col gap-unit-5">
+        <div class="border-b border-light-hairline pb-unit-3">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-ink">Nav and tabs</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-unit-2">
+          <span class="font-label text-label-md text-light-muted mr-unit-2">Nav:</span>
+          <a href="#active-nav" aria-current="page" class="inline-flex items-center h-control-h px-unit-3 rounded bg-light-ink text-light-on-primary font-label text-label-md">
+            <span data-design-text-token="label-md">Issues</span>
+          </a>
+          <a href="#inactive-nav" class="inline-flex items-center h-control-h px-unit-3 rounded text-light-muted hover:text-light-ink hover:bg-light-sunken font-label text-label-md">
+            <span data-design-text-token="label-md">Releases</span>
+          </a>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-unit-6 border-b border-light-hairline">
+          <span class="font-label text-label-md text-light-muted">Tabs:</span>
+          <button type="button" class="inline-flex items-center gap-unit-2 h-control-h border-b-[3px] border-light-ink text-light-ink font-label text-label-md">
+            <span data-design-text-token="label-md">Stack trace</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-unit-2 h-control-h border-b-[3px] border-transparent text-light-muted hover:text-light-ink font-label text-label-md">
+            <span data-design-text-token="label-md">Breadcrumbs</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Band 5: Table -->
+      <section class="bg-light-surface border border-light-hairline rounded p-unit-6 flex flex-col gap-unit-4">
+        <div class="border-b border-light-hairline pb-unit-3">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-ink">Table</h2>
+        </div>
+        <div class="w-full border border-light-hairline rounded overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="border-b-2 border-light-ink bg-light-surface">
+                <th scope="col" class="py-unit-3 px-unit-4 text-light-muted uppercase">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">Row state</span>
+                </th>
+                <th scope="col" class="py-unit-3 px-unit-4 text-light-muted uppercase">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">Issue</span>
+                </th>
+                <th scope="col" class="py-unit-3 px-unit-4 text-light-muted uppercase text-right">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">Events</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-hairline">
+              <tr class="border-l-[3px] border-l-transparent">
+                <td class="py-unit-3 px-unit-4">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Normal</span>
+                </td>
+                <td class="py-unit-3 px-unit-4">
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">RedisReadTimeout: i/o timeout</span>
+                </td>
+                <td class="py-unit-3 px-unit-4 text-right tabular-nums">
+                  <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">47</span>
+                </td>
+              </tr>
+              <tr class="border-l-[3px] border-l-light-ink bg-light-sunken">
+                <td class="py-unit-3 px-unit-4">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-ink">Hovered</span>
+                </td>
+                <td class="py-unit-3 px-unit-4">
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">PoolExhaustedError: connection timeout</span>
+                </td>
+                <td class="py-unit-3 px-unit-4 text-right tabular-nums">
+                  <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">1,482</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Band 6: Dialog, Toast, Empty State, Reconnecting Banner -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-unit-6">
+        <!-- Dialog -->
+        <div class="bg-light-surface border border-light-hairline rounded p-unit-6 flex flex-col gap-unit-4">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-ink border-b border-light-hairline pb-unit-3">Dialog</h2>
+          <div role="dialog" aria-labelledby="dlg-title" class="border border-light-control-border rounded bg-light-surface p-unit-5 flex flex-col gap-unit-4">
+            <h3 id="dlg-title" data-design-text-token="title-md" class="font-title text-title-md text-light-ink">Revoke Ingest Key?</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-muted">
+              Events sent with <span class="font-mono text-mono-md text-light-ink">prod-edge-01</span> will be rejected immediately.
+            </p>
+            <div class="flex flex-wrap items-center justify-end gap-unit-3">
+              <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-surface text-light-ink font-label text-label-md font-semibold">
+                <span data-design-text-token="label-md">Cancel</span>
+              </button>
+              <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-error bg-error text-on-error font-label text-label-md font-semibold hover:opacity-90 active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+                <span data-design-text-token="label-md">Revoke key</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toast, Empty state, Reconnecting banner -->
+        <div class="bg-light-surface border border-light-hairline rounded p-unit-6 flex flex-col gap-unit-5">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-ink border-b border-light-hairline pb-unit-3">Feedback states</h2>
+
+          <!-- Toast -->
+          <div role="status" class="flex items-center justify-between gap-unit-3 px-unit-4 py-unit-3 rounded bg-light-ink text-light-on-primary">
+            <span data-design-text-token="body-md" class="font-body text-body-md">Ingest Key copied to clipboard.</span>
+            <button type="button" aria-label="Dismiss" class="inline-flex items-center justify-center text-light-on-primary opacity-80 hover:opacity-100">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+
+          <!-- Reconnecting banner -->
+          <div role="alert" class="flex items-center justify-between gap-unit-3 px-unit-4 py-unit-3 rounded bg-light-warning-bg text-light-warning-text border border-light-hairline">
+            <span data-design-text-token="body-md" class="font-body text-body-md">Realtime stream disconnected. Reconnecting in <span class="font-mono text-mono-md">4s</span></span>
+            <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-surface text-light-ink font-label text-label-md font-semibold">
+              <span data-design-text-token="label-md">Retry now</span>
+            </button>
+          </div>
+
+          <!-- Empty state -->
+          <div class="border border-light-hairline rounded bg-light-canvas p-unit-5 flex flex-col items-start gap-unit-3">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-ink">No unresolved issues</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-muted">No events matched the current query in this window.</p>
+            <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-surface text-light-ink font-label text-label-md font-semibold">
+              <span data-design-text-token="label-md">Clear filters</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>

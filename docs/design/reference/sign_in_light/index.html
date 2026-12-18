@@ -1,0 +1,194 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in (Light) — o11y</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'error': '#c33751',
+        'on-error': '#ffffff',
+        'warning': '#e57534',
+        'success': '#22a96d',
+        'info': '#3376e5',
+        'light-canvas': '#f8f9fa',
+        'light-on-canvas': '#25272d',
+        'light-surface': '#ffffff',
+        'light-on-surface': '#25272d',
+        'light-sunken': '#e4e8ec',
+        'light-on-sunken': '#25272d',
+        'light-hairline': '#d3d9df',
+        'light-control-border': '#25272d',
+        'light-primary': '#25272d',
+        'light-on-primary': '#ffffff',
+        'light-ink': '#25272d',
+        'light-muted': '#687278',
+        'light-error-bg': '#fbecee',
+        'light-error-text': '#a8243d',
+        'light-warning-bg': '#fef1e8',
+        'light-warning-text': '#9e410b',
+        'light-success-bg': '#eaf7f1',
+        'light-success-text': '#157348',
+        'light-info-bg': '#ebf2fc',
+        'light-info-text': '#1e5bc6',
+        'dark-canvas': '#111113',
+        'dark-on-canvas': '#edeef0',
+        'dark-surface': '#18191b',
+        'dark-on-surface': '#edeef0',
+        'dark-sunken': '#212225',
+        'dark-on-sunken': '#edeef0',
+        'dark-hairline': '#363a3f',
+        'dark-control-border': '#edeef0',
+        'dark-primary': '#edeef0',
+        'dark-on-primary': '#111113',
+        'dark-ink': '#edeef0',
+        'dark-muted': '#b0b4ba',
+        'dark-error-bg': '#34151b',
+        'dark-error-text': '#ff9592',
+        'dark-warning-bg': '#331e12',
+        'dark-warning-text': '#f7a474',
+        'dark-success-bg': '#112b20',
+        'dark-success-text': '#5dd49d',
+        'dark-info-bg': '#14223b',
+        'dark-info-text': '#82b1ff',
+      },
+      borderRadius: {
+        'chip': '2px',
+        'DEFAULT': '3px',
+        'sm': '3px',
+        'md': '3px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit-1': '4px',
+        'unit-2': '8px',
+        'unit-3': '12px',
+        'unit-4': '16px',
+        'unit-5': '20px',
+        'unit-6': '24px',
+        'unit-8': '32px',
+        'control-h': '40px',
+      },
+      fontFamily: {
+        'headline': ['"Google Sans"', 'sans-serif'],
+        'title': ['"Google Sans"', 'sans-serif'],
+        'body': ['"Google Sans"', 'sans-serif'],
+        'label': ['"Google Sans"', 'sans-serif'],
+        'mono': ['"Google Sans Code"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'mono-strong': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'mono-label': ['14px', { lineHeight: '18px', letterSpacing: '0.56px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '50ms',
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-canvas text-light-on-canvas font-body antialiased">
+  <div class="min-h-[1024px] relative flex flex-col bg-light-canvas text-light-on-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Right Language Select (24px from edges) -->
+    <header class="absolute top-unit-6 right-unit-6">
+      <div class="flex items-center">
+        <label for="lang-select" class="sr-only">Language</label>
+        <select id="lang-select" class="h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+          <option value="en" selected>EN</option>
+          <option value="es">ES</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Single Centered 384px Column starting at ~18% viewport height -->
+    <main class="flex-1 flex flex-col items-center px-unit-4 pt-[184px] pb-unit-8" data-stitch-vh="pt-[184px]===pt-[18vh]">
+      <div class="w-full max-w-[384px] flex flex-col">
+        <!-- Brand mark: inline o11y SVG wordmark (42px height, 2:1 scale, 78x42) -->
+        <div class="flex items-center text-light-ink">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 39 21" width="78" height="42" fill="none" role="img" aria-label="o11y" class="block"><path fill="currentColor" d="M8,0A8,8 0 1,0 8,16A8,8 0 1,0 8,0ZM8,2A6,6 0 1,1 8,14A6,6 0 1,1 8,2ZM18.5,6L19.5,6Q20,6 20,6.5L20,15.5Q20,16 19.5,16L18.5,16Q18,16 18,15.5L18,6.5Q18,6 18.5,6ZM22.5,0L23.5,0Q24,0 24,0.5L24,15.5Q24,16 23.5,16L22.5,16Q22,16 22,15.5L22,0.5Q22,0 22.5,0Z"></path><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M28,5L32.5,14.5M37,5L31.5,18Q30.5,20 28.5,20"></path></svg>
+        </div>
+
+        <!-- Muted 14px tagline -->
+        <p data-design-text-token="body-md" class="mt-unit-3 font-body text-body-md text-light-muted">Capture, group and diagnose application errors in real time.</p>
+
+        <!-- Heading 20px/600, 32px below -->
+        <h1 class="mt-unit-8 font-headline font-semibold text-[20px] leading-snug text-light-ink">Sign in</h1>
+
+        <form class="mt-unit-4 flex flex-col gap-unit-3" action="#issues" method="post">
+          <div class="flex flex-col gap-unit-2">
+            <label for="signin-email" class="font-label font-medium text-label-md text-light-ink">
+              <span data-design-text-token="label-md">Email</span>
+            </label>
+            <input id="signin-email" type="email" autocomplete="email" placeholder="dev@internal.net" class="w-full h-control-h px-unit-3 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink placeholder:text-light-muted focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+          </div>
+
+          <div class="flex flex-col gap-unit-2">
+            <label for="signin-password" class="font-label font-medium text-label-md text-light-ink">
+              <span data-design-text-token="label-md">Password</span>
+            </label>
+            <div class="relative flex items-center">
+              <input id="signin-password" type="password" autocomplete="current-password" placeholder="••••••••••••" class="w-full h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink placeholder:text-light-muted focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <button type="button" aria-label="Show password" onclick="var p=document.getElementById(&#39;signin-password&#39;); p.type=p.type===&#39;password&#39;?&#39;text&#39;:&#39;password&#39;;" class="absolute right-unit-2 inline-flex items-center justify-center w-8 h-8 text-light-muted hover:text-light-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="mt-unit-2 w-full box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-ink bg-light-primary text-light-on-primary font-label text-label-md font-semibold hover:opacity-90 active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+            <span data-design-text-token="label-md">Sign in</span>
+          </button>
+        </form>
+
+        <p data-design-text-token="body-md" class="mt-unit-4 font-body text-body-md text-light-muted">Need access? Ask an Admin of this instance.</p>
+      </div>
+    </main>
+
+    <!-- Full-width 48px Footer with 1px hairline rule on top -->
+    <footer class="w-full h-[48px] px-unit-6 border-t border-light-hairline flex items-center justify-between">
+      <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">o11y v2.14.8</span>
+      <span data-design-text-token="body-md" class="font-body text-body-md text-light-muted">Self-hosted · your data stays on this server</span>
+    </footer>
+
+  </div>
+
+
+</body></html>

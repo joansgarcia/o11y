@@ -1,0 +1,325 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Issue detail — o11y</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'error': '#c33751',
+        'on-error': '#ffffff',
+        'warning': '#e57534',
+        'success': '#22a96d',
+        'info': '#3376e5',
+        'light-canvas': '#f8f9fa',
+        'light-on-canvas': '#25272d',
+        'light-surface': '#ffffff',
+        'light-on-surface': '#25272d',
+        'light-sunken': '#e4e8ec',
+        'light-on-sunken': '#25272d',
+        'light-hairline': '#d3d9df',
+        'light-control-border': '#25272d',
+        'light-primary': '#25272d',
+        'light-on-primary': '#ffffff',
+        'light-ink': '#25272d',
+        'light-muted': '#687278',
+        'light-error-bg': '#fbecee',
+        'light-error-text': '#a8243d',
+        'light-warning-bg': '#fef1e8',
+        'light-warning-text': '#9e410b',
+        'light-success-bg': '#eaf7f1',
+        'light-success-text': '#157348',
+        'light-info-bg': '#ebf2fc',
+        'light-info-text': '#1e5bc6',
+        'dark-canvas': '#111113',
+        'dark-on-canvas': '#edeef0',
+        'dark-surface': '#18191b',
+        'dark-on-surface': '#edeef0',
+        'dark-sunken': '#212225',
+        'dark-on-sunken': '#edeef0',
+        'dark-hairline': '#363a3f',
+        'dark-control-border': '#edeef0',
+        'dark-primary': '#edeef0',
+        'dark-on-primary': '#111113',
+        'dark-ink': '#edeef0',
+        'dark-muted': '#b0b4ba',
+        'dark-error-bg': '#34151b',
+        'dark-error-text': '#ff9592',
+        'dark-warning-bg': '#331e12',
+        'dark-warning-text': '#f7a474',
+        'dark-success-bg': '#112b20',
+        'dark-success-text': '#5dd49d',
+        'dark-info-bg': '#14223b',
+        'dark-info-text': '#82b1ff',
+      },
+      borderRadius: {
+        'chip': '2px',
+        'DEFAULT': '3px',
+        'sm': '3px',
+        'md': '3px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit-1': '4px',
+        'unit-2': '8px',
+        'unit-3': '12px',
+        'unit-4': '16px',
+        'unit-5': '20px',
+        'unit-6': '24px',
+        'unit-8': '32px',
+        'control-h': '40px',
+      },
+      fontFamily: {
+        'headline': ['"Google Sans"', 'sans-serif'],
+        'title': ['"Google Sans"', 'sans-serif'],
+        'body': ['"Google Sans"', 'sans-serif'],
+        'label': ['"Google Sans"', 'sans-serif'],
+        'mono': ['"Google Sans Code"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'mono-strong': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'mono-label': ['14px', { lineHeight: '18px', letterSpacing: '0.56px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '50ms',
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-canvas text-light-on-canvas font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-light-canvas text-light-on-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Bar (Exact shell parity with Issues List) -->
+    <header class="bg-light-surface border-b border-light-hairline">
+      <div class="max-w-[1440px] mx-auto px-unit-6 min-h-[60px] py-unit-2 flex flex-wrap items-center justify-between gap-unit-4">
+        <div class="flex flex-wrap items-center gap-unit-6">
+          <a href="#issues" aria-label="o11y" class="inline-flex items-center text-light-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="22.5 4 51 20" fill="none" aria-hidden="true" class="h-unit-5 w-auto block">
+              <g fill="currentColor">
+                <path d="M30.5,4A8,8 0 1,0 30.5,20A8,8 0 1,0 30.5,4ZM30.5,6A6,6 0 1,1 30.5,18A6,6 0 1,1 30.5,6Z"></path>
+                <path d="M46,4L47,4Q47.5,4 47.5,4.5L47.5,19.5Q47.5,20 47,20L46,20Q45.5,20 45.5,19.5L45.5,4.5Q45.5,4 46,4Z"></path>
+                <path d="M54,4L55,4Q55.5,4 55.5,4.5L55.5,19.5Q55.5,20 55,20L54,20Q53.5,20 53.5,19.5L53.5,4.5Q53.5,4 54,4Z"></path>
+                <path d="M62.199,4L64.129,4L70.219,13.188L68.609,14.812Z"></path>
+                <path d="M71.564,4L73.5,4L68.436,24L66.5,24Z"></path>
+              </g>
+            </svg>
+          </a>
+          <nav aria-label="Primary" class="flex flex-wrap items-center gap-unit-2">
+            <a href="#issues" aria-current="page" class="inline-flex items-center h-control-h px-unit-3 rounded bg-light-ink text-light-on-primary font-label text-label-md">
+              <span data-design-text-token="label-md">Issues</span>
+            </a>
+            <a href="#releases" class="inline-flex items-center h-control-h px-unit-3 rounded text-light-muted hover:text-light-ink hover:bg-light-sunken font-label text-label-md">
+              <span data-design-text-token="label-md">Releases</span>
+            </a>
+            <a href="#stream" class="inline-flex items-center h-control-h px-unit-3 rounded text-light-muted hover:text-light-ink hover:bg-light-sunken font-label text-label-md">
+              <span data-design-text-token="label-md">Realtime stream</span>
+            </a>
+            <a href="#admin" class="inline-flex items-center h-control-h px-unit-3 rounded text-light-muted hover:text-light-ink hover:bg-light-sunken font-label text-label-md">
+              <span data-design-text-token="label-md">Admin</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-unit-3">
+          <div class="flex items-center gap-unit-2">
+            <label for="project-select" class="font-label text-label-md text-light-muted">
+              <span data-design-text-token="label-md">Project</span>
+            </label>
+            <select id="project-select" class="h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <option value="checkout-api" selected>checkout-api</option>
+              <option value="auth-gateway">auth-gateway</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-unit-2">
+            <label for="env-select" class="font-label text-label-md text-light-muted">
+              <span data-design-text-token="label-md">Environment</span>
+            </label>
+            <select id="env-select" class="h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <option value="production" selected>production</option>
+              <option value="staging">staging</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Title Row Band -->
+    <section class="bg-light-surface border-b border-light-hairline">
+      <div class="max-w-[1440px] mx-auto px-unit-6 py-unit-5 flex flex-wrap items-center justify-between gap-unit-4">
+        <div class="flex flex-wrap items-center gap-unit-3">
+          <span class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-error text-on-error uppercase">
+            <span data-design-text-token="mono-label" class="font-mono text-mono-label">FATAL</span>
+          </span>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-ink">
+            TypeError: cannot read &#39;id&#39; of undefined
+          </h1>
+          <span class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-error-bg text-light-error-text border border-light-hairline">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Regression</span>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-unit-3">
+          <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-surface text-light-ink font-label text-label-md font-semibold hover:bg-light-sunken active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+            <span data-design-text-token="label-md">Ignore</span>
+          </button>
+          <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-ink bg-light-primary text-light-on-primary font-label text-label-md font-semibold hover:opacity-90 active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+            <span data-design-text-token="label-md">Resolve</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meta Row Band in Monospace -->
+    <section class="bg-light-canvas border-b border-light-hairline">
+      <div class="max-w-[1440px] mx-auto px-unit-6 py-unit-3 flex flex-wrap items-center gap-x-unit-6 gap-y-unit-2">
+        <div class="flex items-center gap-unit-2">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">First seen</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink tabular-nums">2026-12-15 04:12:08</span>
+        </div>
+        <div class="flex items-center gap-unit-2">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Last seen</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink tabular-nums">12s ago</span>
+        </div>
+        <div class="flex items-center gap-unit-2">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Events</span>
+          <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink tabular-nums">1,284</span>
+        </div>
+        <div class="flex items-center gap-unit-2">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Users</span>
+          <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink tabular-nums">312</span>
+        </div>
+        <div class="flex items-center gap-unit-2">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Release</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">2.4.1</span>
+        </div>
+        <div class="flex items-center gap-unit-2">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-muted">Environment</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">production</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab Strip Band -->
+    <section class="bg-light-surface border-b border-light-hairline">
+      <div class="max-w-[1440px] mx-auto px-unit-6">
+        <div role="tablist" aria-label="Event inspection" class="flex flex-wrap items-center gap-unit-6">
+          <button role="tab" aria-selected="true" tabindex="0" class="inline-flex items-center h-control-h border-b-[3px] border-light-ink text-light-ink font-label text-label-md">
+            <span data-design-text-token="label-md">Stack trace</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center h-control-h border-b-[3px] border-transparent text-light-muted hover:text-light-ink font-label text-label-md">
+            <span data-design-text-token="label-md">Breadcrumbs</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center h-control-h border-b-[3px] border-transparent text-light-muted hover:text-light-ink font-label text-label-md">
+            <span data-design-text-token="label-md">Context</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Single Column of Bands: Stack Trace + Event Navigator -->
+    <main class="flex-1 flex flex-col">
+
+      <!-- Stack Trace Band -->
+      <section class="bg-light-surface border-b border-light-hairline">
+        <div class="max-w-[1440px] mx-auto divide-y divide-light-hairline">
+          <!-- In-app frame 1 (Prominent) -->
+          <div class="px-unit-6 py-unit-4 bg-light-surface border-l-[3px] border-l-light-ink flex flex-col gap-unit-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-unit-4">
+              <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">resolveOrderCustomer</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">handlers/checkout.ts:142</span>
+            </div>
+            <pre class="font-mono text-mono-md text-light-ink bg-light-sunken px-unit-3 py-unit-2 rounded overflow-x-auto">142 | const customerId = session.customer.id;</pre>
+          </div>
+
+          <!-- In-app frame 2 (Prominent) -->
+          <div class="px-unit-6 py-unit-4 bg-light-surface flex flex-wrap items-baseline justify-between gap-unit-4">
+            <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">createCheckoutSession</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">services/order.ts:88</span>
+          </div>
+
+          <!-- In-app frame 3 (Prominent) -->
+          <div class="px-unit-6 py-unit-4 bg-light-surface flex flex-wrap items-baseline justify-between gap-unit-4">
+            <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">requireAuthenticatedUser</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">middleware/auth.ts:31</span>
+          </div>
+
+          <!-- Library frame 1 (Muted) -->
+          <div class="px-unit-6 py-unit-3 bg-light-canvas flex flex-wrap items-baseline justify-between gap-unit-4">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">Layer.handle [as handle_request]</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">node_modules/express/lib/router/layer.js:95</span>
+          </div>
+
+          <!-- Library frame 2 (Muted) -->
+          <div class="px-unit-6 py-unit-3 bg-light-canvas flex flex-wrap items-baseline justify-between gap-unit-4">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">next</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">node_modules/express/lib/router/route.js:144</span>
+          </div>
+
+          <!-- Library frame 3 (Muted) -->
+          <div class="px-unit-6 py-unit-3 bg-light-canvas flex flex-wrap items-baseline justify-between gap-unit-4">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">processTicksAndRejections</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">node:internal/process/task_queues:95</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact Event Navigator Band -->
+      <section class="bg-light-canvas border-b border-light-hairline">
+        <div class="max-w-[1440px] mx-auto px-unit-6 py-unit-4 flex flex-wrap items-center justify-between gap-unit-4">
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink tabular-nums">Event 3 of 1,284</span>
+
+          <div class="flex items-center gap-unit-2">
+            <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-surface text-light-ink font-label text-label-md font-semibold hover:bg-light-sunken active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Previous</span>
+            </button>
+            <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded border-2 border-light-control-border bg-light-surface text-light-ink font-label text-label-md font-semibold hover:bg-light-sunken active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Next</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>

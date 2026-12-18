@@ -30,11 +30,6 @@
     temporary = undefined
     changing = false
   }
-
-  function backToSignIn() {
-    temporary = undefined
-    changing = false
-  }
 </script>
 
 {#key changing}

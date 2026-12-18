@@ -18,8 +18,8 @@ The two official o11y logos. These SVGs are the source of truth; do not redraw t
 
 | File                                                                  | Use                                                                |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `o11y-wordmark.svg`                                                   | Wordmark with `currentColor`, for the app's components.            |
-| `o11y-mark.svg`                                                       | Compact mark with `currentColor`, for the app's components.        |
+| `o11y-wordmark.svg`                                                   | Wordmark with `currentColor`. Reference; the app has its own copy.  |
+| `o11y-mark.svg`                                                       | Compact mark with `currentColor`. Reference; the app has its own.  |
 | `o11y-wordmark-on-light.svg`, `o11y-wordmark-on-dark.svg`             | Wordmark with a fixed color, for the README, social and documents. |
 | `o11y-mark-on-light.svg`, `o11y-mark-on-dark.svg`                     | Compact mark with a fixed color, for the same uses.                |
 | `png/o11y-wordmark-on-light.png`, `png/o11y-wordmark-on-dark.png`     | Wordmark, 312x168 (8x), transparent.                               |

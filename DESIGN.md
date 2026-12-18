@@ -261,8 +261,8 @@ Both files live in `ui/src/lib/assets/fonts/` with their SIL OFL 1.1 license nex
 
 The logo is an SVG, not text. Never retype "o11y" in a typeface to stand in for it. The files, usage and clear-space rules live in [`docs/brand/`](docs/brand/README.md).
 
-- **Wordmark** (`docs/brand/o11y-wordmark.svg`, viewBox 39x21): the default logo. It uses `currentColor`, so in the app it takes `ink` and flips with the scheme. 21px high in the top bar, 42px high on the auth screens, never below 21px; minimum clear space 8px on every side.
-- **Compact mark** (`docs/brand/o11y-mark.svg`, viewBox 32x32): only where the wordmark does not fit: the favicon and app icons.
+- **Wordmark** (viewBox 39x21): the default logo. The app implements it as an inline SVG in `ui/src/lib/components/ui/logo/Logo.svelte`, a copy so Svelte processes it; `docs/brand/o11y-wordmark.svg` is only the reference. It uses `currentColor`, so in the app it takes `ink` and flips with the scheme. 21px high in the top bar, 42px high on the auth screens, never below 21px; minimum clear space 8px on every side.
+- **Compact mark** (viewBox 32x32; reference `docs/brand/o11y-mark.svg`, the app's copy is `ui/static/assets/favicon.svg`): only where the wordmark does not fit: the favicon and app icons.
 - **Color:** `ink` on light surfaces, `ink` on dark surfaces (`#25272d` and `#edeef0` outside the app). Never a state color, a gradient or a shadow. Never stretched, rotated or recolored per screen.
 
 ## Layout & Spacing

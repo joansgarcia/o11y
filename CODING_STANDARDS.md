@@ -43,3 +43,12 @@ Put helpers at the bottom of the file when the language allows. If it requires d
 
 Write no comments. Make the code explain itself through names, types and structure.
 The one exception: behaviour forced by something external you cannot change (library, platform, protocol), stated in one line. License headers and tool directives stay.
+
+## UI tests
+
+`ui/` has two kinds of test and no unit tests. Write few tests, and favour integration.
+
+- **Integration** (`ui/tests/integrations/`, Vitest + Testing Library): render a page or component, stub `fetch`, act as the user and assert what they see or the navigation that follows.
+- **E2E** (`ui/e2e/`, Playwright): one journey per flow against the real `o11y` binary.
+- Never test a helper, store or component in isolation; reach it through the page that uses it.
+- Query by role or label, never by class or test id.

@@ -10,8 +10,6 @@
   let changing = $state(false)
   let temporary = $state.raw<SignIn>()
 
-  const link = 'self-start underline decoration-ink-muted underline-offset-[3px] transition-colors hover:decoration-ink'
-
   async function signIn(email: string, password: string) {
     try {
       await request('POST', '/api/login', { email, password })
@@ -36,11 +34,11 @@
   <div class='swap flex flex-col gap-6'>
     {#if changing}
       <ChangePasswordForm {temporary} ondone={backToSignIn} />
-      <p class='text-ink-muted'><button type='button' class={link} onclick={backToSignIn}>{t('password.back')}</button></p>
+      <p class='text-ink-muted'><button type='button' class='link-text' onclick={backToSignIn}>{t('password.back')}</button></p>
     {:else}
       <h1 class='text-headline font-medium'>{t('auth.sign_in_title')}</h1>
       <Credentials submit={t('auth.sign_in')} passwordAutocomplete='current-password' onsubmit={signIn} />
-      <p class='text-ink-muted'><button type='button' class={link} onclick={() => changing = true}>{t('password.link')}</button></p>
+      <p class='text-ink-muted'><button type='button' class='link-text' onclick={() => changing = true}>{t('password.link')}</button></p>
     {/if}
   </div>
 {/key}

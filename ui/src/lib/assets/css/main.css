@@ -211,6 +211,10 @@
   mask: var(--icon) center / contain no-repeat;
 }
 
+.link-text {
+  @apply self-start underline decoration-ink-muted underline-offset-[3px] transition-colors hover:decoration-ink;
+}
+
 .flash {
   animation: flash 1.6s cubic-bezier(0.16, 1, 0.3, 1);
 }

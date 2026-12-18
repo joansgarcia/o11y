@@ -96,6 +96,8 @@
     "password": "Password",
     "sign_in": "Sign in",
     "sign_in_title": "Sign in to o11y",
+    "show_password": "Show password",
+    "hide_password": "Hide password",
     "sign_out": "Sign out"
   },
   "bootstrap": {

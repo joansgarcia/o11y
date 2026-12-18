@@ -1,6 +1,7 @@
 <script lang='ts'>
   import type { ExceptionItem, Frame } from '../api'
   import { t, tp } from '../i18n/locale.svelte'
+  import { Checkbox } from './ui/index.ts'
 
   interface Props {
     exception: ExceptionItem
@@ -55,10 +56,7 @@
   ? `${t('event.caused_by')} ${title}`
   : title}</h3>
 {#if exception.raw_stack}
-  <label>
-    <input type='checkbox' bind:checked={showRaw} />
-    {t('event.raw_stack')}
-  </label>
+  <Checkbox bind:checked={showRaw} label={t('event.raw_stack')} />
 {/if}
 {#if showRaw}
   <pre>{exception.raw_stack}</pre>

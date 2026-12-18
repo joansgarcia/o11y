@@ -96,6 +96,8 @@
     "password": "Contraseña",
     "sign_in": "Iniciar sesión",
     "sign_in_title": "Inicia sesión en o11y",
+    "show_password": "Mostrar contraseña",
+    "hide_password": "Ocultar contraseña",
     "sign_out": "Cerrar sesión"
   },
   "bootstrap": {

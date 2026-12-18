@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { request } from '#lib/api.ts'
-  import { Button, Input } from '#lib/components/ui/index.ts'
+  import { Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
   import { takeSignIn } from '#lib/handover.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
 
@@ -47,8 +47,8 @@
   : t('password.intro')}</p>
 <form onsubmit={submit} novalidate>
   <Input name='email' label={t('auth.email')} type='email' autocomplete='username' value={temporary?.email ?? ''} error={fieldError('email')} required />
-  <Input name='current_password' label={t('password.current')} type='password' autocomplete='current-password' value={temporary?.password ?? ''} error={fieldError('current_password')} required />
-  <Input name='password' label={t('password.new')} type='password' autocomplete='new-password' error={fieldError('password')} required />
+  <PasswordInput name='current_password' label={t('password.current')} autocomplete='current-password' value={temporary?.password ?? ''} error={fieldError('current_password')} required />
+  <PasswordInput name='password' label={t('password.new')} autocomplete='new-password' error={fieldError('password')} required />
   {#if error}
     <p role='alert'>
       {error.code === 'invalid_credentials'

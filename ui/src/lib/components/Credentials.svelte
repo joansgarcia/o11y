@@ -1,6 +1,6 @@
 <script lang='ts'>
   import type { APIError } from '../api'
-  import { Button, Input } from '#lib/components/ui/index.ts'
+  import { Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
   import { errorMessage, fieldErrorMessage, t } from '../i18n/locale.svelte'
 
   interface Props {
@@ -40,7 +40,7 @@
 
 <form class='flex flex-col gap-4' onsubmit={send} novalidate>
   <Input name='email' label={t('auth.email')} type='email' autocomplete='username' error={fieldError('email')} required />
-  <Input name='password' label={t('auth.password')} type='password' autocomplete={passwordAutocomplete} error={fieldError('password')} required />
+  <PasswordInput name='password' label={t('auth.password')} autocomplete={passwordAutocomplete} error={fieldError('password')} required />
   {#if error}
     <p role='alert'>{errorMessage(error.code)}</p>
   {/if}

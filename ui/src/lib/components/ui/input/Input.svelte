@@ -1,10 +1,12 @@
 <script lang='ts'>
   import type { InputRootProps } from 'bits-ui'
+  import type { Snippet } from 'svelte'
   import { Input } from 'bits-ui'
 
   type Props = InputRootProps & {
     label?: string
     error?: string | undefined
+    trailing?: Snippet
   }
 
   let {
@@ -13,6 +15,7 @@
     class: className,
     label,
     error,
+    trailing,
     type,
     id: idProp,
     ...rest
@@ -23,7 +26,7 @@
   const errorId = $derived(`${id}-error`)
 </script>
 
-{#snippet control()}
+{#snippet field()}
   <Input.Root
     bind:ref
     bind:value
@@ -35,11 +38,23 @@
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error ? errorId : undefined}
     class={[
+      trailing && 'w-full pr-control',
       'h-control rounded-control border border-ink bg-panel px-3 text-sm text-ink transition-colors aria-invalid:border-2 aria-invalid:border-error disabled:cursor-not-allowed disabled:opacity-50',
       className,
     ]}
     {...rest}
   />
+{/snippet}
+
+{#snippet control()}
+  {#if trailing}
+    <div class='relative'>
+      {@render field()}
+      {@render trailing()}
+    </div>
+  {:else}
+    {@render field()}
+  {/if}
 {/snippet}
 
 {#if label || error}

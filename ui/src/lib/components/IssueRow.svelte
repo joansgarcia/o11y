@@ -6,6 +6,7 @@
   import { formatNumber } from '../format'
   import { t } from '../i18n/locale.svelte'
   import Time from './Time.svelte'
+  import { Chip, Level } from './ui/index.ts'
 
   interface Props {
     issue: IssueItem
@@ -14,12 +15,6 @@
   }
 
   const newForMs = 3600 * 1000
-
-  const levelStyle: Record<IssueItem['level'], string> = {
-    fatal: 'bg-error px-1.5 font-semibold text-on-error',
-    error: 'font-medium text-error-text',
-    warning: 'font-medium text-warning-text',
-  }
 
   const { issue, project, flashes }: Props = $props()
 
@@ -38,19 +33,16 @@
 
 <tr class='hover:bg-sunken max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-3 max-md:gap-y-1 max-md:border-b max-md:border-line max-md:px-3 max-md:py-2.5 max-md:[&>td]:border-0 max-md:[&>td]:p-0' {@attach flash} onanimationend={event => event.currentTarget.classList.remove('flash')}>
   <td class='level {issue.level}'>
-    <span class={['inline-flex items-center gap-1.5 rounded-chip font-mono text-sm', levelStyle[issue.level]]}>
-      <span aria-hidden='true' class='size-1.5 rounded-full bg-current'></span>
-      {issue.level}
-    </span>
+    <Level level={issue.level} />
   </td>
   <td class='w-full max-md:order-first max-md:basis-full md:max-w-0 md:min-w-80'>
     <div class='flex flex-wrap items-center gap-x-2 gap-y-1'>
       <a class='title font-medium text-ink no-underline hover:underline' href={resolve('/(app)/issues/[id]', { id: issue.id })}>{issue.title}</a>
       {#if isRegressed(issue)}
-        <span class='mark regression rounded-chip border border-error bg-error-wash px-1.5 text-sm font-medium text-error-text'>{t('issues.regression')}</span>
+        <Chip variant='regression' class='mark regression'>{t('issues.regression')}</Chip>
       {/if}
       {#if isNew}
-        <span class='mark new rounded-chip border border-line px-1.5 text-sm font-medium text-ink-muted'>{t('issues.new')}</span>
+        <Chip variant='new' class='mark new'>{t('issues.new')}</Chip>
       {/if}
     </div>
     {#if issue.culprit}

@@ -1,6 +1,6 @@
 <script lang='ts'>
   import type { AdminItem } from '../api'
-  import { Button, Input } from '#lib/components/ui/index.ts'
+  import { Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
   import { formatDate } from '../format'
   import { t } from '../i18n/locale.svelte'
 
@@ -64,7 +64,7 @@
     {:else if mode === 'reset'}
       <form onsubmit={reset} aria-label={t('admins.reset_label', { email: admin.email })} novalidate>
         <p>{t('admins.reset_warning')}</p>
-        <Input name='password' label={t('admins.new_temporary')} type='password' autocomplete='new-password' error={fieldError('password')} required />
+        <PasswordInput name='password' label={t('admins.new_temporary')} autocomplete='new-password' error={fieldError('password')} required />
         <Button variant='primary' type='submit' disabled={busy}>{t('admins.reset_submit')}</Button>
         <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
       </form>

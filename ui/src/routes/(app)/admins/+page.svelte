@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import AdminRow from '#lib/components/AdminRow.svelte'
-  import { Button, Input } from '#lib/components/ui/index.ts'
+  import { Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
   import { failWith, leave } from '#lib/session.ts'
 
@@ -136,7 +136,7 @@
 <form onsubmit={create} novalidate>
   <Input name='email' label={t('auth.email')} type='email' autocomplete='off' error={fieldError(undefined, 'email')} required />
   <Input name='name' label={t('admins.name_optional')} type='text' autocomplete='off' error={fieldError(undefined, 'name')} />
-  <Input name='password' label={t('admins.temporary_password')} type='password' autocomplete='new-password' error={fieldError(undefined, 'password')} required />
+  <PasswordInput name='password' label={t('admins.temporary_password')} autocomplete='new-password' error={fieldError(undefined, 'password')} required />
   {#if error && errorSource === undefined}
     <p role='alert'>{errorMessage(error.code)}</p>
   {/if}

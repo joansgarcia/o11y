@@ -4,7 +4,7 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import IssueRow from '#lib/components/IssueRow.svelte'
-  import { Button, Input, Tabs } from '#lib/components/ui/index.ts'
+  import { Button, Input, Select, Tabs } from '#lib/components/ui/index.ts'
   import { formatNumber } from '#lib/format.ts'
   import { errorMessage, t, tp } from '#lib/i18n/locale.svelte.ts'
   import { subscribe } from '#lib/realtime.ts'
@@ -100,20 +100,20 @@
       </label>
       <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
         {t('issues.project')}
-        <select class='min-w-0 flex-1' value={store.view.project} onchange={event => store.show({ project: event.currentTarget.value })}>
+        <Select class='min-w-0 flex-1' value={store.view.project} onchange={event => store.show({ project: event.currentTarget.value })}>
           <option value="">{t('issues.all_projects')}</option>
           {#each projects as project (project.id)}
             <option value={project.id}>{project.name}</option>
           {/each}
-        </select>
+        </Select>
       </label>
       <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
         {t('issues.sort.label')}
-        <select class='min-w-0 flex-1' value={store.view.sort} onchange={event => store.show({ sort: event.currentTarget.value as IssueSort })}>
+        <Select class='min-w-0 flex-1' value={store.view.sort} onchange={event => store.show({ sort: event.currentTarget.value as IssueSort })}>
           {#each sorts as sort (sort)}
             <option value={sort}>{t(`issues.sort.${sort}`)}</option>
           {/each}
-        </select>
+        </Select>
       </label>
     </div>
   </div>

@@ -39,6 +39,7 @@ test('an Admin installs o11y, watches an Issue arrive and opens it', async ({
   const key =
     await test.step('creates a Project and reads its Ingest Key', async () => {
       await page.getByRole('link', { name: 'Projects' }).click()
+      await page.getByRole('button', { name: 'New Project' }).click()
       await page.getByLabel('Name').fill('Checkout')
       await page.getByLabel(/^Slug/).fill('checkout')
       await page.getByRole('button', { name: 'Create Project' }).click()

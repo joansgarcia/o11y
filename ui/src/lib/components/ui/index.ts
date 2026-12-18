@@ -1,5 +1,6 @@
 import { Tabs as BitsTabs } from 'bits-ui'
 import Alert from './Alert.svelte'
+import Breadcrumb from './Breadcrumb.svelte'
 import Button from './Button.svelte'
 import Checkbox from './Checkbox.svelte'
 import Chip from './Chip.svelte'
@@ -9,6 +10,7 @@ import EmptyState from './EmptyState.svelte'
 import FilterChip from './FilterChip.svelte'
 import Input from './Input.svelte'
 import Link from './Link.svelte'
+import Modal from './Modal.svelte'
 import Nav from './Nav.svelte'
 import NavLink from './NavLink.svelte'
 import Pagination from './Pagination.svelte'
@@ -31,6 +33,7 @@ const Tabs = {
 
 export {
   Alert,
+  Breadcrumb,
   Button,
   Checkbox,
   Chip,
@@ -40,6 +43,7 @@ export {
   FilterChip,
   Input,
   Link,
+  Modal,
   Nav,
   NavLink,
   notify,

@@ -35,7 +35,7 @@
 
   const fail = failWith(err => error = err)
 
-  const focused = $derived(page.route.id === '/(app)/issues/[id]')
+  const focused = $derived(page.route.id === '/(app)/issues/[id]' || page.route.id === '/(app)/projects/[id]')
 
   function isCurrent(href: string): boolean {
     return page.url.pathname.startsWith(href)

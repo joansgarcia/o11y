@@ -26,7 +26,13 @@
     "new": "Nuevo Project",
     "name": "Nombre",
     "slug": "Slug (a-z, 0-9 y -)",
-    "create": "Crear Project"
+    "create": "Crear Project",
+    "new_description": "Cada Project tiene sus propias Ingest Keys para enviar Events.",
+    "slug_column": "Slug",
+    "empty_text": "Crea uno para obtener una Ingest Key y empezar a recibir Events.",
+    "count_one": "{{ count }} Project",
+    "count_other": "{{ count }} Projects",
+    "intro": "Cada Project recibe Events con sus propias Ingest Keys."
   },
   "project": {
     "back": "Todos los Projects",
@@ -39,7 +45,12 @@
     "delete_title": "Borrar Project",
     "delete_warning": "El Project deja de recibir Events al instante y sus Events e Issues se borran para siempre.",
     "delete_confirm": "Escribe {{ slug }} para confirmar",
-    "delete": "Borrar Project"
+    "delete": "Borrar Project",
+    "breadcrumb": "Ruta de navegación",
+    "general": "General",
+    "ingest": "Ingesta",
+    "ingest_description": "Controla qué puede llevar cada Event y cuántos acepta el Project.",
+    "intro": "Gestiona las Ingest Keys que envían Events a este Project y sus ajustes."
   },
   "keys": {
     "title": "Ingest Keys",
@@ -56,7 +67,13 @@
     "cancel": "Cancelar",
     "key": "Key",
     "created": "Creada",
-    "new_key": "Nueva Ingest Key \"{{ label }}\". Cópiala ahora: la lista solo muestra sus últimos dígitos."
+    "new_key": "Ingest Key \"{{ label }}\". Cópiala ahora: la lista solo muestra sus últimos dígitos.",
+    "description": "Los SDKs envían Events con una Ingest Key. Cada key pertenece a este Project.",
+    "create_description": "Una etiqueta te dice qué SDK o entorno usa la key.",
+    "new_title": "Copia tu Ingest Key",
+    "copy": "Copiar key",
+    "copied": "Copiada",
+    "done": "Listo"
   },
   "admins": {
     "title": "Admins",
@@ -84,7 +101,8 @@
     "delete": "Eliminar",
     "delete_label": "Eliminar {{ email }}",
     "delete_warning": "Pierde el acceso de inmediato.",
-    "delete_confirm": "Sí, eliminar"
+    "delete_confirm": "Sí, eliminar",
+    "new_description": "Crea una contraseña temporal; el Admin debe cambiarla en su primer acceso."
   },
   "auth": {
     "tagline": "Captura, agrupa y diagnostica errores de aplicación en tiempo real.",

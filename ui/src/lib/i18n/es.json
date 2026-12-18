@@ -99,6 +99,9 @@
   "auth": {
     "tagline": "Captura, agrupa y diagnostica errores de aplicación en tiempo real.",
     "self_hosted": "Autoalojado · tus datos se quedan en este servidor",
+    "flow_event": "Una ocurrencia de un fallo, enviada por un SDK con su stack trace y breadcrumbs.",
+    "flow_issue": "Events equivalentes agrupados en un solo problema, con un conteo y un ciclo de vida.",
+    "flow_regression": "Un Issue resuelto se reabre cuando llega un nuevo Event.",
     "email": "Email",
     "password": "Contraseña",
     "sign_in": "Iniciar sesión",

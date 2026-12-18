@@ -342,10 +342,6 @@ A pulsing 8px dot next to the page title with muted 0.875rem text: `success` whi
 
 Inline links are underlined in `ink-muted` at a 3px offset, and the underline turns ink on hover.
 
-## Screens
-
-Screen compositions (Issues list, Issue detail, Projects, Admins, auth, feedback states) live in `docs/design/screens.md`.
-
 ## Brutalist Seasoning
 
 The only allowed static traits, counted toward the Dosage Rule:

@@ -24,4 +24,4 @@
 
 <h1>{t('auth.sign_in_title')}</h1>
 <Credentials submit={t('auth.sign_in')} passwordAutocomplete='current-password' onsubmit={signIn} />
-<Link href={resolve('/(auth)/password')}>{t('password.link')}</Link>
+<p class='text-ink-muted'><Link href={resolve('/(auth)/password')}>{t('password.link')}</Link></p>

@@ -3,6 +3,7 @@
   import { formatOffset } from '../format'
   import { t } from '../i18n/locale.svelte'
   import Time from './Time.svelte'
+  import { Table } from './ui/index.ts'
 
   interface Props {
     breadcrumbs: Breadcrumb[]
@@ -20,9 +21,9 @@
 </script>
 
 {#if breadcrumbs.length}
-  <section>
-    <h2 id='breadcrumbs'>{t('event.breadcrumbs')}</h2>
-    <table aria-labelledby='breadcrumbs'>
+  <section class='w-full'>
+    <h2 id='breadcrumbs' class='mb-3'>{t('event.breadcrumbs')}</h2>
+    <Table aria-labelledby='breadcrumbs'>
       <thead>
         <tr>
           <th>{t('event.time')}</th>
@@ -36,8 +37,8 @@
         {#each breadcrumbs.toReversed() as breadcrumb (breadcrumb)}
           <tr>
             <td><Time value={breadcrumb.timestamp} format={timeFormat} /></td>
-            <td>{formatOffset(breadcrumb.timestamp, since)}</td>
-            <td>{breadcrumb.type}</td>
+            <td class='font-mono'>{formatOffset(breadcrumb.timestamp, since)}</td>
+            <td class='font-mono'>{breadcrumb.type}</td>
             <td>{breadcrumb.message}</td>
             <td><code>{breadcrumb.data
               ? JSON.stringify(breadcrumb.data)
@@ -45,6 +46,6 @@
           </tr>
         {/each}
       </tbody>
-    </table>
+    </Table>
   </section>
 {/if}

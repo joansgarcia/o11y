@@ -3,8 +3,9 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import AdminRow from '#lib/components/AdminRow.svelte'
-  import { Button, Input, notify, PasswordInput, Table } from '#lib/components/ui/index.ts'
-  import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
+  import Band from '#lib/components/Band.svelte'
+  import { Alert, Button, Input, notify, PasswordInput, Table } from '#lib/components/ui/index.ts'
+  import { errorMessage, fieldErrorMessage, t, tp } from '#lib/i18n/locale.svelte.ts'
   import { failWith, leave } from '#lib/session.ts'
 
   let admins = $state.raw<AdminItem[]>()
@@ -105,41 +106,52 @@
   })
 </script>
 
-<h1>{t('admins.title')}</h1>
-<p>{t('admins.intro')}</p>
+<Band>
+  <div class='flex flex-wrap items-baseline gap-3'>
+    <h1>{t('admins.title')}</h1>
+    {#if admins}
+      <span class='font-mono text-sm text-ink-muted'>{tp('admins.count', admins.length)}</span>
+    {/if}
+  </div>
+  <p class='text-ink-muted'>{t('admins.intro')}</p>
+</Band>
 {#if admins}
-  <Table class='admins'>
-    <thead>
-      <tr>
-        <th scope='col'>{t('auth.email')}</th>
-        <th scope='col'>{t('admins.name')}</th>
-        <th scope='col'>{t('admins.created')}</th>
-        <th scope='col'>{t('admins.status')}</th>
-        <th scope='col'></th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each admins as admin (admin.id)}
-        <AdminRow
-          {admin}
-          self={admin.id === self}
-          {busy}
-          fieldError={field => fieldError(admin.id, field)}
-          onupdate={(email, name) => update(admin, email, name)}
-          onresetpassword={password => resetPassword(admin, password)}
-          ondelete={() => remove(admin)}
-        />
-      {/each}
-    </tbody>
-  </Table>
+  <div class='mx-auto max-w-page px-6 py-5'>
+    <Table class='admins'>
+      <thead>
+        <tr>
+          <th scope='col'>{t('auth.email')}</th>
+          <th scope='col'>{t('admins.name')}</th>
+          <th scope='col'>{t('admins.created')}</th>
+          <th scope='col'>{t('admins.status')}</th>
+          <th scope='col'></th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each admins as admin (admin.id)}
+          <AdminRow
+            {admin}
+            self={admin.id === self}
+            {busy}
+            fieldError={field => fieldError(admin.id, field)}
+            onupdate={(email, name) => update(admin, email, name)}
+            onresetpassword={password => resetPassword(admin, password)}
+            ondelete={() => remove(admin)}
+          />
+        {/each}
+      </tbody>
+    </Table>
+  </div>
 {/if}
-<h2>{t('admins.new')}</h2>
-<form onsubmit={create} novalidate>
-  <Input name='email' label={t('auth.email')} type='email' autocomplete='off' error={fieldError(undefined, 'email')} required />
-  <Input name='name' label={t('admins.name_optional')} type='text' autocomplete='off' error={fieldError(undefined, 'name')} />
-  <PasswordInput name='password' label={t('admins.temporary_password')} autocomplete='new-password' error={fieldError(undefined, 'password')} required />
+<Band tone='canvas' inner='flex-col items-stretch justify-start'>
+  <h2>{t('admins.new')}</h2>
+  <form class='flex flex-wrap items-start gap-4' onsubmit={create} novalidate>
+    <Input name='email' label={t('auth.email')} type='email' autocomplete='off' error={fieldError(undefined, 'email')} required />
+    <Input name='name' label={t('admins.name_optional')} type='text' autocomplete='off' error={fieldError(undefined, 'name')} />
+    <PasswordInput name='password' label={t('admins.temporary_password')} autocomplete='new-password' error={fieldError(undefined, 'password')} required />
+    <Button variant='primary' type='submit' class='sm:mt-7' disabled={busy}>{t('admins.create')}</Button>
+  </form>
   {#if error && errorSource === undefined}
-    <p role='alert'>{errorMessage(error.code)}</p>
+    <Alert>{errorMessage(error.code)}</Alert>
   {/if}
-  <Button variant='primary' type='submit' disabled={busy}>{t('admins.create')}</Button>
-</form>
+</Band>

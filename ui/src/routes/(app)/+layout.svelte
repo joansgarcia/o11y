@@ -5,6 +5,7 @@
   import { page } from '$app/state'
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
+  import Band from '#lib/components/Band.svelte'
   import LocaleSelect from '#lib/components/LocaleSelect.svelte'
   import Logo from '#lib/components/Logo.svelte'
   import ThemeToggle from '#lib/components/ThemeToggle.svelte'
@@ -84,9 +85,9 @@
     </div>
   </div>
 </header>
-<main class='mx-auto max-w-page px-6 py-6'>
+<main>
   {#if error}
-    <Alert class='mb-4'>{errorMessage(error.code)}</Alert>
+    <Band><Alert class='w-full'>{errorMessage(error.code)}</Alert></Band>
   {/if}
   {@render children()}
 </main>

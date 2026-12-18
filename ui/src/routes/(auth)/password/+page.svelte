@@ -42,10 +42,10 @@
 </script>
 
 <h1>{t('password.title')}</h1>
-<p>{temporary
+<p class='text-ink-muted'>{temporary
   ? t('password.temporary')
   : t('password.intro')}</p>
-<form onsubmit={submit} novalidate>
+<form class='flex flex-col gap-4' onsubmit={submit} novalidate>
   <Input name='email' label={t('auth.email')} type='email' autocomplete='username' value={temporary?.email ?? ''} error={fieldError('email')} required />
   <PasswordInput name='current_password' label={t('password.current')} autocomplete='current-password' value={temporary?.password ?? ''} error={fieldError('current_password')} required />
   <PasswordInput name='password' label={t('password.new')} autocomplete='new-password' error={fieldError('password')} required />
@@ -56,6 +56,6 @@
         : errorMessage(error.code)}
     </Alert>
   {/if}
-  <Button variant='primary' type='submit' disabled={busy}>{t('password.submit')}</Button>
+  <Button variant='primary' type='submit' class='justify-center' disabled={busy}>{t('password.submit')}</Button>
 </form>
-<Link href={resolve('/(auth)/login')}>{t('password.back')}</Link>
+<p class='text-ink-muted'><Link href={resolve('/(auth)/login')}>{t('password.back')}</Link></p>

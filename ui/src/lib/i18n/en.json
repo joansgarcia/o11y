@@ -70,6 +70,9 @@
   },
   "admins": {
     "title": "Admins",
+    "you": "you",
+    "count_one": "{{ count }} Admin",
+    "count_other": "{{ count }} Admins",
     "intro": "Every Admin can manage Projects and the other Admins.",
     "name": "Name",
     "name_optional": "Name (optional)",
@@ -94,6 +97,8 @@
     "delete_confirm": "Yes, delete"
   },
   "auth": {
+    "tagline": "Capture, group and diagnose application errors in real time.",
+    "self_hosted": "Self-hosted · your data stays on this server",
     "email": "Email",
     "password": "Password",
     "sign_in": "Sign in",

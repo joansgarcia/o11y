@@ -70,6 +70,9 @@
   },
   "admins": {
     "title": "Admins",
+    "you": "tú",
+    "count_one": "{{ count }} Admin",
+    "count_other": "{{ count }} Admins",
     "intro": "Todos los Admins pueden gestionar los Projects y a los demás Admins.",
     "name": "Nombre",
     "name_optional": "Nombre (opcional)",
@@ -94,6 +97,8 @@
     "delete_confirm": "Sí, eliminar"
   },
   "auth": {
+    "tagline": "Captura, agrupa y diagnostica errores de aplicación en tiempo real.",
+    "self_hosted": "Autoalojado · tus datos se quedan en este servidor",
     "email": "Email",
     "password": "Contraseña",
     "sign_in": "Iniciar sesión",

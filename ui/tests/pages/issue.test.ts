@@ -34,7 +34,7 @@ it('shows the header of the Issue and its latest Event', async () => {
 
   expect(await screen.findByRole('heading', { name: 'TypeError: x is undefined' })).toBeTruthy()
   for (const text of [
-    'render @ app.js',
+    'render',
     'Checkout',
     '12,345',
     'Regression',
@@ -130,7 +130,7 @@ it('shows every context field the Event has', async () => {
     extra: { cart: 7 },
   }))
   showIssue()
-  await screen.findByText('event-3')
+  await openTab('Context')
 
   for (const text of [
     'staging',
@@ -187,8 +187,8 @@ it('shows the cause chain with only In-app frames until the vendor ones are unfo
 
   expect(await screen.findByRole('heading', { name: 'CheckoutError: payment failed' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Caused by TypeError: card is undefined' })).toBeTruthy()
-  expect(screen.getByText('pay @ src/pay.js:10:4').closest('details')).toBeNull()
-  const vendor = screen.getByText('dispatch @ node_modules/redux.js:7').closest('details')!
+  expect(screen.getByText('src/pay.js:10:4').closest('details')).toBeNull()
+  const vendor = screen.getByText('node_modules/redux.js:7').closest('details')!
   expect(vendor.open).toBe(false)
   expect(screen.getByText('node_modules/zone.js').closest('details')).toBe(vendor)
 
@@ -217,11 +217,11 @@ it('swaps the frames for the raw stack and back', async () => {
   fireEvent.click(toggle)
 
   expect(await screen.findByText(/at render/)).toBeTruthy()
-  expect(screen.queryByText('render @ src/app.js')).toBeNull()
+  expect(screen.queryByText('src/app.js')).toBeNull()
 
   fireEvent.click(toggle)
 
-  expect(await screen.findByText('render @ src/app.js')).toBeTruthy()
+  expect(await screen.findByText('src/app.js')).toBeTruthy()
 })
 
 it('shows another Event with its frames, not the raw stack the last one was left on', async () => {
@@ -244,7 +244,7 @@ it('shows another Event with its frames, not the raw stack the last one was left
   fireEvent.click(screen.getByRole('button', { name: 'Older' }))
   await screen.findByText('event-2')
 
-  expect(screen.getByText('render @ src/app.js')).toBeTruthy()
+  expect(screen.getByText('src/app.js')).toBeTruthy()
   expect(screen.queryByText(/at render/)).toBeNull()
 })
 
@@ -260,6 +260,7 @@ it('lists the Breadcrumbs from the newest, with their offset from the Event', as
     ],
   }))
   showIssue()
+  await openTab('Breadcrumbs')
 
   const table = await screen.findByRole('table', { name: 'Breadcrumbs' })
   const rows = within(table).getAllByRole('row').slice(1)
@@ -279,12 +280,18 @@ it('lists the Breadcrumbs from the newest, with their offset from the Event', as
 it('shows why the Event was grouped into the Issue', async () => {
   fakeAPI(issueRoutes())
   showIssue()
+  await openTab('Context')
 
   expect(await screen.findByRole('heading', { name: 'Grouping' })).toBeTruthy()
   expect(screen.getByText('type: TypeError')).toBeTruthy()
   expect(screen.getByText('frame: render @ src/app.js')).toBeTruthy()
   expect(screen.getByText('grouping_version').nextElementSibling?.textContent).toBe('7')
 })
+
+async function openTab(name: string) {
+  fireEvent.mouseDown(await screen.findByRole('tab', { name }))
+  fireEvent.click(screen.getByRole('tab', { name }))
+}
 
 function showIssue(id = 'i1') {
   showPage(Issue, `/issues/${id}`, { id })
@@ -296,7 +303,7 @@ function issue(fields: Record<string, unknown> = {}) {
     project_id: 'p1',
     status: 'open',
     title: 'TypeError: x is undefined',
-    culprit: 'render @ app.js',
+    culprit: 'render',
     level: 'error',
     event_count: 12345,
     user_count: 3,

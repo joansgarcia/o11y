@@ -4,14 +4,14 @@
   const { version, components }: { version: number, components: string[] } = $props()
 </script>
 
-<section>
+<section class='flex w-full flex-col gap-3 border-t border-line pt-5'>
   <h2>{t('event.grouping')}</h2>
-  <dl>
-    <dt>grouping_version</dt>
-    <dd>{version}</dd>
+  <dl class='grid grid-cols-[max-content_1fr] gap-x-6'>
+    <dt class='font-mono text-ink-muted'>grouping_version</dt>
+    <dd class='font-mono'>{version}</dd>
   </dl>
   <h3>{t('event.components')}</h3>
-  <ol>
+  <ol class='flex list-inside list-decimal flex-col gap-1'>
     {#each components as component, index (index)}
       <li><code>{component}</code></li>
     {/each}

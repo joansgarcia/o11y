@@ -11,7 +11,6 @@ export default eslint(
       'ui/build/**',
       'ui/.svelte-kit/**',
       'ui/index.html',
-      'docs/design/**',
       'o11y_data/**',
     ],
   },

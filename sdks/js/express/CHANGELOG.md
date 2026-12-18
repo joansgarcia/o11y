@@ -1,5 +1,11 @@
 # @geto11y/express
 
+## 0.2.0
+
+### Minor Changes
+
+- 8a3646b: Add `asyncHandler()` so rejected `async` routes reach the error handler in Express 4, and a README.
+
 ## 0.1.0
 
 ### Minor Changes

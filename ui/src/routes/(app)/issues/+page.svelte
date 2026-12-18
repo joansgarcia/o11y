@@ -43,6 +43,7 @@
   const fail = failWith(err => error = err)
   const store = createIssuesStore(fail, () => error = undefined)
   const paged = $derived(store.hasPrevious || store.hasNext)
+  const projectNames = $derived(new Map(projects.map(project => [project.id, project.name])))
 
   function loadProjects() {
     request<{ projects: ProjectItem[] }>('GET', '/api/projects')
@@ -57,10 +58,6 @@
       if (text !== store.view.search)
         store.show({ search: text })
     }, searchDelayMs)
-  }
-
-  function nameProject(id: string): string {
-    return projects.find(p => p.id === id)?.name ?? ''
   }
 
   onMount(() => {
@@ -135,15 +132,15 @@
     </div>
   </Band>
   {#if store.counts}
-    <Tabs.Content value={store.view.tab} class='mx-auto flex max-w-page flex-col gap-3 px-6 py-5'>
+    <Tabs.Content value={store.view.tab} class='mx-auto flex max-w-page flex-col gap-3 px-6 py-4'>
       {#if !paged}
         <p class='text-sm text-ink-muted'>{tp('issues.count', store.issues.length)}</p>
       {/if}
       {#if store.issues.length > 0}
-        <Table class='issues'>
+        <Table class={['issues transition-opacity duration-200', store.loading && 'opacity-60']} aria-busy={store.loading}>
           <thead>
             <tr>
-              <th scope='col' class='w-24'>{t('issues.column.level')}</th>
+              <th scope='col' class='w-28'>{t('issues.column.level')}</th>
               <th scope='col'>{t('issues.column.issue')}</th>
               <th scope='col'>{t('issues.column.project')}</th>
               <th scope='col' class='text-right'>{t('issues.column.events')}</th>
@@ -154,7 +151,7 @@
           </thead>
           <tbody>
             {#each store.issues as issue (issue.id)}
-              <IssueRow {issue} project={nameProject(issue.project_id)} flashes={store.countFlashes(issue.id)} />
+              <IssueRow {issue} project={projectNames.get(issue.project_id) ?? ''} flashes={store.countFlashes(issue.id)} />
             {/each}
           </tbody>
         </Table>

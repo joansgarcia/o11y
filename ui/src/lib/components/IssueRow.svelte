@@ -37,7 +37,7 @@
   </td>
   <td class='w-full max-md:order-first max-md:basis-full md:max-w-0 md:min-w-80'>
     <div class='flex flex-wrap items-center gap-x-2 gap-y-1'>
-      <a class='title font-medium text-ink no-underline hover:underline' href={resolve('/(app)/issues/[id]', { id: issue.id })}>{issue.title}</a>
+      <a class='title font-semibold text-ink no-underline hover:underline focus-visible:underline' href={resolve('/(app)/issues/[id]', { id: issue.id })}>{issue.title}</a>
       {#if isRegressed(issue)}
         <Chip variant='regression' class='mark regression'>{t('issues.regression')}</Chip>
       {/if}

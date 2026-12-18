@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T19:31:51+00:00",
+  "generatedAt": "2026-12-18T20:32:26.404045+00:00",
   "title": "Design System: o11y",
   "extensions": {
     "colorMeta": {
@@ -75,9 +75,9 @@
       "line": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "light-dark(oklch(0.888 0.006 95), oklch(0.27 0.006 286))",
-        "light": "oklch(0.888 0.006 95)",
-        "dark": "oklch(0.27 0.006 286)",
+        "canonical": "#9992",
+        "light": "#9992",
+        "dark": "#9992",
         "tonalRamp": [
           "oklch(0.15 0.003 286)",
           "oklch(0.26 0.004 286)",

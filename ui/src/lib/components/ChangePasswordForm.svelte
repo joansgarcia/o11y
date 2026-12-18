@@ -1,13 +1,16 @@
 <script lang='ts'>
   import type { APIError } from '#lib/api.ts'
-  import { goto } from '$app/navigation'
-  import { resolve } from '$app/paths'
+  import type { SignIn } from '#lib/handover.ts'
   import { request } from '#lib/api.ts'
-  import { Alert, Button, Input, Link, PasswordInput } from '#lib/components/ui/index.ts'
-  import { takeSignIn } from '#lib/handover.ts'
+  import { Alert, Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
 
-  const temporary = takeSignIn()
+  interface Props {
+    temporary?: SignIn | undefined
+    ondone: () => void
+  }
+
+  const { temporary, ondone }: Props = $props()
 
   let error = $state.raw<APIError>()
   let busy = $state(false)
@@ -30,7 +33,7 @@
         current_password: String(form.get('current_password') ?? ''),
         password: String(form.get('password') ?? ''),
       })
-      await goto(resolve('/(auth)/login'), { replace: true })
+      ondone()
     }
     catch (err) {
       error = err as APIError
@@ -41,7 +44,7 @@
   }
 </script>
 
-<h1>{t('password.title')}</h1>
+<h1 class='text-headline font-medium'>{t('password.title')}</h1>
 <p class='text-ink-muted'>{temporary
   ? t('password.temporary')
   : t('password.intro')}</p>
@@ -58,4 +61,3 @@
   {/if}
   <Button variant='primary' type='submit' class='justify-center' disabled={busy}>{t('password.submit')}</Button>
 </form>
-<p class='text-ink-muted'><Link href={resolve('/(auth)/login')}>{t('password.back')}</Link></p>

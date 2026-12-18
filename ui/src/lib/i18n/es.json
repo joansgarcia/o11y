@@ -161,7 +161,19 @@
     "status": "Estado",
     "resolve": "Resolver",
     "ignore": "Ignorar",
-    "reopen": "Reabrir"
+    "reopen": "Reabrir",
+    "users_none": "Sin Users reportados",
+    "not_found_title": "Issue no encontrado",
+    "not_found_text": "No existe o se eliminó. Vuelve a la lista para elegir otro.",
+    "summary": "Resumen",
+    "actions": "Acciones",
+    "state": {
+      "open": "Aún requiere atención.",
+      "resolved": "Corregido. Si vuelve a ocurrir se reabre como Regresión.",
+      "ignored": "Silenciado. No pide atención."
+    },
+    "since": "desde",
+    "location": "Ubicación"
   },
   "event": {
     "navigation": "Events del Issue",
@@ -196,7 +208,35 @@
     "message": "Mensaje",
     "data": "Datos",
     "grouping": "Agrupado",
-    "components": "Componentes del Group Key"
+    "components": "Componentes del Group Key",
+    "empty": {
+      "exception_title": "Sin stack trace en este Event",
+      "exception_text": "El SDK no envió detalles de la excepción. Captura el objeto de error, no solo su mensaje.",
+      "frames_title": "Sin frames en esta excepción",
+      "frames_text": "Solo llegaron el tipo y el mensaje. Activa los stack traces o sube source maps.",
+      "breadcrumbs_title": "Sin Breadcrumbs",
+      "breadcrumbs_text": "El SDK no registró pasos previos al error. Activa los Breadcrumbs en su configuración.",
+      "context_title": "Sin contexto",
+      "context_text": "Este Event no trae environment, release, petición ni tags.",
+      "components_title": "Sin componentes del Group Key",
+      "components_text": "Este Event se agrupó sin componentes.",
+      "events_title": "Aún no hay Events",
+      "events_text": "No hay Events guardados. Los nuevos aparecerán aquí.",
+      "event_not_found_title": "Event no encontrado",
+      "event_not_found_text": "No existe o ya no existe."
+    },
+    "received": "Recibido",
+    "retry": "Reintentar",
+    "group": {
+      "event": "Event",
+      "release": "Release",
+      "request": "Petición",
+      "user": "User",
+      "platform": "Plataforma"
+    },
+    "not_reported": "No reportado por el SDK: {{ fields }}.",
+    "viewing": "Event",
+    "oldest": "Más antiguo"
   },
   "errors": {
     "unknown": "Algo salió mal ({{ code }}).",

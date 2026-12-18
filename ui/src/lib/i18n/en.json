@@ -161,7 +161,19 @@
     "status": "Status",
     "resolve": "Resolve",
     "ignore": "Ignore",
-    "reopen": "Reopen"
+    "reopen": "Reopen",
+    "users_none": "No Users reported",
+    "not_found_title": "Issue not found",
+    "not_found_text": "It does not exist, or it was deleted. Go back to the list to pick another.",
+    "summary": "Summary",
+    "actions": "Actions",
+    "state": {
+      "open": "Still needs attention.",
+      "resolved": "Fixed. If it happens again it reopens as a Regression.",
+      "ignored": "Muted. It does not ask for attention."
+    },
+    "since": "since",
+    "location": "Location"
   },
   "event": {
     "navigation": "Events of the Issue",
@@ -196,7 +208,35 @@
     "message": "Message",
     "data": "Data",
     "grouping": "Grouping",
-    "components": "Group Key components"
+    "components": "Group Key components",
+    "empty": {
+      "exception_title": "No stack trace in this Event",
+      "exception_text": "The SDK sent no exception details. Capture the error object, not only its message.",
+      "frames_title": "No frames in this exception",
+      "frames_text": "Only the type and message arrived. Enable stack traces or upload source maps.",
+      "breadcrumbs_title": "No Breadcrumbs",
+      "breadcrumbs_text": "The SDK recorded no steps before the error. Enable Breadcrumbs in its configuration.",
+      "context_title": "No context",
+      "context_text": "No environment, release, request or tags came with this Event.",
+      "components_title": "No Group Key components",
+      "components_text": "This Event was grouped without components.",
+      "events_title": "No Events yet",
+      "events_text": "No stored Events. New ones will show up here.",
+      "event_not_found_title": "Event not found",
+      "event_not_found_text": "It does not exist, or no longer exists."
+    },
+    "received": "Received",
+    "retry": "Retry",
+    "group": {
+      "event": "Event",
+      "release": "Release",
+      "request": "Request",
+      "user": "User",
+      "platform": "Platform"
+    },
+    "not_reported": "Not reported by the SDK: {{ fields }}.",
+    "viewing": "Event",
+    "oldest": "Oldest"
   },
   "errors": {
     "unknown": "Something went wrong ({{ code }}).",

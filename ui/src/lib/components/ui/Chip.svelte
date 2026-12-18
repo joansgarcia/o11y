@@ -1,7 +1,7 @@
 <script lang='ts'>
   import type { HTMLAttributes } from 'svelte/elements'
 
-  type Variant = 'fatal' | 'error' | 'warning' | 'info' | 'regression' | 'new' | 'neutral'
+  type Variant = 'fatal' | 'error' | 'warning' | 'info' | 'success' | 'regression' | 'new' | 'neutral'
 
   type Props = HTMLAttributes<HTMLSpanElement> & {
     variant?: Variant
@@ -12,6 +12,7 @@
     error: 'border-line bg-error-wash text-error-text',
     warning: 'border-line bg-warning-wash text-warning-text',
     info: 'border-line bg-info-wash text-info-text',
+    success: 'border-line bg-success-wash text-success-text',
     regression: 'border-error bg-error-wash text-error-text',
     new: 'border-line bg-panel text-ink-muted',
     neutral: 'border-line bg-sunken text-ink-muted',

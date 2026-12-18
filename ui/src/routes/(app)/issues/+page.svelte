@@ -1,6 +1,7 @@
 <script lang='ts'>
   import type { APIError, IssueSort, ProjectItem } from '#lib/api.ts'
   import type { Tab } from '#lib/stores/issues.svelte.ts'
+  import { page } from '$app/state'
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import Band from '#lib/components/Band.svelte'
@@ -41,7 +42,7 @@
   })))
 
   const fail = failWith(err => error = err)
-  const store = createIssuesStore(fail, () => error = undefined)
+  const store = createIssuesStore(fail, () => error = undefined, { project: page.url.searchParams.get('project') ?? '' })
   const paged = $derived(store.hasPrevious || store.hasNext)
   const projectNames = $derived(new Map(projects.map(project => [project.id, project.name])))
 

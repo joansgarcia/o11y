@@ -13,11 +13,13 @@
     children?: Snippet
   }
 
+  const stepClass = 'disabled:border-dashed disabled:bg-transparent disabled:text-ink-muted disabled:opacity-60'
+
   const { previousLabel, nextLabel, hasPrevious, hasNext, onprevious, onnext, class: className, children, ...rest }: Props = $props()
 </script>
 
 <nav class={['flex flex-wrap items-center gap-3', className]} {...rest}>
-  <Button disabled={!hasPrevious} onclick={onprevious}>{previousLabel}</Button>
-  <Button disabled={!hasNext} onclick={onnext}>{nextLabel}</Button>
+  <Button class={stepClass} disabled={!hasPrevious} onclick={onprevious}>{previousLabel}</Button>
+  <Button class={stepClass} disabled={!hasNext} onclick={onnext}>{nextLabel}</Button>
   {@render children?.()}
 </nav>

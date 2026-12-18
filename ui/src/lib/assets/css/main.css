@@ -7,7 +7,7 @@
   --canvas: light-dark(oklch(0.982 0.002 248), oklch(0.179 0.004 286));
   --panel: light-dark(oklch(0.995 0.001 248), oklch(0.213 0.004 264));
   --sunken: light-dark(oklch(0.929 0.007 248), oklch(0.252 0.006 271));
-  --line: light-dark(oklch(0.882 0.011 248), oklch(0.347 0.01 254));
+  --line: #9992;
 
   --ink: light-dark(oklch(0.273 0.011 271), oklch(0.949 0.003 265));
   --ink-muted: light-dark(oklch(0.5 0.015 234), oklch(0.769 0.01 258));
@@ -161,7 +161,7 @@
   }
 
   th {
-    @apply border-b-2 border-ink px-4 py-3 font-medium whitespace-nowrap text-ink-muted;
+    @apply border-b border-line px-4 py-3 font-medium whitespace-nowrap text-ink-muted;
   }
 
   td {
@@ -178,7 +178,7 @@
 
   select,
   textarea {
-    @apply h-control rounded-control border border-ink bg-panel px-3 text-sm text-ink transition-colors;
+    @apply h-control rounded-control border border-line bg-panel px-3 text-sm text-ink transition-colors;
   }
 
   textarea {

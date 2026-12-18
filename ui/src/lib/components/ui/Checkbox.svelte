@@ -27,7 +27,7 @@
     bind:indeterminate
     {id}
     class={[
-      'inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-chip border border-ink bg-panel text-ink-inverse transition-colors data-[state=checked]:bg-ink data-[state=indeterminate]:bg-ink disabled:cursor-not-allowed disabled:opacity-50',
+      'inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-chip border border-line bg-panel text-ink-inverse transition-colors data-[state=checked]:bg-ink data-[state=indeterminate]:bg-ink disabled:cursor-not-allowed disabled:opacity-50',
       className,
     ]}
     {...rest}

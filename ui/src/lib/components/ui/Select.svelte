@@ -44,7 +44,7 @@
       aria-invalid={error ? 'true' : undefined}
       aria-describedby={error ? errorId : undefined}
       class={[
-        'inline-flex h-control cursor-pointer items-center justify-between gap-2 rounded-control border border-ink bg-panel bg-(image:--chevron) bg-position-[right_0.75rem_center] bg-size-[0.75rem] bg-no-repeat px-3 pr-8 text-start text-sm text-ink transition-colors aria-invalid:border-2 aria-invalid:border-error disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex h-control cursor-pointer items-center justify-between gap-2 rounded-control border border-line bg-panel bg-(image:--chevron) bg-position-[right_0.75rem_center] bg-size-[0.75rem] bg-no-repeat px-3 pr-8 text-start text-sm text-ink transition-colors aria-invalid:border-2 aria-invalid:border-error disabled:cursor-not-allowed disabled:opacity-50',
         className,
       ]}
     >
@@ -53,7 +53,7 @@
     <Select.Portal>
       <Select.Content
         sideOffset={4}
-        class='z-20 max-h-72 min-w-(--bits-select-anchor-width) overflow-y-auto rounded-control border border-ink bg-panel p-1'
+        class='z-20 max-h-72 min-w-(--bits-select-anchor-width) overflow-y-auto rounded-control border border-line bg-panel p-1'
       >
         <Select.Viewport>
           {#each items as item (item.value)}

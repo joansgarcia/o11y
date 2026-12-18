@@ -16,19 +16,9 @@
     "version": "Version {{ version }}"
   },
   "nav": {
-    "home": "Home",
     "issues": "Issues",
     "projects": "Projects",
     "admins": "Admins"
-  },
-  "home": {
-    "title": "Home",
-    "signed_in": "Signed in as {{ email }}",
-    "projects_one": "{{ count }} Project",
-    "projects_other": "{{ count }} Projects",
-    "open_issues_one": "{{ count }} open Issue",
-    "open_issues_other": "{{ count }} open Issues",
-    "first_project": "Create your first Project"
   },
   "projects": {
     "title": "Projects",

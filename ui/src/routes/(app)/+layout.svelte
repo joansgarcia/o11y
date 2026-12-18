@@ -15,10 +15,6 @@
 
   const links = [
     {
-      href: resolve('/(app)'),
-      label: 'nav.home',
-    },
-    {
       href: resolve('/(app)/issues'),
       label: 'nav.issues',
     },
@@ -40,11 +36,7 @@
   const fail = failWith(err => error = err)
 
   function isCurrent(href: string): boolean {
-    const path = page.url.pathname
-    const current = href === resolve('/(app)')
-      ? path === href
-      : path.startsWith(href)
-    return current
+    return page.url.pathname.startsWith(href)
   }
 
   async function signOut() {

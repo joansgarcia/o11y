@@ -6,6 +6,10 @@
     <link rel="icon" href="/assets/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <script>
+      const theme = localStorage.getItem('o11y.theme')
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+    </script>
     %sveltekit.head%
   </head>
   <body>

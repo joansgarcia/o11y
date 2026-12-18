@@ -3,11 +3,11 @@
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { onMount } from 'svelte'
+  import { Button, Input } from '#lib/components/ui/index.ts'
   import { request } from '../api'
   import { takeKey } from '../handover'
   import { errorMessage, fieldErrorMessage, t } from '../i18n/locale.svelte'
   import { failWith } from '../session'
-  import Field from './Field.svelte'
   import KeyRow from './KeyRow.svelte'
 
   const { path }: { path: string } = $props()
@@ -115,25 +115,25 @@
   <section>
     <h2>{t('project.settings')}</h2>
     <form onsubmit={save} novalidate>
-      <Field name='name' label={t('projects.name')} type='text' autocomplete='off' value={project.name} error={fieldError('name')} />
-      <Field name='slug' label={t('projects.slug')} type='text' autocomplete='off' value={project.slug} error={fieldError('slug')} oninput={slug => slugEdited = slug !== project?.slug} />
+      <Input name='name' label={t('projects.name')} type='text' autocomplete='off' value={project.name} error={fieldError('name')} required />
+      <Input name='slug' label={t('projects.slug')} type='text' autocomplete='off' value={project.slug} error={fieldError('slug')} oninput={event => slugEdited = event.currentTarget.value !== project?.slug} required />
       {#if slugEdited}
-        <p class='warning'>{t('project.slug_warning')}</p>
+        <p>{t('project.slug_warning')}</p>
       {/if}
-      <Field name='redaction_terms' label={t('project.redaction_terms')} type='text' autocomplete='off' value={project.redaction_terms.join(', ')} optional error={fieldError('redaction_terms')} />
-      <Field name='rate_limit' label={t('project.rate_limit')} type='number' autocomplete='off' value={project.rate_limit?.toString() ?? ''} optional error={fieldError('rate_limit')} />
+      <Input name='redaction_terms' label={t('project.redaction_terms')} type='text' autocomplete='off' value={project.redaction_terms.join(', ')} error={fieldError('redaction_terms')} />
+      <Input name='rate_limit' label={t('project.rate_limit')} type='number' autocomplete='off' value={project.rate_limit?.toString() ?? ''} error={fieldError('rate_limit')} />
       {#if saved}
         <p role='status'>{t('project.saved')}</p>
       {/if}
-      <button type='submit' disabled={busy}>{t('project.save')}</button>
+      <Button variant='primary' type='submit' disabled={busy}>{t('project.save')}</Button>
     </form>
   </section>
   <section>
     <h2>{t('project.delete_title')}</h2>
     <form onsubmit={remove} novalidate>
-      <p class='warning'>{t('project.delete_warning')}</p>
-      <Field name='confirm_slug' label={t('project.delete_confirm', { slug: project.slug })} type='text' autocomplete='off' error={undefined} oninput={slug => typedSlug = slug} />
-      <button type='submit' disabled={busy || typedSlug !== project.slug}>{t('project.delete')}</button>
+      <p>{t('project.delete_warning')}</p>
+      <Input name='confirm_slug' label={t('project.delete_confirm', { slug: project.slug })} type='text' autocomplete='off' error={undefined} oninput={event => typedSlug = event.currentTarget.value} required />
+      <Button variant='danger' type='submit' disabled={busy || typedSlug !== project.slug}>{t('project.delete')}</Button>
     </form>
   </section>
 {/if}
@@ -167,8 +167,8 @@
       <p class='empty'>{t('keys.empty')}</p>
     {/if}
     <form onsubmit={createKey} novalidate>
-      <Field name='label' label={t('keys.label')} type='text' autocomplete='off' error={fieldError('label')} />
-      <button type='submit' disabled={busy}>{t('keys.create')}</button>
+      <Input name='label' label={t('keys.label')} type='text' autocomplete='off' error={fieldError('label')} required />
+      <Button variant='primary' type='submit' disabled={busy}>{t('keys.create')}</Button>
     </form>
   </section>
 {/if}

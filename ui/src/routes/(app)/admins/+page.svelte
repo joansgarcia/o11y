@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import AdminRow from '#lib/components/AdminRow.svelte'
-  import Field from '#lib/components/Field.svelte'
+  import { Button, Input } from '#lib/components/ui/index.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
   import { failWith, leave } from '#lib/session.ts'
 
@@ -134,11 +134,11 @@
 {/if}
 <h2>{t('admins.new')}</h2>
 <form onsubmit={create} novalidate>
-  <Field name='email' label={t('auth.email')} type='email' autocomplete='off' error={fieldError(undefined, 'email')} />
-  <Field name='name' label={t('admins.name_optional')} type='text' autocomplete='off' optional error={fieldError(undefined, 'name')} />
-  <Field name='password' label={t('admins.temporary_password')} type='password' autocomplete='new-password' error={fieldError(undefined, 'password')} />
+  <Input name='email' label={t('auth.email')} type='email' autocomplete='off' error={fieldError(undefined, 'email')} required />
+  <Input name='name' label={t('admins.name_optional')} type='text' autocomplete='off' error={fieldError(undefined, 'name')} />
+  <Input name='password' label={t('admins.temporary_password')} type='password' autocomplete='new-password' error={fieldError(undefined, 'password')} required />
   {#if error && errorSource === undefined}
     <p role='alert'>{errorMessage(error.code)}</p>
   {/if}
-  <button type='submit' disabled={busy}>{t('admins.create')}</button>
+  <Button variant='primary' type='submit' disabled={busy}>{t('admins.create')}</Button>
 </form>

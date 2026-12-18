@@ -6,6 +6,10 @@
   "locale": {
     "label": "Language"
   },
+  "theme": {
+    "to_dark": "Switch to dark theme",
+    "to_light": "Switch to light theme"
+  },
   "header": {
     "version": "Version {{ version }}"
   },

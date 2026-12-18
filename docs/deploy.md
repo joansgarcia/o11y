@@ -91,18 +91,18 @@ The commands apply the same rules as the web UI: a valid email that no other Adm
 
 ## Settings
 
-| Flag | Environment variable | Default in the image | Meaning |
-|---|---|---|---|
-| `--http` | `O11Y_HTTP` | `0.0.0.0:8090` | TCP address to listen on for HTTP |
-| `--dir` | `O11Y_DIR` | `/data` | data directory, created if it does not exist |
-| `--log-format` | `O11Y_LOG_FORMAT` | `text` | log format: `json` or `text` |
-| `--log-level` | `O11Y_LOG_LEVEL` | `info` | minimum log level: `debug`, `info`, `warn` or `error` |
-| `--shutdown-timeout` | `O11Y_SHUTDOWN_TIMEOUT` | `10s` | maximum time to wait for a graceful shutdown |
-| `--trusted-proxies` | `O11Y_TRUSTED_PROXIES` | none | comma-separated CIDRs of the reverse proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` headers are trusted |
-| `--ingest-rate-limit` | `O11Y_INGEST_RATE_LIMIT` | `200` | default rate limit of each Project, in Events/s, with a burst of 5 s of it (at least 100 Events); a Project may override it |
-| `--ingest-max-pending` | `O11Y_INGEST_MAX_PENDING` | `100000` | largest backlog of accepted Events not yet processed; beyond it, ingestion answers `503 ingest_overloaded` |
-| `--sse-max-connections` | `O11Y_SSE_MAX_CONNECTIONS` | `100` | largest number of open Realtime streams (`GET /api/realtime`); beyond it, a new one answers `503 realtime_overloaded` |
-| `--retention-days` | `O11Y_RETENTION_DAYS` | `0` | [retention period](#retention-period) in days, up to `36500`; `0` keeps Events forever |
+| Flag                    | Environment variable       | Default in the image | Meaning                                                                                                                     |
+| ----------------------- | -------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--http`                | `O11Y_HTTP`                | `0.0.0.0:8090`       | TCP address to listen on for HTTP                                                                                           |
+| `--dir`                 | `O11Y_DIR`                 | `/data`              | data directory, created if it does not exist                                                                                |
+| `--log-format`          | `O11Y_LOG_FORMAT`          | `text`               | log format: `json` or `text`                                                                                                |
+| `--log-level`           | `O11Y_LOG_LEVEL`           | `info`               | minimum log level: `debug`, `info`, `warn` or `error`                                                                       |
+| `--shutdown-timeout`    | `O11Y_SHUTDOWN_TIMEOUT`    | `10s`                | maximum time to wait for a graceful shutdown                                                                                |
+| `--trusted-proxies`     | `O11Y_TRUSTED_PROXIES`     | none                 | comma-separated CIDRs of the reverse proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` headers are trusted            |
+| `--ingest-rate-limit`   | `O11Y_INGEST_RATE_LIMIT`   | `200`                | default rate limit of each Project, in Events/s, with a burst of 5 s of it (at least 100 Events); a Project may override it |
+| `--ingest-max-pending`  | `O11Y_INGEST_MAX_PENDING`  | `100000`             | largest backlog of accepted Events not yet processed; beyond it, ingestion answers `503 ingest_overloaded`                  |
+| `--sse-max-connections` | `O11Y_SSE_MAX_CONNECTIONS` | `100`                | largest number of open Realtime streams (`GET /api/realtime`); beyond it, a new one answers `503 realtime_overloaded`       |
+| `--retention-days`      | `O11Y_RETENTION_DAYS`      | `0`                  | [retention period](#retention-period) in days, up to `36500`; `0` keeps Events forever                                      |
 
 `docker compose run --rm o11y serve --help` lists the same flags. Logs go to stdout.
 
@@ -144,10 +144,10 @@ The deletion cannot be undone, so [take a backup](#back-up-a-running-instance) b
 
 There are two ways to back up o11y:
 
-| | `o11y backup` | Offline copy |
-|---|---|---|
-| o11y keeps running | yes | no |
-| Contains | `data.db`: Admins, Projects, Ingest Keys, Issues and processed Events | the whole volume, with the Events still in `ingest.db` |
+|                    | `o11y backup`                                                         | Offline copy                                           |
+| ------------------ | --------------------------------------------------------------------- | ------------------------------------------------------ |
+| o11y keeps running | yes                                                                   | no                                                     |
+| Contains           | `data.db`: Admins, Projects, Ingest Keys, Issues and processed Events | the whole volume, with the Events still in `ingest.db` |
 
 ### Back up a running instance
 

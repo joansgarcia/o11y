@@ -4,7 +4,7 @@
   import { locale, setLocale, t } from '../i18n/locale.svelte'
 </script>
 
-<label class='locale'>
+<label>
   <span class='sr-only'>{t('locale.label')}</span>
   <select value={locale()} onchange={event => setLocale(event.currentTarget.value as Locale)}>
     {#each Object.entries(locales) as [value, name] (value)}

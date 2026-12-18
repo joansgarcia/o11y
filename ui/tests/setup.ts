@@ -14,6 +14,7 @@ vi.mock('$app/state', () => ({
 beforeEach(() => {
   fakeRealtime()
   localStorage.clear()
+  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
   vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US'])
 })
 

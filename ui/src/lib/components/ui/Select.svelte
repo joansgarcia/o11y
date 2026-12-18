@@ -44,7 +44,7 @@
       aria-invalid={error ? 'true' : undefined}
       aria-describedby={error ? errorId : undefined}
       class={[
-        'inline-flex h-control cursor-pointer items-center justify-between gap-2 rounded-control border border-line bg-panel bg-(image:--chevron) bg-position-[right_0.75rem_center] bg-size-[0.75rem] bg-no-repeat px-3 pr-8 text-start text-sm text-ink transition-colors aria-invalid:border-2 aria-invalid:border-error disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex h-control cursor-pointer items-center justify-between gap-2 rounded-control border border-line bg-panel bg-(image:--chevron) bg-position-[right_0.75rem_center] bg-size-[0.75rem] bg-no-repeat px-3 pr-8 text-start text-sm text-ink transition-colors aria-invalid:border-error/50 aria-invalid:focus-visible:outline-error/50 disabled:cursor-not-allowed disabled:opacity-50',
         className,
       ]}
     >

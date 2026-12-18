@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths'
   import { APIError, request } from '#lib/api.ts'
   import Credentials from '#lib/components/Credentials.svelte'
+  import { Link } from '#lib/components/ui/index.ts'
   import { handOverSignIn } from '#lib/handover.ts'
   import { t } from '#lib/i18n/locale.svelte.ts'
 
@@ -23,4 +24,4 @@
 
 <h1>{t('auth.sign_in_title')}</h1>
 <Credentials submit={t('auth.sign_in')} passwordAutocomplete='current-password' onsubmit={signIn} />
-<a href={resolve('/(auth)/password')}>{t('password.link')}</a>
+<Link href={resolve('/(auth)/password')}>{t('password.link')}</Link>

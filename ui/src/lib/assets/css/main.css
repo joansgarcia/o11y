@@ -143,14 +143,6 @@
     @apply text-base font-semibold;
   }
 
-  a {
-    @apply underline decoration-ink-muted underline-offset-[3px] transition-colors;
-  }
-
-  a:hover {
-    @apply decoration-ink;
-  }
-
   code,
   pre,
   kbd,
@@ -204,16 +196,19 @@
   textarea:disabled {
     @apply cursor-not-allowed opacity-50;
   }
-
-  [role='alert'] {
-    @apply rounded-control border border-error bg-error-wash px-3 py-2 text-sm text-error-text;
-  }
 }
 
 @keyframes flash {
   from {
     background-color: var(--sunken);
   }
+}
+
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask: var(--icon) center / contain no-repeat;
 }
 
 .flash {

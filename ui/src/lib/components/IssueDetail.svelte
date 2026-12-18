@@ -1,7 +1,7 @@
 <script lang='ts'>
   import type { APIError, IssueItem, IssueStatus, ProjectItem } from '../api'
   import { onMount } from 'svelte'
-  import { Button } from '#lib/components/ui/index.ts'
+  import { Alert, Button } from '#lib/components/ui/index.ts'
   import { isRegressed, request } from '../api'
   import { formatNumber } from '../format'
   import { errorMessage, t } from '../i18n/locale.svelte'
@@ -55,7 +55,7 @@
 </script>
 
 {#if error}
-  <p role='alert'>{errorMessage(error.code)}</p>
+  <Alert>{errorMessage(error.code)}</Alert>
 {/if}
 {#if issue}
   <h1>{issue.title}</h1>

@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { request } from '#lib/api.ts'
-  import { Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
+  import { Alert, Button, Input, Link, PasswordInput } from '#lib/components/ui/index.ts'
   import { takeSignIn } from '#lib/handover.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
 
@@ -50,12 +50,12 @@
   <PasswordInput name='current_password' label={t('password.current')} autocomplete='current-password' value={temporary?.password ?? ''} error={fieldError('current_password')} required />
   <PasswordInput name='password' label={t('password.new')} autocomplete='new-password' error={fieldError('password')} required />
   {#if error}
-    <p role='alert'>
+    <Alert>
       {error.code === 'invalid_credentials'
         ? t('password.invalid_credentials')
         : errorMessage(error.code)}
-    </p>
+    </Alert>
   {/if}
   <Button variant='primary' type='submit' disabled={busy}>{t('password.submit')}</Button>
 </form>
-<a href={resolve('/(auth)/login')}>{t('password.back')}</a>
+<Link href={resolve('/(auth)/login')}>{t('password.back')}</Link>

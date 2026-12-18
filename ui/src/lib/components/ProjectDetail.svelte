@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { onMount } from 'svelte'
-  import { Button, Dialog, Input, notify, Table } from '#lib/components/ui/index.ts'
+  import { Alert, Button, Dialog, EmptyState, Input, notify, Table } from '#lib/components/ui/index.ts'
   import { request } from '../api'
   import { takeKey } from '../handover'
   import { errorMessage, fieldErrorMessage, t } from '../i18n/locale.svelte'
@@ -118,7 +118,7 @@
       <Input name='name' label={t('projects.name')} type='text' autocomplete='off' value={project.name} error={fieldError('name')} required />
       <Input name='slug' label={t('projects.slug')} type='text' autocomplete='off' value={project.slug} error={fieldError('slug')} oninput={event => slugEdited = event.currentTarget.value !== project?.slug} required />
       {#if slugEdited}
-        <p>{t('project.slug_warning')}</p>
+        <Alert variant='warning'>{t('project.slug_warning')}</Alert>
       {/if}
       <Input name='redaction_terms' label={t('project.redaction_terms')} type='text' autocomplete='off' value={project.redaction_terms.join(', ')} error={fieldError('redaction_terms')} />
       <Input name='rate_limit' label={t('project.rate_limit')} type='number' autocomplete='off' value={project.rate_limit?.toString() ?? ''} error={fieldError('rate_limit')} />
@@ -173,7 +173,7 @@
         </tbody>
       </Table>
     {:else}
-      <p class='empty'>{t('keys.empty')}</p>
+      <EmptyState title={t('keys.empty')} />
     {/if}
     <form onsubmit={createKey} novalidate>
       <Input name='label' label={t('keys.label')} type='text' autocomplete='off' error={fieldError('label')} required />

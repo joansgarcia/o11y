@@ -3,8 +3,6 @@ import type { SignalKind } from '../realtime'
 import { SvelteMap } from 'svelte/reactivity'
 import { request } from '../api'
 
-const pageSize = 50
-const maxLimit = 500
 const initialView = {
   tab: 'open',
   project: '',
@@ -27,17 +25,27 @@ export interface View {
   search: string
 }
 
+export const pageSize = 50
+
 export interface IssuesStore {
   readonly view: View
   readonly issues: IssueItem[]
   readonly counts: IssuePage['counts'] | undefined
-  readonly hasMore: boolean
+  readonly page: number
+  readonly hasPrevious: boolean
+  readonly hasNext: boolean
   readonly loading: boolean
   countFlashes: (id: string) => number
   load: () => Promise<void>
-  loadMore: () => void
+  previous: () => void
+  next: () => void
   show: (change: Partial<View>) => void
   receive: (kind: SignalKind, issue: IssueItem) => void
+}
+
+interface Position {
+  cursors: (string | null)[]
+  index: number
 }
 
 interface Signal {
@@ -50,13 +58,14 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
   let issues = $state.raw<IssueItem[]>([])
   let counts = $state.raw<IssuePage['counts']>()
   let nextCursor = $state.raw<string | null>(null)
+  let cursors = $state.raw<(string | null)[]>([null])
+  let index = $state.raw(0)
   const flashes = new SvelteMap<string, number>()
 
   let latest = 0
   let held = $state.raw<Signal[]>()
   let controller: AbortController | undefined
   let outdated = false
-  let extended = false
 
   const compare = (a: IssueItem, b: IssueItem): number => {
     const rank = ranks[view.sort]
@@ -73,6 +82,8 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
     if (shown && isOlder(issue, shown))
       return false
     const last = issues.at(-1)
+    if (!shown && index > 0)
+      return false
     if (!shown && matches && nextCursor && last && compare(issue, last) > 0)
       return kind !== 'issue.updated'
     const moved = matches !== (shown !== undefined)
@@ -86,7 +97,7 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
     return moved || kind !== 'issue.updated'
   }
 
-  const fetchPage = (cursor: string | null, limit: number, signal: AbortSignal): Promise<IssuePage> => {
+  const fetchPage = (cursor: string | null, signal: AbortSignal): Promise<IssuePage> => {
     const query = [`status=${view.tab}`, `sort=${view.sort}`]
     if (view.project)
       query.push(`project=${encodeURIComponent(view.project)}`)
@@ -94,37 +105,23 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
       query.push(`q=${encodeURIComponent(view.search)}`)
     if (cursor)
       query.push(`cursor=${encodeURIComponent(cursor)}`)
-    if (limit > pageSize)
-      query.push(`limit=${Math.min(limit, maxLimit)}`)
     return request<IssuePage>('GET', `/api/issues?${query.join('&')}`, undefined, signal)
   }
 
-  const load = async (more = false): Promise<void> => {
+  const load = async (at: Position = { cursors, index }): Promise<void> => {
     const id = ++latest
     controller?.abort()
     controller = new AbortController()
     const { signal } = controller
     held = []
 
-    const cursor = more && !outdated
-      ? nextCursor
-      : null
-    const wanted = !cursor && extended
-      ? issues.length + (more ? pageSize : 0)
-      : 0
     try {
-      let page = await fetchPage(cursor, wanted, signal)
-      let rows = cursor
-        ? append(issues, page.issues)
-        : page.issues
-
-      while (rows.length < wanted && page.next_cursor) {
-        page = await fetchPage(page.next_cursor, wanted - rows.length, signal)
-        rows = append(rows, page.issues)
-      }
+      const page = await fetchPage(at.cursors[at.index] ?? null, signal)
       if (id !== latest)
         return
-      issues = rows
+      issues = page.issues
+      cursors = at.cursors
+      index = at.index
       nextCursor = page.next_cursor
       counts = page.counts
       clearError()
@@ -153,7 +150,13 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
     get counts(): IssuePage['counts'] | undefined {
       return counts
     },
-    get hasMore(): boolean {
+    get page(): number {
+      return index + 1
+    },
+    get hasPrevious(): boolean {
+      return index > 0
+    },
+    get hasNext(): boolean {
       return Boolean(nextCursor)
     },
     get loading(): boolean {
@@ -161,11 +164,21 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
     },
     countFlashes: (id: string): number => flashes.get(id) ?? 0,
     load: () => load(),
-    loadMore: (): void => {
+    previous: (): void => {
+      if (held || index === 0)
+        return
+      load({ cursors, index: index - 1 })
+    },
+    next: (): void => {
       if (held || !nextCursor)
         return
-      extended = true
-      load(true)
+      load({
+cursors: [
+...cursors.slice(0, index + 1),
+nextCursor,
+],
+index: index + 1,
+})
     },
     show: (change: Partial<View>): void => {
       view = {
@@ -173,7 +186,8 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
         ...change,
       }
       flashes.clear()
-      extended = false
+      cursors = [null]
+      index = 0
       nextCursor = null
       load()
     },
@@ -194,14 +208,6 @@ function put(issues: IssueItem[], shown: IssueItem | undefined, issue: IssueItem
   if (!shown)
     return [issue, ...issues]
   return issues.with(issues.indexOf(shown), issue)
-}
-
-function append(issues: IssueItem[], page: IssueItem[]): IssueItem[] {
-  const shown = new Set(issues.map(issue => issue.id))
-  return [
-    ...issues,
-    ...page.filter(issue => !shown.has(issue.id)),
-  ]
 }
 
 function isOlder(issue: IssueItem, than: IssueItem): boolean {

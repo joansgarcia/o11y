@@ -283,7 +283,7 @@ Corners are crisp: 3px (`rounded-control`, `rounded-panel`) for buttons, inputs,
 
 ## Motion
 
-Motion is mechanical. State changes take 100ms ease-out (the Tailwind default transition is set to this). Pressing a button translates it 2px right and down, instantly, with no transition and no shadow; under `prefers-reduced-motion` the translate is off. The live change flash fades `sunken` over 1.6s and resolves in one step under reduced motion. Status indicators never animate.
+Motion is mechanical. State changes take 100ms ease-out (the Tailwind default transition is set to this). Pressing a button translates it 2px right and down, instantly, with no transition and no shadow; under `prefers-reduced-motion` the translate is off. The live change flash fades `sunken` over 1.6s and resolves in one step under reduced motion. The status dot pulses (`animate-pulse`) and holds still under reduced motion; no other indicator animates.
 
 ## Components
 
@@ -332,7 +332,7 @@ Small tags at 0.875rem, 500 weight, 2px radius, 8px padding. **Regression** uses
 
 ### Live Status
 
-A static 8px dot next to the page title with muted 0.875rem text: `success` while connected, `warning` while reconnecting. A `role="status"` live region.
+A pulsing 8px dot next to the page title with muted 0.875rem text: `success` while connected, `warning` while reconnecting. A `role="status"` live region.
 
 ### Alerts
 

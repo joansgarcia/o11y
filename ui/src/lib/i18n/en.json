@@ -122,8 +122,10 @@
   "issues": {
     "title": "Issues",
     "search": "Search",
-    "count_of": "{{ shown }} of {{ total }} Issues",
-    "load_more": "Load more",
+    "range": "{{ from }}–{{ to }} of {{ total }} Issues",
+    "previous": "Previous",
+    "next": "Next",
+    "pagination": "Pages",
     "live": "Live",
     "reconnecting": "Reconnecting…",
     "count_one": "{{ count }} Issue",

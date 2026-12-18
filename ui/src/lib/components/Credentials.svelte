@@ -1,6 +1,6 @@
 <script lang='ts'>
   import type { APIError } from '../api'
-  import { Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
+  import { Alert, Button, Input, PasswordInput } from '#lib/components/ui/index.ts'
   import { errorMessage, fieldErrorMessage, t } from '../i18n/locale.svelte'
 
   interface Props {
@@ -42,7 +42,7 @@
   <Input name='email' label={t('auth.email')} type='email' autocomplete='username' error={fieldError('email')} required />
   <PasswordInput name='password' label={t('auth.password')} autocomplete={passwordAutocomplete} error={fieldError('password')} required />
   {#if error}
-    <p role='alert'>{errorMessage(error.code)}</p>
+    <Alert>{errorMessage(error.code)}</Alert>
   {/if}
   <Button variant='primary' type='submit' class='justify-center' disabled={busy}>{submit}</Button>
 </form>

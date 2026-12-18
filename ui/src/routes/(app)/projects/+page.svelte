@@ -4,7 +4,7 @@
   import { resolve } from '$app/paths'
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
-  import { Button, Input } from '#lib/components/ui/index.ts'
+  import { Alert, Button, EmptyState, Input, Link } from '#lib/components/ui/index.ts'
   import { handOverKey } from '#lib/handover.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
   import { failWith } from '#lib/session.ts'
@@ -52,23 +52,25 @@
 
 <h1>{t('projects.title')}</h1>
 {#if projects}
-  <ul class='projects'>
-    {#each projects as project (project.id)}
-      <li>
-        <a href={resolve('/(app)/projects/[id]', { id: project.id })}>{project.name}</a>
-        <code>{project.slug}</code>
-      </li>
-    {:else}
-      <li class='empty'>{t('projects.empty')}</li>
-    {/each}
-  </ul>
+  {#if projects.length > 0}
+    <ul class='projects'>
+      {#each projects as project (project.id)}
+        <li>
+          <Link href={resolve('/(app)/projects/[id]', { id: project.id })}>{project.name}</Link>
+          <code>{project.slug}</code>
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <EmptyState title={t('projects.empty')} />
+  {/if}
 {/if}
 <h2>{t('projects.new')}</h2>
 <form onsubmit={create} novalidate>
   <Input name='name' label={t('projects.name')} type='text' autocomplete='off' error={fieldError('name')} required />
   <Input name='slug' label={t('projects.slug')} type='text' autocomplete='off' error={fieldError('slug')} required />
   {#if error}
-    <p role='alert'>{errorMessage(error.code)}</p>
+    <Alert>{errorMessage(error.code)}</Alert>
   {/if}
   <Button variant='primary' type='submit' disabled={busy}>{t('projects.create')}</Button>
 </form>

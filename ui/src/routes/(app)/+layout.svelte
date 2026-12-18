@@ -8,7 +8,7 @@
   import LocaleSelect from '#lib/components/LocaleSelect.svelte'
   import Logo from '#lib/components/Logo.svelte'
   import ThemeToggle from '#lib/components/ThemeToggle.svelte'
-  import { Button, Nav, NavLink } from '#lib/components/ui/index.ts'
+  import { Alert, Button, Nav, NavLink } from '#lib/components/ui/index.ts'
   import { errorMessage, t } from '#lib/i18n/locale.svelte.ts'
   import { failWith, isSignedOut, leave } from '#lib/session.ts'
 
@@ -86,7 +86,7 @@
 </header>
 <main class='mx-auto max-w-page px-6 py-6'>
   {#if error}
-    <p role='alert' class='mb-4'>{errorMessage(error.code)}</p>
+    <Alert class='mb-4'>{errorMessage(error.code)}</Alert>
   {/if}
   {@render children()}
 </main>

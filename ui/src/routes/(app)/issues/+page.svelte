@@ -4,12 +4,14 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import IssueRow from '#lib/components/IssueRow.svelte'
-  import { Button, Input, Select, Tabs } from '#lib/components/ui/index.ts'
+  import { Alert, EmptyState, Input, Pagination, Select, StatusDot, Table, Tabs } from '#lib/components/ui/index.ts'
   import { formatNumber } from '#lib/format.ts'
   import { errorMessage, t, tp } from '#lib/i18n/locale.svelte.ts'
   import { subscribe } from '#lib/realtime.ts'
   import { failWith, leave } from '#lib/session.ts'
-  import { createIssuesStore } from '#lib/stores/issues.svelte.ts'
+  import { createIssuesStore, pageSize } from '#lib/stores/issues.svelte.ts'
+
+  const searchIcon = '/assets/icons/search.svg'
 
   const searchDelayMs = 250
   const tabs: Tab[] = ['open', 'resolved', 'ignored', 'all']
@@ -39,6 +41,7 @@
 
   const fail = failWith(err => error = err)
   const store = createIssuesStore(fail, () => error = undefined)
+  const paged = $derived(store.hasPrevious || store.hasNext)
 
   function loadProjects() {
     request<{ projects: ProjectItem[] }>('GET', '/api/projects')
@@ -84,15 +87,16 @@
 
 <div class='mb-5 flex items-center gap-3'>
   <h1>{t('issues.title')}</h1>
-  <p role='status' class='connection flex items-center gap-1.5 text-sm text-ink-muted'>{#if live !== undefined}<span aria-hidden='true' class={[
-    'size-dot rounded-full',
-    live ? 'bg-success' : 'bg-warning',
-  ]}></span>{/if}{live === undefined
+  <StatusDot state={live === undefined
+    ? undefined
+    : live
+    ? 'success'
+    : 'warning'}>{live === undefined
     ? ''
-    : t(live ? 'issues.live' : 'issues.reconnecting')}</p>
+    : t(live ? 'issues.live' : 'issues.reconnecting')}</StatusDot>
 </div>
 {#if error}
-  <p role='alert' class='mb-4'>{errorMessage(error.code)}</p>
+  <Alert class='mb-4'>{errorMessage(error.code)}</Alert>
 {/if}
 <Tabs.Root value={store.view.tab} onValueChange={value => store.show({ tab: value as Tab })}>
   <div class='mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line'>
@@ -108,7 +112,10 @@
     <div class='filters mb-2 flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto sm:flex-nowrap'>
       <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
         {t('issues.search')}
-        <Input type='search' class='min-w-0 flex-1' oninput={event => search(event.currentTarget.value)} />
+        <span class='relative flex min-w-0 flex-1'>
+          <span aria-hidden='true' class='icon pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-muted' style:--icon={`url(${searchIcon})`}></span>
+          <Input type='search' class='min-w-0 flex-1 pl-11' oninput={event => search(event.currentTarget.value)} />
+        </span>
       </label>
       <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
         {t('issues.project')}
@@ -122,40 +129,48 @@
   </div>
   {#if store.counts}
     <Tabs.Content value={store.view.tab}>
-      <p class='mb-3 text-sm text-ink-muted'>{store.hasMore
-        ? t('issues.count_of', {
-          shown: formatNumber(store.issues.length),
-          total: formatNumber(store.counts[store.view.tab]),
-        })
-        : tp('issues.count', store.issues.length)}</p>
-      {#if store.issues.length > 0}
-        <div class='overflow-x-auto rounded-panel border border-line bg-panel'>
-          <table class='issues max-md:block'>
-            <thead class='max-md:hidden'>
-              <tr>
-                <th scope='col' class='w-24'>{t('issues.column.level')}</th>
-                <th scope='col'>{t('issues.column.issue')}</th>
-                <th scope='col'>{t('issues.column.project')}</th>
-                <th scope='col' class='text-right'>{t('issues.column.events')}</th>
-                <th scope='col' class='text-right'>{t('issues.column.users')}</th>
-                <th scope='col'>{t('issues.column.last_seen')}</th>
-                <th scope='col'>{t('issues.column.first_seen')}</th>
-              </tr>
-            </thead>
-            <tbody class='max-md:block [&>tr:last-child>td]:border-b-0 max-md:[&>tr:last-child]:border-b-0'>
-              {#each store.issues as issue (issue.id)}
-                <IssueRow {issue} project={nameProject(issue.project_id)} flashes={store.countFlashes(issue.id)} />
-              {/each}
-            </tbody>
-          </table>
-        </div>
-      {:else}
-        <p class='empty rounded-panel border border-dashed border-line px-6 py-12 text-center text-ink-muted'>{t('issues.empty')}</p>
+      {#if !paged}
+        <p class='mb-3 text-sm text-ink-muted'>{tp('issues.count', store.issues.length)}</p>
       {/if}
-      {#if store.hasMore}
-        <div class='mt-3 flex justify-center'>
-          <Button disabled={store.loading} onclick={store.loadMore}>{t('issues.load_more')}</Button>
-        </div>
+      {#if store.issues.length > 0}
+        <Table class='issues'>
+          <thead>
+            <tr>
+              <th scope='col' class='w-24'>{t('issues.column.level')}</th>
+              <th scope='col'>{t('issues.column.issue')}</th>
+              <th scope='col'>{t('issues.column.project')}</th>
+              <th scope='col' class='text-right'>{t('issues.column.events')}</th>
+              <th scope='col' class='text-right'>{t('issues.column.users')}</th>
+              <th scope='col'>{t('issues.column.last_seen')}</th>
+              <th scope='col'>{t('issues.column.first_seen')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each store.issues as issue (issue.id)}
+              <IssueRow {issue} project={nameProject(issue.project_id)} flashes={store.countFlashes(issue.id)} />
+            {/each}
+          </tbody>
+        </Table>
+      {:else}
+        <EmptyState title={t('issues.empty')} />
+      {/if}
+      {#if paged}
+        <Pagination
+          class='mt-3'
+          aria-label={t('issues.pagination')}
+          previousLabel={t('issues.previous')}
+          nextLabel={t('issues.next')}
+          hasPrevious={store.hasPrevious && !store.loading}
+          hasNext={store.hasNext && !store.loading}
+          onprevious={store.previous}
+          onnext={store.next}
+        >
+          <p class='text-sm text-ink-muted'>{t('issues.range', {
+            from: formatNumber((store.page - 1) * pageSize + 1),
+            to: formatNumber((store.page - 1) * pageSize + store.issues.length),
+            total: formatNumber(store.counts[store.view.tab]),
+          })}</p>
+        </Pagination>
       {/if}
     </Tabs.Content>
   {/if}

@@ -31,7 +31,7 @@
   }
 </script>
 
-<tr class='hover:bg-sunken max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-3 max-md:gap-y-1 max-md:border-b max-md:border-line max-md:px-3 max-md:py-2.5 max-md:[&>td]:border-0 max-md:[&>td]:p-0' {@attach flash} onanimationend={event => event.currentTarget.classList.remove('flash')}>
+<tr class='max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-3 max-md:gap-y-1 max-md:border-b max-md:border-line max-md:px-3 max-md:py-2.5 max-md:[&>td]:p-0' {@attach flash} onanimationend={event => event.currentTarget.classList.remove('flash')}>
   <td class='level {issue.level}'>
     <ChipLevel level={issue.level} />
   </td>
@@ -51,7 +51,7 @@
   </td>
   <td class='whitespace-nowrap text-ink-muted'>{project}</td>
   <td class='text-right font-mono text-sm max-md:text-ink-muted'><span>{formatNumber(issue.event_count)}</span><span class='ms-1 font-sans md:hidden'> {t('issues.column.events')}</span></td>
-  <td class='text-right font-mono text-sm max-md:hidden'>{formatNumber(issue.user_count)}</td>
+  <td data-secondary class='text-right font-mono text-sm'>{formatNumber(issue.user_count)}</td>
   <td class='whitespace-nowrap text-sm text-ink-muted'><Time value={issue.last_seen} /></td>
-  <td class='whitespace-nowrap text-sm text-ink-muted max-md:hidden'><Time value={issue.first_seen} /></td>
+  <td data-secondary class='whitespace-nowrap text-sm text-ink-muted'><Time value={issue.first_seen} /></td>
 </tr>

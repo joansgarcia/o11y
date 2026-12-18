@@ -2,6 +2,8 @@
   import type { HTMLAttributes } from 'svelte/elements'
   import { t } from '#lib/i18n/locale.svelte.ts'
 
+  const closeIcon = '/assets/icons/close.svg'
+
   type Props = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
     label: string
     onremove: () => void
@@ -18,8 +20,6 @@
     aria-label={t('app.remove_filter', { label })}
     onclick={onremove}
   >
-    <svg viewBox='0 0 12 12' class='size-3' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' aria-hidden='true'>
-      <path d='m3 3 6 6m0-6-6 6' />
-    </svg>
+    <span aria-hidden='true' class='icon size-4' style:--icon={`url(${closeIcon})`}></span>
   </button>
 </span>

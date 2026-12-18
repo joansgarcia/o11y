@@ -1,0 +1,574 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Issues List (Light) — o11y</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'error': '#c33751',
+        'on-error': '#ffffff',
+        'warning': '#e57534',
+        'success': '#22a96d',
+        'info': '#3376e5',
+        'light-canvas': '#f8f9fa',
+        'light-on-canvas': '#25272d',
+        'light-surface': '#ffffff',
+        'light-on-surface': '#25272d',
+        'light-sunken': '#e4e8ec',
+        'light-on-sunken': '#25272d',
+        'light-hairline': '#d3d9df',
+        'light-control-border': '#25272d',
+        'light-primary': '#25272d',
+        'light-on-primary': '#ffffff',
+        'light-ink': '#25272d',
+        'light-muted': '#687278',
+        'light-error-bg': '#fbecee',
+        'light-error-text': '#a8243d',
+        'light-warning-bg': '#fef1e8',
+        'light-warning-text': '#9e410b',
+        'light-success-bg': '#eaf7f1',
+        'light-success-text': '#157348',
+        'light-info-bg': '#ebf2fc',
+        'light-info-text': '#1e5bc6',
+        'dark-canvas': '#111113',
+        'dark-on-canvas': '#edeef0',
+        'dark-surface': '#18191b',
+        'dark-on-surface': '#edeef0',
+        'dark-sunken': '#212225',
+        'dark-on-sunken': '#edeef0',
+        'dark-hairline': '#363a3f',
+        'dark-control-border': '#edeef0',
+        'dark-primary': '#edeef0',
+        'dark-on-primary': '#111113',
+        'dark-ink': '#edeef0',
+        'dark-muted': '#b0b4ba',
+        'dark-error-bg': '#34151b',
+        'dark-error-text': '#ff9592',
+        'dark-warning-bg': '#331e12',
+        'dark-warning-text': '#f7a474',
+        'dark-success-bg': '#112b20',
+        'dark-success-text': '#5dd49d',
+        'dark-info-bg': '#14223b',
+        'dark-info-text': '#82b1ff',
+      },
+      borderRadius: {
+        'chip': '2px',
+        'DEFAULT': '3px',
+        'sm': '3px',
+        'md': '3px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit-1': '4px',
+        'unit-2': '8px',
+        'unit-3': '12px',
+        'unit-4': '16px',
+        'unit-5': '20px',
+        'unit-6': '24px',
+        'unit-8': '32px',
+        'control-h': '40px',
+      },
+      fontFamily: {
+        'headline': ['"Google Sans"', 'sans-serif'],
+        'title': ['"Google Sans"', 'sans-serif'],
+        'body': ['"Google Sans"', 'sans-serif'],
+        'label': ['"Google Sans"', 'sans-serif'],
+        'mono': ['"Google Sans Code"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'mono-strong': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'mono-label': ['14px', { lineHeight: '18px', letterSpacing: '0.56px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '50ms',
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-canvas text-light-on-canvas font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-light-canvas text-light-on-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Bar (Hairline-separated band, no duplicate connection indicator) -->
+    <header class="bg-light-surface border-b border-light-hairline">
+      <div class="max-w-[1440px] mx-auto px-unit-6 min-h-[60px] py-unit-2 flex flex-wrap items-center justify-between gap-unit-4">
+        <div class="flex flex-wrap items-center gap-unit-6">
+          <!-- Wordmark: inline o11y SVG (21px height, 1:1 scale, 39x21) -->
+          <a href="#issues" class="inline-flex items-center text-light-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 39 21" width="39" height="21" fill="none" role="img" aria-label="o11y" class="block"><path fill="currentColor" d="M8,0A8,8 0 1,0 8,16A8,8 0 1,0 8,0ZM8,2A6,6 0 1,1 8,14A6,6 0 1,1 8,2ZM18.5,6L19.5,6Q20,6 20,6.5L20,15.5Q20,16 19.5,16L18.5,16Q18,16 18,15.5L18,6.5Q18,6 18.5,6ZM22.5,0L23.5,0Q24,0 24,0.5L24,15.5Q24,16 23.5,16L22.5,16Q22,16 22,15.5L22,0.5Q22,0 22.5,0Z"></path><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M28,5L32.5,14.5M37,5L31.5,18Q30.5,20 28.5,20"></path></svg>
+          </a>
+
+          <!-- Primary Navigation: Active item uses inverted ink fill -->
+          <nav aria-label="Primary" class="flex flex-wrap items-center gap-unit-2">
+            <a href="#issues" aria-current="page" class="inline-flex items-center h-control-h px-unit-3 rounded bg-light-ink text-light-on-primary font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Issues</span>
+            </a>
+            <a href="#releases" class="inline-flex items-center h-control-h px-unit-3 rounded text-light-muted hover:text-light-ink hover:bg-light-sunken font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Releases</span>
+            </a>
+            <a href="#stream" class="inline-flex items-center h-control-h px-unit-3 rounded text-light-muted hover:text-light-ink hover:bg-light-sunken font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Realtime stream</span>
+            </a>
+            <a href="#admin" class="inline-flex items-center h-control-h px-unit-3 rounded text-light-muted hover:text-light-ink hover:bg-light-sunken font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Admin</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- Global Scope Selectors (40px controls) -->
+        <div class="flex flex-wrap items-center gap-unit-3">
+          <div class="flex items-center gap-unit-2">
+            <label for="project-select" class="font-label text-label-md text-light-muted">
+              <span data-design-text-token="label-md">Project</span>
+            </label>
+            <select id="project-select" class="h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <option value="checkout-api" selected>checkout-api</option>
+              <option value="auth-gateway">auth-gateway</option>
+              <option value="ingest-worker">ingest-worker</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-unit-2">
+            <label for="env-select" class="font-label text-label-md text-light-muted">
+              <span data-design-text-token="label-md">Environment</span>
+            </label>
+            <select id="env-select" class="h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <option value="prod" selected>prod</option>
+              <option value="staging">staging</option>
+              <option value="all">all</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Header & Status Tabs Band -->
+    <section class="bg-light-surface border-b border-light-hairline">
+      <div class="max-w-[1440px] mx-auto px-unit-6 pt-unit-5">
+        <div class="flex flex-wrap items-center justify-between gap-unit-4 pb-unit-4">
+          <div class="flex items-center gap-unit-3">
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-ink">
+              Issues
+            </h1>
+            <!-- Single connection indicator dot (6px) beside the page title -->
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-success shrink-0" role="status" aria-label="Realtime stream connected" title="Realtime stream connected"></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-unit-3">
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded bg-light-surface text-light-ink border-2 border-light-control-border font-label text-label-md font-semibold hover:bg-light-sunken active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Ignore selected</span>
+            </button>
+
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded bg-light-primary text-light-on-primary border-2 border-light-ink font-label text-label-md font-semibold hover:opacity-90 active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Resolve selected</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- COMPONENT: tabs-horizontal (Brutalist Trait #2: 3px solid ink underline block on active tab) -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="Issue status" class="flex flex-wrap items-center gap-unit-6">
+            <button role="tab" id="tab-unresolved" aria-selected="true" aria-controls="panel-issues" tabindex="0" class="inline-flex items-center gap-unit-2 h-control-h border-b-[3px] border-light-ink text-light-ink font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Unresolved</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted tabular-nums">14</span>
+            </button>
+
+            <button role="tab" id="tab-regressions" aria-selected="false" aria-controls="panel-issues" tabindex="-1" class="inline-flex items-center gap-unit-2 h-control-h border-b-[3px] border-transparent text-light-muted hover:text-light-ink font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Regressions</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted tabular-nums">2</span>
+            </button>
+
+            <button role="tab" id="tab-ignored" aria-selected="false" aria-controls="panel-issues" tabindex="-1" class="inline-flex items-center gap-unit-2 h-control-h border-b-[3px] border-transparent text-light-muted hover:text-light-ink font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Ignored</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted tabular-nums">5</span>
+            </button>
+
+            <button role="tab" id="tab-resolved" aria-selected="false" aria-controls="panel-issues" tabindex="-1" class="inline-flex items-center gap-unit-2 h-control-h border-b-[3px] border-transparent text-light-muted hover:text-light-ink font-label text-label-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <span data-design-text-token="label-md">Resolved</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted tabular-nums">128</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Query Band -->
+    <section class="bg-light-canvas border-b border-light-hairline">
+      <div class="max-w-[1440px] mx-auto px-unit-6 py-unit-3 flex flex-wrap items-center justify-between gap-unit-3">
+        <div class="flex flex-wrap items-center gap-unit-3 flex-1 min-w-[280px]">
+          <div class="relative flex-1 min-w-[260px] max-w-xl">
+            <label for="issue-search" class="sr-only">Filter issues</label>
+            <span class="material-symbols-outlined text-[18px] text-light-muted absolute left-unit-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="issue-search" type="search" placeholder="Filter by level, culprit, release, or environment" class="w-full h-control-h pl-unit-8 pr-unit-3 rounded bg-light-surface border border-light-control-border font-body text-body-md text-light-ink placeholder:text-light-muted focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+          </div>
+
+          <!-- COMPONENT: chip-input -->
+          <span data-component-id="chip-input" data-component-type="chip" data-component-variant="input" class="inline-flex items-center gap-unit-2 h-control-h px-unit-3 rounded bg-light-sunken text-light-on-sunken border border-light-hairline">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md">env:prod</span>
+            <button type="button" aria-label="Remove env:prod filter" class="inline-flex items-center justify-center text-light-muted hover:text-light-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded-chip">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+
+          <span data-component-id="chip-input" data-component-type="chip" data-component-variant="input" class="inline-flex items-center gap-unit-2 h-control-h px-unit-3 rounded bg-light-sunken text-light-on-sunken border border-light-hairline">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md">status:unresolved</span>
+            <button type="button" aria-label="Remove status:unresolved filter" class="inline-flex items-center justify-center text-light-muted hover:text-light-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded-chip">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-unit-3">
+          <div class="flex items-center gap-unit-2">
+            <label for="window-select" class="font-label text-label-md text-light-muted">
+              <span data-design-text-token="label-md">Window</span>
+            </label>
+            <select id="window-select" class="h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-mono text-mono-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <option value="24h" selected>24h</option>
+              <option value="7d">7d</option>
+              <option value="30d">30d</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-unit-2">
+            <label for="sort-select" class="font-label text-label-md text-light-muted">
+              <span data-design-text-token="label-md">Sort</span>
+            </label>
+            <select id="sort-select" class="h-control-h pl-unit-3 pr-unit-8 rounded bg-light-surface border border-light-control-border font-label text-label-md text-light-ink focus:border-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              <option value="last-seen" selected>Last seen</option>
+              <option value="events">Events</option>
+              <option value="first-seen">First seen</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content: Single Bordered Issues Table -->
+    <main id="panel-issues" role="tabpanel" aria-labelledby="tab-unresolved" class="flex-1 max-w-[1440px] w-full mx-auto px-unit-6 py-unit-5 flex flex-col gap-unit-4">
+      <div data-component-id="table-selectable" data-component-type="table" data-component-variant="selectable" class="w-full bg-light-surface border border-light-hairline rounded overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <!-- Brutalist Trait #4: 2px solid ink rule, uppercase mono 14px with 0.04em tracking -->
+            <tr class="border-b-2 border-light-ink bg-light-surface">
+              <th scope="col" class="py-unit-3 pl-unit-4 pr-unit-2 w-10">
+                <input type="checkbox" aria-label="Select all issues" class="w-4 h-4 rounded-chip border-light-control-border text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              </th>
+              <th scope="col" class="py-unit-3 px-unit-4 text-light-muted uppercase">
+                <span data-design-text-token="mono-label" class="font-mono text-mono-label">Level</span>
+              </th>
+              <th scope="col" class="py-unit-3 px-unit-4 text-light-muted uppercase">
+                <span data-design-text-token="mono-label" class="font-mono text-mono-label">Issue</span>
+              </th>
+              <th scope="col" class="py-unit-3 px-unit-4 text-light-muted uppercase">
+                <span data-design-text-token="mono-label" class="font-mono text-mono-label">Release</span>
+              </th>
+              <th scope="col" class="py-unit-3 px-unit-4 text-light-muted uppercase text-right">
+                <span data-design-text-token="mono-label" class="font-mono text-mono-label">Events</span>
+              </th>
+              <th scope="col" class="py-unit-3 px-unit-4 text-light-muted uppercase text-right">
+                <span data-design-text-token="mono-label" class="font-mono text-mono-label">Last seen</span>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-light-hairline">
+            <!-- Row 1: FATAL (Brutalist Trait #3: solid filled error red block) -->
+            <tr class="border-l-[3px] border-l-transparent hover:border-l-light-ink hover:bg-light-sunken transition-colors duration-state-change ease-state-change">
+              <td class="py-unit-3 pl-unit-4 pr-unit-2 align-top">
+                <input type="checkbox" aria-label="Select issue ISS-4821" class="w-4 h-4 mt-1 rounded-chip border-light-control-border text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-component-id="chip-fatal" data-component-type="chip" data-component-variant="fatal" class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-error text-on-error uppercase">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">FATAL</span>
+                </span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <div class="flex flex-col gap-unit-1">
+                  <div class="flex flex-wrap items-center gap-unit-2">
+                    <a href="#issue-4821" class="font-title text-title-md text-light-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+                      <span data-design-text-token="title-md">PoolExhaustedError: connection timeout after 5000ms</span>
+                    </a>
+                    <span class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-error-bg text-light-error-text border border-light-hairline">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Regression</span>
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-unit-4 text-light-muted">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">pg/pool.go:142</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">ISS-4821</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">v2.14.8</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">1,482</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">12s ago</span>
+              </td>
+            </tr>
+
+            <!-- Row 2: ERROR (soft tinted, shown in hover state) -->
+            <tr class="border-l-[3px] border-l-light-ink bg-light-sunken">
+              <td class="py-unit-3 pl-unit-4 pr-unit-2 align-top">
+                <input type="checkbox" aria-label="Select issue ISS-4819" class="w-4 h-4 mt-1 rounded-chip border-light-control-border text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-component-id="chip-error" data-component-type="chip" data-component-variant="error" class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-error-bg text-light-error-text border border-light-hairline uppercase">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">ERROR</span>
+                </span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <div class="flex flex-col gap-unit-1">
+                  <a href="#issue-4819" class="font-title text-title-md text-light-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+                    <span data-design-text-token="title-md">TypeError: cannot read properties of undefined (reading &#39;subtotal&#39;)</span>
+                  </a>
+                  <div class="flex flex-wrap items-center gap-unit-4 text-light-ink">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">handlers/cart.ts:89</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">ISS-4819</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">v2.14.8</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">634</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">2m ago</span>
+              </td>
+            </tr>
+
+            <!-- Row 3: FATAL -->
+            <tr class="border-l-[3px] border-l-transparent hover:border-l-light-ink hover:bg-light-sunken transition-colors duration-state-change ease-state-change">
+              <td class="py-unit-3 pl-unit-4 pr-unit-2 align-top">
+                <input type="checkbox" aria-label="Select issue ISS-4815" class="w-4 h-4 mt-1 rounded-chip border-light-control-border text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-component-id="chip-fatal" data-component-type="chip" data-component-variant="fatal" class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-error text-on-error uppercase">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">FATAL</span>
+                </span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <div class="flex flex-col gap-unit-1">
+                  <a href="#issue-4815" class="font-title text-title-md text-light-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+                    <span data-design-text-token="title-md">SIGSEGV: invalid memory address or nil pointer dereference</span>
+                  </a>
+                  <div class="flex flex-wrap items-center gap-unit-4 text-light-muted">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">worker/ledger.go:311</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">ISS-4815</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">v2.14.7</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">98</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">9m ago</span>
+              </td>
+            </tr>
+
+            <!-- Row 4: ERROR -->
+            <tr class="border-l-[3px] border-l-transparent hover:border-l-light-ink hover:bg-light-sunken transition-colors duration-state-change ease-state-change">
+              <td class="py-unit-3 pl-unit-4 pr-unit-2 align-top">
+                <input type="checkbox" aria-label="Select issue ISS-4808" class="w-4 h-4 mt-1 rounded-chip border-light-control-border text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-component-id="chip-error" data-component-type="chip" data-component-variant="error" class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-error-bg text-light-error-text border border-light-hairline uppercase">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">ERROR</span>
+                </span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <div class="flex flex-col gap-unit-1">
+                  <div class="flex flex-wrap items-center gap-unit-2">
+                    <a href="#issue-4808" class="font-title text-title-md text-light-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+                      <span data-design-text-token="title-md">HMACSignatureMismatch: webhook payload verification failed</span>
+                    </a>
+                    <span class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-error-bg text-light-error-text border border-light-hairline">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Regression</span>
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-unit-4 text-light-muted">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">webhooks/verify.ts:54</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">ISS-4808</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">v2.14.8</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">319</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">18m ago</span>
+              </td>
+            </tr>
+
+            <!-- Row 5: WARN (soft tinted) -->
+            <tr class="border-l-[3px] border-l-transparent hover:border-l-light-ink hover:bg-light-sunken transition-colors duration-state-change ease-state-change">
+              <td class="py-unit-3 pl-unit-4 pr-unit-2 align-top">
+                <input type="checkbox" aria-label="Select issue ISS-4799" class="w-4 h-4 mt-1 rounded-chip border-light-control-border text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-component-id="chip-warning" data-component-type="chip" data-component-variant="warning" class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-warning-bg text-light-warning-text border border-light-hairline uppercase">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">WARN</span>
+                </span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <div class="flex flex-col gap-unit-1">
+                  <a href="#issue-4799" class="font-title text-title-md text-light-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+                    <span data-design-text-token="title-md">RetryBudgetLow: upstream tax rate endpoint latency exceeded 1800ms</span>
+                  </a>
+                  <div class="flex flex-wrap items-center gap-unit-4 text-light-muted">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">clients/tax_http.go:204</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">ISS-4799</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">v2.14.6</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">2,104</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">31m ago</span>
+              </td>
+            </tr>
+
+            <!-- Row 6: ERROR -->
+            <tr class="border-l-[3px] border-l-transparent hover:border-l-light-ink hover:bg-light-sunken transition-colors duration-state-change ease-state-change">
+              <td class="py-unit-3 pl-unit-4 pr-unit-2 align-top">
+                <input type="checkbox" aria-label="Select issue ISS-4791" class="w-4 h-4 mt-1 rounded-chip border-light-control-border text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-component-id="chip-error" data-component-type="chip" data-component-variant="error" class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-error-bg text-light-error-text border border-light-hairline uppercase">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">ERROR</span>
+                </span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <div class="flex flex-col gap-unit-1">
+                  <a href="#issue-4791" class="font-title text-title-md text-light-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+                    <span data-design-text-token="title-md">RedisReadTimeout: i/o timeout reading session key</span>
+                  </a>
+                  <div class="flex flex-wrap items-center gap-unit-4 text-light-muted">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">cache/session.go:78</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">ISS-4791</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">v2.14.5</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">47</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">1h ago</span>
+              </td>
+            </tr>
+
+            <!-- Row 7: INFO (soft tinted) -->
+            <tr class="border-l-[3px] border-l-transparent hover:border-l-light-ink hover:bg-light-sunken transition-colors duration-state-change ease-state-change">
+              <td class="py-unit-3 pl-unit-4 pr-unit-2 align-top">
+                <input type="checkbox" aria-label="Select issue ISS-4784" class="w-4 h-4 mt-1 rounded-chip border-light-control-border text-light-ink focus:ring-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-component-id="chip-info" data-component-type="chip" data-component-variant="info" class="inline-flex items-center px-unit-2 py-0.5 rounded-chip bg-light-info-bg text-light-info-text border border-light-hairline uppercase">
+                  <span data-design-text-token="mono-label" class="font-mono text-mono-label">INFO</span>
+                </span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <div class="flex flex-col gap-unit-1">
+                  <a href="#issue-4784" class="font-title text-title-md text-light-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2 rounded">
+                    <span data-design-text-token="title-md">BreadcrumbBufferTruncated: event exceeded 100 breadcrumb limit</span>
+                  </a>
+                  <div class="flex flex-wrap items-center gap-unit-4 text-light-muted">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">ingest/scrub.go:118</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md">ISS-4784</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-ink">v2.14.5</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-strong" class="font-mono text-mono-strong text-light-ink">156</span>
+              </td>
+              <td class="py-unit-3 px-unit-4 align-top text-right tabular-nums">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-muted">3h ago</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination / Summary Footer -->
+      <div class="flex flex-wrap items-center justify-between gap-unit-4 pt-unit-1">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-muted">
+          Showing <span class="font-mono text-mono-md text-light-ink tabular-nums">1–7</span> of <span class="font-mono text-mono-md text-light-ink tabular-nums">14</span> unresolved issues
+        </p>
+
+        <div class="flex items-center gap-unit-2">
+          <button type="button" disabled class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded bg-light-surface text-light-ink border-2 border-light-control-border font-label text-label-md font-semibold opacity-50 pointer-events-none">
+            <span data-design-text-token="label-md">Previous</span>
+          </button>
+          <button type="button" class="box-border inline-flex items-center justify-center h-control-h px-unit-4 rounded bg-light-surface text-light-ink border-2 border-light-control-border font-label text-label-md font-semibold hover:bg-light-sunken active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-ink focus-visible:outline-offset-2">
+            <span data-design-text-token="label-md">Next</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>

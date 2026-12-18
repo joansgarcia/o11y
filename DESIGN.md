@@ -1,342 +1,385 @@
 ---
 name: o11y
-description: Self-hosted error tracking UI; a calm instrument for triage.
+description: Self-hosted error tracking UI; a calm instrument for triage with a pinch of structural brutalism.
 colors:
-  canvas: "light-dark(oklch(0.972 0.004 95), oklch(0.152 0.004 286))"
-  panel: "light-dark(oklch(0.991 0.002 95), oklch(0.184 0.005 286))"
-  sunken: "light-dark(oklch(0.944 0.005 95), oklch(0.128 0.004 286))"
-  hover: "light-dark(oklch(0.93 0.006 95), oklch(0.225 0.006 286))"
-  line: "light-dark(oklch(0.888 0.006 95), oklch(0.27 0.006 286))"
-  line-strong: "light-dark(oklch(0.8 0.008 95), oklch(0.37 0.008 286))"
-  line-control: "light-dark(oklch(0.62 0.01 286), oklch(0.54 0.01 286))"
-  ink: "light-dark(oklch(0.218 0.006 286), oklch(0.955 0.003 286))"
-  ink-muted: "light-dark(oklch(0.45 0.01 286), oklch(0.72 0.01 286))"
-  ink-faint: "light-dark(oklch(0.52 0.01 286), oklch(0.62 0.01 286))"
-  ink-inverse: "light-dark(oklch(0.972 0.004 95), oklch(0.152 0.004 286))"
-  brand: "light-dark(oklch(0.58 0.15 120), oklch(0.91 0.16 112))"
-  highlight: "light-dark(oklch(0.92 0.12 112 / 0.55), oklch(0.91 0.16 112 / 0.16))"
-  ring: "light-dark(oklch(0.218 0.006 286), oklch(0.91 0.16 112))"
-  fatal: "light-dark(oklch(0.5 0.2 18), oklch(0.72 0.17 15))"
-  error: "light-dark(oklch(0.55 0.2 27), oklch(0.7 0.18 27))"
-  warning: "light-dark(oklch(0.56 0.13 65), oklch(0.8 0.14 75))"
-  success: "light-dark(oklch(0.52 0.12 155), oklch(0.75 0.14 155))"
-  info: "light-dark(oklch(0.52 0.13 250), oklch(0.74 0.11 250))"
+  canvas: "light-dark(oklch(0.982 0.002 248), oklch(0.179 0.004 286))"
+  panel: "light-dark(oklch(0.995 0.001 248), oklch(0.213 0.004 264))"
+  sunken: "light-dark(oklch(0.929 0.007 248), oklch(0.252 0.006 271))"
+  line: "light-dark(oklch(0.882 0.011 248), oklch(0.347 0.01 254))"
+  ink: "light-dark(oklch(0.273 0.011 271), oklch(0.949 0.003 265))"
+  ink-muted: "light-dark(oklch(0.5 0.015 234), oklch(0.769 0.01 258))"
+  ink-inverse: "light-dark(oklch(0.995 0.001 248), oklch(0.179 0.004 286))"
+  error: "oklch(0.553 0.176 15)"
+  on-error: "oklch(0.995 0.001 248)"
+  error-wash: "light-dark(oklch(0.955 0.016 8), oklch(0.244 0.05 9))"
+  error-text: "light-dark(oklch(0.484 0.167 16), oklch(0.78 0.128 22))"
+  warning: "light-dark(oklch(0.62 0.159 48), oklch(0.681 0.159 48))"
+  warning-wash: "light-dark(oklch(0.966 0.019 57), oklch(0.259 0.039 50))"
+  warning-text: "light-dark(oklch(0.494 0.137 44), oklch(0.79 0.117 50))"
+  success: "light-dark(oklch(0.6 0.143 158), oklch(0.651 0.143 158))"
+  success-wash: "light-dark(oklch(0.965 0.016 167), oklch(0.264 0.039 164))"
+  success-text: "light-dark(oklch(0.492 0.108 158), oklch(0.787 0.135 161))"
+  info: "oklch(0.584 0.182 260)"
+  info-wash: "light-dark(oklch(0.959 0.015 257), oklch(0.253 0.051 261))"
+  info-text: "light-dark(oklch(0.498 0.178 261), oklch(0.759 0.124 260))"
 typography:
+  display:
+    fontFamily: "Google Sans"
+    fontSize: "2rem"
+    fontWeight: 600
+    lineHeight: "2rem"
+    letterSpacing: "-0.02em"
   headline:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.125rem"
+    fontFamily: "Google Sans"
+    fontSize: "1.375rem"
     fontWeight: 600
     lineHeight: "1.75rem"
-    letterSpacing: "-0.015em"
+    letterSpacing: "-0.009em"
   title:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontFamily: "Google Sans"
+    fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: "1.5rem"
-    letterSpacing: "-0.01em"
+  subtitle:
+    fontFamily: "Google Sans"
+    fontSize: "1rem"
+    fontWeight: 600
+    lineHeight: "1.375rem"
   body:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Google Sans"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
   label:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Google Sans"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: "1.25rem"
+  button:
+    fontFamily: "Google Sans"
+    fontSize: "0.875rem"
+    fontWeight: 600
+    lineHeight: "1.25rem"
   data:
-    fontFamily: "ui-monospace, monospace"
+    fontFamily: "Google Sans Code"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
     fontFeature: "'zero', 'tnum'"
-  wordmark:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1rem"
+  data-strong:
+    fontFamily: "Google Sans Code"
+    fontSize: "0.875rem"
     fontWeight: 600
-    letterSpacing: "-0.02em"
+    lineHeight: "1.25rem"
+    fontFeature: "'zero', 'tnum'"
 rounded:
-  control: "4px"
-  panel: "6px"
+  chip: "2px"
+  control: "3px"
+  panel: "3px"
   dot: "9999px"
 spacing:
-  gap-tight: "6px"
-  control-x: "10px"
-  cell-y: "10px"
-  cell-x: "12px"
-  stack: "12px"
-  gutter: "20px"
-  section: "24px"
+  unit-1: "4px"
+  unit-2: "8px"
+  unit-3: "12px"
+  unit-4: "16px"
+  unit-5: "20px"
+  unit-6: "24px"
+  unit-8: "32px"
+  control: "40px"
+  bar: "60px"
+  dot: "8px"
+motion:
+  state: "100ms ease-out"
+  press: "instant, 2px translate"
 components:
   button:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.ink}"
-    typography: "{typography.label}"
+    typography: "{typography.button}"
     rounded: "{rounded.control}"
-    padding: "0 12px"
-    height: "32px"
-  button-hover:
-    backgroundColor: "{colors.hover}"
+    padding: "0 16px"
+    height: "40px"
+    border: "2px solid {colors.ink}"
   button-primary:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.ink-inverse}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0 12px"
-    height: "32px"
+  button-danger:
+    backgroundColor: "{colors.error}"
+    textColor: "{colors.on-error}"
+    border: "2px solid {colors.error}"
+  button-danger-outline:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.error-text}"
+    border: "2px solid {colors.error}"
   input:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "0 10px"
-    height: "32px"
+    padding: "0 12px"
+    height: "40px"
+    border: "1px solid {colors.ink}"
   select:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "0 32px 0 10px"
-    height: "32px"
+    padding: "0 32px 0 12px"
+    height: "40px"
+    border: "1px solid {colors.ink}"
   nav-link:
     textColor: "{colors.ink-muted}"
-    typography: "{typography.body}"
+    typography: "{typography.label}"
     rounded: "{rounded.control}"
-    padding: "6px 10px"
+    padding: "0 12px"
+    height: "40px"
   nav-link-current:
-    backgroundColor: "{colors.hover}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ink-inverse}"
   tab:
     textColor: "{colors.ink-muted}"
     typography: "{typography.label}"
-    padding: "0 10px"
-    height: "36px"
+    height: "40px"
+    border-bottom: "3px solid transparent"
   tab-selected:
     textColor: "{colors.ink}"
-  count-chip:
-    backgroundColor: "{colors.hover}"
-    textColor: "{colors.ink-muted}"
+    border-bottom: "3px solid {colors.ink}"
+  chip-fatal:
+    backgroundColor: "{colors.error}"
+    textColor: "{colors.on-error}"
+    typography: "{typography.data-strong}"
+    rounded: "{rounded.chip}"
+    padding: "2px 8px"
+  chip-error:
+    backgroundColor: "{colors.error-wash}"
+    textColor: "{colors.error-text}"
     typography: "{typography.data}"
-    rounded: "{rounded.control}"
-    padding: "0 6px"
-  level-fatal:
-    textColor: "{colors.fatal}"
-    typography: "{typography.data}"
-    rounded: "{rounded.control}"
-    padding: "0 6px"
-  level-error:
-    textColor: "{colors.error}"
-    typography: "{typography.data}"
-  level-warning:
-    textColor: "{colors.warning}"
-    typography: "{typography.data}"
-  mark-new:
-    textColor: "{colors.ink-muted}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0 6px"
-  mark-regression:
-    textColor: "{colors.error}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0 6px"
+    rounded: "{rounded.chip}"
+    padding: "2px 8px"
   table-panel:
     backgroundColor: "{colors.panel}"
     rounded: "{rounded.panel}"
+    border: "1px solid {colors.line}"
+  table-head:
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.label}"
+    padding: "12px 16px"
+    border-bottom: "2px solid {colors.ink}"
   table-cell:
     typography: "{typography.body}"
-    padding: "10px 12px"
+    padding: "12px 16px"
+    border-bottom: "1px solid {colors.line}"
   alert:
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.error-wash}"
+    textColor: "{colors.error-text}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
     padding: "8px 12px"
+    border: "1px solid {colors.error}"
 ---
 
 # Design System: o11y
 
 ## Overview
 
-**Creative North Star: "The Calm Instrument"**
+**Creative North Star: "Functional Minimalism"**
 
-o11y is read during incidents, often at night and under pressure. The interface behaves like a well-made instrument: zinc neutrals, hairline rules, dense tables, and data set exactly in a monospace face. Color appears only where it carries a state. Nothing is decorated, and the screen does not move unless something actually changed.
+o11y is read during incidents, often at night and under pressure. The interface behaves like a well-made instrument: flat tonal gray surfaces, hairline-separated bands, dense tables, and exact data set in a monospace face. Color appears only where it carries a state. Nothing is decorated, and the screen does not move unless something actually changed.
 
-Dark mode was designed first; light mode is its warm-paper counterpart. Both come from one set of `light-dark()` tokens, so the theme follows `prefers-color-scheme` by default. Setting `data-theme="light"` or `data-theme="dark"` on `<html>` pins one mode. There is no theme toggle yet. The system rejects the dashboard-card grid and the neon-on-black "observability" look.
+Dark and light come from one set of `light-dark()` tokens, so the theme follows `prefers-color-scheme` by default. Setting `data-theme="light"` or `data-theme="dark"` on `<html>` pins one mode. There is no theme toggle yet. The system rejects the dashboard-card grid and the neon-on-black "observability" look.
 
-Stack: Tailwind CSS v4 configured CSS-first (`@theme inline` in `ui/src/lib/assets/css/main.css`, no config file, `@tailwindcss/vite`). Every token is exposed as a utility (`bg-panel`, `text-ink-muted`, `border-line-control`, `rounded-control`). Bits UI is the only headless component library and is in use (the Issue tabs are Bits UI `Tabs`, wrapped as o11y's `Tabs` in `ui/src/lib/components/ui/`); overlays, menus, popovers and comboboxes are built on it and styled with these tokens. No web fonts are loaded yet: the UI uses the system sans and monospace stacks until the project picks its own faces, which must be self-hosted because the product must not depend on external services.
+A pinch of structural brutalism gives hierarchy without noise, under a **Dosage Rule**: at most four static traits per screen, never more than about 10% of the surface, and the screen must still read calm. When in doubt, use less. The allowed traits are listed under Brutalist Seasoning.
+
+Stack: Tailwind CSS v4 configured CSS-first (`@theme inline` in `ui/src/lib/assets/css/main.css`, no config file, `@tailwindcss/vite`). Every token is a utility (`bg-panel`, `text-ink-muted`, `border-ink`, `rounded-control`, `h-control`). Bits UI is the only headless component library; overlays, menus, tabs and comboboxes are built on it and styled with these tokens. Fonts are self-hosted under `/assets/`; nothing loads from an external service.
 
 **Key Characteristics:**
 
-- Zinc neutrals with no pure black or pure white: a dark canvas near oklch 0.15 and a warm light canvas near oklch 0.97.
-- The accent is ink itself: primary actions use inverted ink, not a hue.
-- Lime appears only as a signal (live dot, dark focus ring, selection, change flash).
-- System sans for the interface, system monospace only for data.
-- text-sm (0.875rem) is the floor: nothing on screen is smaller.
-- 32px controls at 4px radius, 6px panels, 1px lines, no shadows.
+- Flat tonal grays, no pure black or pure white: canvas, panel and sunken are steps of one scale.
+- The accent is ink itself: primary actions invert to ink fill, not a hue.
+- Color is only for state. Red also marks every destructive action.
+- Controls are ink-bordered: 2px on buttons, 1px on inputs and selects. The soft gray `line` is only for structure.
+- 40px controls at 3px radius, 2px chips, no shadows anywhere.
+- Google Sans for the interface, Google Sans Code only for exact data. 14px is the floor.
 
 ## Colors
 
-The palette is a near-monochrome zinc scale with one lime signal and five reserved state hues. Every token is a `light-dark()` pair (light value first, dark value second).
-
-### Primary
-
-- **Ink** (`ink`): the primary text color, and the fill of the primary action (submit buttons invert to ink on `ink-inverse`). The light-mode focus ring uses it too.
-- **Signal Lime** (`brand`): the live-connection dot and the text caret. As `ring` in dark mode, it is the focus outline. Its translucent form, `highlight`, is used for text selection and the one-shot change flash.
+Every token is a `light-dark()` pair (light first, dark second) unless it is the same in both modes. Names are semantic; there are no numbered scales. Add new tokens as pairs in `main.css`, mapped through `@theme inline`; the theme resets Tailwind's default palette, so only these colors exist.
 
 ### Neutral
 
-- **Canvas** (`canvas`): the page background, warm in light mode and zinc in dark mode.
-- **Panel** (`panel`): bordered surfaces that hold data (the table panel, inputs, selects, buttons).
-- **Sunken** (`sunken`): recessed wells such as `<pre>` blocks.
-- **Hover Wash** (`hover`): hover fill, the current nav item, and the count chips.
-- **Hairline** (`line`) and **Strong Hairline** (`line-strong`): dividers, table rules, panel borders. The strong variant is for button borders, the New mark, link underlines and the scrollbar thumb.
-- **Control Line** (`line-control`): the border of inputs, selects and textareas, tuned to at least 3:1 against `panel` and `canvas` (WCAG 1.4.11). On hover it steps to `ink-muted`.
-- **Muted Ink** (`ink-muted`) and **Faint Ink** (`ink-faint`): secondary text (labels, culprits, timestamps, project names, select chevrons) and tertiary metadata (the version string).
+- **Canvas** (`canvas`): the page background.
+- **Panel** (`panel`): surfaces that hold content and controls: the top bar, tables, inputs, selects, secondary buttons, dialogs.
+- **Sunken** (`sunken`): the one interaction and recess fill: row and nav hover, secondary-button hover, `<pre>` blocks, the change flash. In dark mode it is a step lighter than panel, in light mode a step darker.
+- **Hairline** (`line`): structure only: band bottoms, row dividers, panel outlines, the empty-state border. Never a control border.
+- **Ink** (`ink`): text, the primary fill, control borders, the focus outline, the table-header rule, the active tab underline and the active nav fill.
+- **Muted Ink** (`ink-muted`): secondary text, table headers, link underlines, select chevrons. It holds 4.5:1 on canvas, panel and sunken in both modes.
+- **Inverse Ink** (`ink-inverse`): text on an ink fill.
 
 ### State
 
-- **Fatal**, **Error**, **Warning**, **Success**, **Info**: used only for states. In the build: Issue levels (fatal, error, warning), the Regression mark and field errors (error), alerts (error at 10% fill and 40% border), and the reconnecting dot (warning).
+Each state has a solid (`error`, `warning`, `success`, `info`), a tinted background (`*-wash`) and an AA text color (`*-text`). Use the solid for dots, borders and filled chips; use `*-text` on `*-wash` or on panel for text.
+
+- **Error** is red and covers error and fatal levels, field errors, the Regression mark, alerts, and every destructive action. `on-error` is the label color on a solid error fill.
+- **Warning**: the reconnecting dot and warning levels. **Success**: the live dot. **Info**: info levels.
 
 ### Named Rules
 
-**The Meaning-Only Color Rule.** A hue on screen must name a state. Red, amber, green and blue are reserved for fatal/error, warning, success and info. Never use them for decoration, categories or emphasis.
+**The Meaning-Only Color Rule.** A hue on screen must name a state or a destructive action. Never use color for decoration, categories or emphasis. There is no brand color.
 
-**The Lime Is a Signal Rule.** `brand` appears only in the live dot, the caret, the dark focus ring, selection and the change flash. It never fills a button, a heading or a background.
+**The Ink Border Rule.** Buttons, inputs and selects are bordered in `ink`. Never `line` on a control.
 
-**The No Pure Extremes Rule.** The canvas is never `#000` or `#fff`. Use `canvas`, `panel` and `sunken`.
+**The No Pure Extremes Rule.** Surfaces are never `#000` or `#fff`; use `canvas`, `panel` and `sunken`.
 
-**The Visible Control Rule.** Form-control borders use `line-control`, never `line` or `line-strong`, so every input and select keeps 3:1 against its surroundings in both schemes.
+**The Destructive Is Red Rule.** Solid red confirms a destructive action in a dialog. Red outline marks a destructive trigger in a row or form. Never ink or gray for these.
 
 ## Typography
 
-**Body Font:** system sans (`ui-sans-serif`, `system-ui`, `sans-serif`)
-**Data Font:** system monospace (`ui-monospace`, `monospace`), with feature `zero` and tabular numerals
-
-**Character:** a neutral, compact UI sans paired with a mono that marks exact values. The split between the two faces tells the reader what is interface and what is data.
+**Interface:** Google Sans 400/500/600, a variable woff2 (latin and latin-ext), self-hosted.
+**Data:** Google Sans Code 400/600, a variable woff2 (latin and latin-ext), self-hosted, with features `zero` and tabular numerals.
+Both files live in `ui/src/lib/assets/fonts/` with their SIL OFL 1.1 license next to them, are declared in `fonts.css` with `font-display: swap`, and are emitted under `/assets/` by the build.
 
 ### Hierarchy
 
-- **Headline** (600, 1.125rem, -0.015em): page titles (`h1`), balanced wrap. The largest size in the app.
-- **Title** (600, 1rem, -0.01em): section titles (`h2`). `h3` is 600 at body size.
-- **Body** (400, 0.875rem/1.25rem): the base and the minimum size; table cells, controls, links, count line, live status, field errors.
-- **Label** (500, 0.875rem): field labels and table headers (muted, sentence case), buttons, tabs, marks.
-- **Data** (mono, 0.875rem, tabular): Issue levels (lowercase), culprits, event and user counts, tab counts, timestamps (`<time>`), the version string, code.
-- **Wordmark** (sans 600, 1rem, -0.02em; 1.125rem on the auth screen): "o11y", always lowercase. There is no logo.
+- **Display** (600, 2rem/2rem, -0.02em, `text-display`): reserved for a hero-size title. The logo is an SVG, never set in this size.
+- **Headline** (600, 1.375rem/1.75rem, -0.009em, `text-headline`): page titles (`h1`), balanced wrap. The largest size in the app.
+- **Title** (600, 1.125rem/1.5rem, `text-lg`): section titles (`h2`).
+- **Subtitle** (600, 1rem/1.375rem, `text-base`): `h3` and dialog titles.
+- **Body** (400, 0.875rem/1.25rem, `text-sm`): the base and the minimum size.
+- **Label** (500, 0.875rem): field labels, table headers, nav links, tabs, marks.
+- **Button** (600, 0.875rem): button labels.
+- **Data** (mono 400, 0.875rem, tabular): levels, culprits, event and user counts, timestamps, releases, IDs, Ingest Keys, stack traces and code. **Data strong** is the same at 600 for primary figures.
 
 ### Named Rules
 
-**The text-sm Floor Rule.** Never use text-xs or any size below text-sm (0.875rem / 14px). text-sm is the minimum for every element.
+**The 14px Floor Rule.** Nothing is smaller than 0.875rem. The theme removes `text-xs` and every size above `text-lg`, `text-headline` and `text-display`.
 
-**The Mono Means Data Rule.** The monospace face is used only for values read exactly: levels, culprits, counts, timestamps, versions, code. No exceptions: the wordmark, labels, headers and navigation stay in the sans face.
+**The Mono Means Data Rule.** The monospace face is for values read exactly. Labels, headers, navigation, buttons and prose stay in the sans face. The logo is an SVG, not text, so no typeface applies to it. Inputs and selects are sans by default; add mono through `class` only where the value is data (an Ingest Key, a project slug, an environment).
 
-**The One Size Rule.** The interface is set at 0.875rem. Hierarchy comes from weight and color (ink, muted, faint), not from smaller sizes or uppercase. Nothing goes above 1.125rem.
+**The Sentence Case Rule.** No uppercase labels, headers or levels. Hierarchy comes from weight, size and color.
 
-## Layout
+## Logo
 
-The app shell has a sticky 48px top bar (`sm` and up) over a centered container (max 1536px, 20px gutters, 24px top padding). The bar holds the wordmark, the primary nav, and right-aligned metadata (version from `lg`), the language select and sign out. Below `sm`, the nav wraps to a full-width, horizontally scrolling second row.
+The logo is an SVG, not text. Never retype "o11y" in a typeface to stand in for it. The files, usage and clear-space rules live in [`docs/brand/`](docs/brand/README.md).
 
-Pages are a single column of bands separated by hairlines rather than cards: the title row with its status, then a tab strip and filters sharing one bottom rule, then a count line, then one bordered panel holding a dense table. The title column takes the remaining width. Below `sm`, the filters take a full-width row of their own.
+- **Wordmark** (`docs/brand/o11y-wordmark.svg`, viewBox 39x21): the default logo. It uses `currentColor`, so in the app it takes `ink` and flips with the scheme. 21px high in the top bar, 42px high on the auth screens, never below 21px; minimum clear space 8px on every side.
+- **Compact mark** (`docs/brand/o11y-mark.svg`, viewBox 32x32): only where the wordmark does not fit: the favicon and app icons.
+- **Color:** `ink` on light surfaces, `ink` on dark surfaces (`#25272d` and `#edeef0` outside the app). Never a state color, a gradient or a shadow. Never stretched, rotated or recolored per screen.
 
-Below `md`, the Issue table becomes a stacked list inside the same panel: the header row hides, each row wraps with the title (and its marks and culprit) first on a full line, then level, project, the event count (labelled "Events") and last seen. Users and first seen hide. Rows keep the hairline between them.
+## Layout & Spacing
 
-The spacing rhythm is small and regular: 6px inside clusters, 10–12px for cell and control padding, 12px between stacked bands, 20px between the page title and its content. The auth screens center a single 384px column on the canvas, with the language select pinned top right.
+The shell is a sticky top bar (minimum 60px) over fluid bands up to 1440px (`max-w-page`) with 24px gutters. The bar holds the wordmark logo, the primary nav and the right-aligned controls. Pages are a column of bands separated by hairlines: the title row, then a tab strip and filters, then a count line, then one bordered panel holding a dense table. The auth screens center a single 384px column (`max-w-auth`).
+
+The scale is the 4px base: 4, 8, 12, 16, 20, 24, 32 (`1`, `2`, `3`, `4`, `5`, `6`, `8`). Controls are 40px (`h-control`): 16px horizontal padding on buttons, 12px on inputs, selects and nav links. Table cells are 12px by 16px. Copy and columns must take up to 30% more text (Spanish) without clipping: let labels wrap or the row scroll.
+
+Below `md`, a table becomes a stacked list inside the same panel: the header row hides, each row wraps with the title first, and secondary columns hide.
 
 ## Elevation & Depth
 
-The system is flat: there are no shadows. Depth comes from tonal steps (`sunken` < `canvas` < `panel`) and 1px hairlines. The one translucent material is the sticky header: canvas at 90% with a small backdrop blur, so rows scrolling underneath stay faintly legible.
-
-### Named Rules
-
-**The Hairline, Not Shadow Rule.** Separate surfaces with a 1px `line` border or a tonal step, never with `box-shadow`. Overlays built on Bits UI use a `line-strong` border on `panel`.
+The system is flat. Depth comes from tonal steps (`canvas`, `panel`, `sunken`) and hairlines. Shadows are forbidden everywhere: the theme removes every `shadow-*` and `drop-shadow-*` utility. The top bar is an opaque `panel` with a `line` bottom border, with no blur or translucency. Overlays use a `panel` fill with an `ink` border.
 
 ## Shapes
 
-Corners are barely rounded: 4px (`rounded-control`) for buttons, inputs, selects, chips, marks and alerts, and 6px (`rounded-panel`) for panels, `<pre>` and empty states. Status dots are the only full circles (6px). Tabs are square, with a 2px ink underline. Empty states use a dashed hairline border.
+Corners are crisp: 3px (`rounded-control`, `rounded-panel`) for buttons, inputs, selects, tables, panels and alerts; 2px (`rounded-chip`) for chips and marks. The status dot is the only circle, 8px (`size-dot`, `rounded-full`). The theme removes Tailwind's other radii.
+
+## Motion
+
+Motion is mechanical. State changes take 100ms ease-out (the Tailwind default transition is set to this). Pressing a button translates it 2px right and down, instantly, with no transition and no shadow; under `prefers-reduced-motion` the translate is off. The live change flash fades `sunken` over 1.6s and resolves in one step under reduced motion. Status indicators never animate.
 
 ## Components
 
-Reusable UI components live in `ui/src/lib/components/ui/`. Each one owns its styling through Tailwind token utilities and takes a `class` prop to add layout, so pages never restyle them inline.
+Reusable UI components live in `ui/src/lib/components/ui/`. Each owns its styling through token utilities and takes a `class` prop for layout, so pages never restyle them inline. Until a component exists, the base layer in `main.css` styles the bare element (`button`, `select`, `table`, `th`, `td`, `label`, `[role='alert']`). New work moves these behaviors into components; track progress in the design system issue.
 
 ### Buttons
 
-Quiet, outlined, and the same height as inputs.
+All variants share one box: 40px high, 16px padding, 2px border, 3px radius, label 600, no shadow, so a button is never taller or heavier than its sibling. Only the fill and the colors differ.
 
-- **Default:** panel fill, `line-strong` border, ink text, 500 weight, 32px high, 12px horizontal padding. Hover fills with `hover`.
-- **Primary:** every `type="submit"` button inverts to ink fill with `ink-inverse` text. Hover drops to 90% opacity. There is one primary per form.
-- **Size:** one height only, 32px, chrome actions included (sign out).
-- **Disabled:** 50% opacity, not-allowed cursor.
-- **Transitions:** colors over 150ms.
+- **Primary** (`type="submit"`): `ink` fill, `ink-inverse` label. Hover drops to 90% opacity. One per form.
+- **Secondary**: `panel` fill, `ink` border and label. Hover fills with `sunken`.
+- **Danger**: solid, `error` fill and border, `on-error` label. For confirm buttons in dialogs.
+- **Danger outline**: `panel` fill, `error` border, `error-text` label. For row-level triggers; hover fills with `error-wash`.
+- **Pressed:** translate 2px, instant. **Focus:** the global outline. **Disabled:** 50% opacity, not-allowed cursor, no hover or press.
 
 ### Inputs / Fields
 
 `Input` (`ui/input/`) wraps Bits UI `Input.Root`, carries the whole style and spreads every other attribute. `Field` wraps it with the label, the error message and `aria-describedby`.
 
-- **Style:** 32px high, panel fill, `line-control` border, 4px radius, 10px padding. The label (0.875rem, 500, muted) sits 6px above.
-- **Hover:** the border steps to `ink-muted`.
-- **Focus:** the global ring (2px outline at 2px offset, ink in light, lime in dark).
-- **Error:** `aria-invalid` sets an `error` border, with the message below in error color at 0.875rem.
-- **Disabled:** 60% opacity.
+- **Style:** 40px high, `panel` fill, 1px `ink` border, 3px radius, 12px padding, body text. The label (0.875rem, 500, ink) sits 8px above.
+- **Focus:** the global outline.
+- **Error:** `aria-invalid` makes the border 2px `error`, with the message below in `error-text`.
+- **Disabled:** 50% opacity.
 
 ### Selects
 
-Native `<select>` with the input metrics, `appearance: none`, 32px right padding, and a 12px stroked chevron drawn as an SVG `--chevron` custom property, sitting 10px from the right edge. The chevron is colored per scheme in `ink-muted` tones (an image cannot use `light-dark()`, so it switches through `prefers-color-scheme` and `data-theme`). Future comboboxes use Bits UI with the same metrics.
+A native `<select>` with the input metrics, `appearance: none`, 32px right padding, and a 12px stroked chevron set in `ink-muted` tones through the `--chevron` custom property. An image cannot use `light-dark()`, so it switches through `prefers-color-scheme` and `data-theme`. Comboboxes use Bits UI with the same metrics.
 
 ### Navigation
 
-- **Top nav links:** no underline, muted ink, 4px radius, 6px by 10px padding. Hover and `aria-current="page"` both get the `hover` wash with ink text.
-- **Tabs:** `Tabs` (`ui/tabs/`: `Root`, `List`, `Trigger`, `Content`) wraps Bits UI `Tabs` and sits on the band's bottom rule. Each trigger is 36px, transparent and muted, with 8px padding below `sm` and 10px from `sm` up. The active trigger (`data-state="active"`) gets ink text and a 2px ink bottom border. `Trigger` takes an optional formatted `count`, shown as a mono chip on the `hover` wash. The tab strip scrolls horizontally when it does not fit, and the content panel offsets its focus ring by 4px.
+- **Nav links:** 40px, 12px padding, 3px radius, label weight, no underline, muted ink. Hover fills with `sunken`. The current page (`aria-current="page"`) inverts: `ink` fill, `ink-inverse` text.
+- **Tabs:** `Tabs` (`ui/tabs/`: `Root`, `List`, `Trigger`, `Content`) wraps Bits UI `Tabs` and sits on the band's bottom rule. A trigger is 40px, transparent and muted, with 24px between triggers. The active trigger gets ink text and a 3px ink underline. `Trigger` takes an optional formatted `count`, shown as plain muted mono next to the label. The strip scrolls horizontally when it does not fit.
 
 ### Data Table (signature)
 
-- One bordered panel (6px, `line`, `panel` fill), horizontally scrollable at `md` and up.
-- **Headers:** 0.875rem, 500, muted, sentence case, with a hairline below.
-- **Rows:** 10px by 12px cells, baseline-aligned, hairline between rows and none after the last row. Hover is a 60% `hover` wash. Numbers are right-aligned mono with tabular figures.
-- **Level cell:** a 6px dot in `currentColor` plus the lowercase mono level. Error and warning are plain colored text at 500. Fatal is the loudest level: a tinted chip with a `fatal` 50% border, `fatal` 15% fill, 600 weight and 6px padding.
-- **Title cell:** an ink link at 500 weight with no underline, underlined on hover. Marks follow it inline. The mono culprit sits below in muted ink, truncated.
-- **Live change flash:** a row whose data changed flashes `highlight` once and fades out over 1.6s with `cubic-bezier(0.16, 1, 0.3, 1)`. Under reduced motion the flash switches off in one step.
+- One panel (`panel` fill, 3px radius, 1px `line`), horizontally scrollable from `md`.
+- **Header:** label style (500, muted, sentence case), 12px by 16px, closed by a 2px `ink` rule.
+- **Rows:** 12px by 16px cells, baseline-aligned, 1px `line` between rows and none after the last. Hover is a `sunken` fill. Numbers are right-aligned mono with tabular figures.
+- **Level cell:** a lowercase mono level. Fatal is a solid chip: `error` fill, `on-error` text, 600, 2px radius. Error, warning and info are soft chips: their `*-wash` fill with `*-text`.
+- **Title cell:** an ink link at 500 weight, underlined on hover. Marks follow it inline, and the mono culprit sits below in muted ink.
+- **Live change flash:** a changed row flashes `sunken` once and fades out.
 
-### Marks
+### Marks and chips
 
-Small outlined tags at 0.875rem, 500 weight, 4px radius, 6px padding. **New** is muted with a `line-strong` border. **Regression** uses error text with a border at 40% error.
+Small tags at 0.875rem, 500 weight, 2px radius, 8px padding. **Regression** uses `error-wash`, `error-text` and an `error` border. **New** is muted with a `line` border.
 
 ### Live Status
 
-A static 6px dot next to the page title, with muted 0.875rem text. The dot is lime while connected and `warning` while reconnecting. It does not pulse. It is a `role="status"` live region.
+A static 8px dot next to the page title with muted 0.875rem text: `success` while connected, `warning` while reconnecting. A `role="status"` live region.
 
 ### Alerts
 
-`role="alert"` gets a 4px box with error at 10% fill, error at 40% border, ink text, and 8px by 12px padding.
+`role="alert"` gets a 3px box with `error-wash` fill, `error` border, `error-text` text and 8px by 12px padding.
 
 ### Links
 
-Inline links are underlined with a `line-strong` decoration at a 3px offset, and the underline turns ink on hover.
+Inline links are underlined in `ink-muted` at a 3px offset, and the underline turns ink on hover.
+
+## Screens
+
+Screen compositions (Issues list, Issue detail, Projects, Admins, auth, feedback states) live in `docs/design/screens.md`.
+
+## Brutalist Seasoning
+
+The only allowed static traits, counted toward the Dosage Rule:
+
+1. **Inverted active nav**, or the 3px ink underline on the active tab.
+2. **Solid fatal chip.**
+3. **2px ink rule under the table header.**
+4. **2px focus outline** with a 2px offset, in `ink`.
+
+Buttons share one 2px ink skeleton and are not counted. Never use thick borders everywhere, rotated elements, oversized type, stickers, gradients, blurred shadows or decorative color.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** use text-sm (0.875rem / 14px) as the minimum size for every element.
-- **Do** take every color from the tokens (`bg-panel`, `text-ink-muted`, `border-line-control`), and add new ones as `light-dark()` pairs in `main.css`, mapped through `@theme inline`.
-- **Do** design the dark value first, then tune its warm light counterpart.
-- **Do** set counts, timestamps, levels, culprits, IDs and versions in the monospace face with tabular figures.
-- **Do** keep every control at 32px with 4px radius, and panels at 6px with a 1px `line` border.
-- **Do** border inputs, selects and textareas with `line-control` so they hold 3:1 contrast.
-- **Do** build tabs, overlays, menus, popovers and comboboxes on Bits UI, styled with these tokens: `panel` fill, `line-strong` border, no shadow.
+- **Do** take every color from the tokens and every size from the scale.
+- **Do** keep every control at 40px with a 3px radius, chips at 2px.
+- **Do** border buttons with a 2px `ink` and inputs and selects with a 1px `ink`.
+- **Do** use `line` only to separate bands, rows and panels.
+- **Do** keep red for errors, fatal levels and destructive actions.
+- **Do** set counts, timestamps, levels, culprits, IDs, releases and keys in the monospace face.
+- **Do** build tabs, overlays, menus, popovers and comboboxes on Bits UI.
 - **Do** stack table rows below `md` and hide secondary columns instead of forcing horizontal scroll on a phone.
-- **Do** honor `prefers-reduced-motion`: flashes resolve in one step.
-- **Do** leave room for longer translations: let labels wrap or the row scroll instead of truncating actions.
+- **Do** honor `prefers-reduced-motion`.
 
 ### Don't:
 
-- **Don't** use text-xs or any size below text-sm (0.875rem / 14px). text-sm is the minimum for every element.
-- **Don't** uppercase labels, headers or levels; hierarchy comes from weight and color.
-- **Don't** use the monospace face for anything that is not data, including the wordmark.
-- **Don't** make controls shorter than 32px.
-- **Don't** animate status indicators; the live dot is static.
-- **Don't** use `box-shadow` for elevation; use a hairline or a tonal step.
-- **Don't** use red, amber, green or blue for anything that is not a state.
-- **Don't** use lime outside the live dot, the caret, the dark focus ring, selection and the change flash.
+- **Don't** use any size below 0.875rem.
+- **Don't** uppercase labels, headers or levels.
+- **Don't** use the monospace face for prose, labels, headers or navigation.
+- **Don't** use `box-shadow`, blur or translucency for elevation.
+- **Don't** use red, amber, green or blue for anything that is not a state or a destructive action.
 - **Don't** use pure `#000` or `#fff` surfaces.
 - **Don't** put Issues or metrics in a grid of cards; a list of Issues is a table.
+- **Don't** animate status indicators.
 - **Don't** load fonts, icons or scripts from external services.
 - **Don't** add another CSS framework or component library besides Tailwind and Bits UI.

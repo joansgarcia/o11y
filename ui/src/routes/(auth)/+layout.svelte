@@ -1,6 +1,7 @@
 <script lang='ts'>
   import type { Snippet } from 'svelte'
   import LocaleSelect from '#lib/components/LocaleSelect.svelte'
+  import { Logo } from '#lib/components/ui/logo/index.ts'
 
   const { children }: { children: Snippet } = $props()
 </script>
@@ -10,7 +11,7 @@
     <LocaleSelect />
   </div>
   <div class='flex w-full max-w-sm flex-col gap-5'>
-    <strong class='text-lg font-semibold tracking-[-0.02em]'>o11y</strong>
+    <Logo size='hero' />
     {@render children()}
   </div>
 </main>

@@ -25,15 +25,15 @@ test('an Admin installs o11y, watches an Issue arrive and opens it', async ({ pa
     await expect(page.getByRole('heading', { name: 'Sign in to o11y' })).toBeVisible()
   })
 
-  await test.step('signs in and lands on the home page', async () => {
+  await test.step('signs in and lands on the Issues', async () => {
     await signIn(page)
-    await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Issues' })).toBeVisible()
     await expect(page.getByText(/^Version /)).toBeVisible()
-    expect(new URL(page.url()).pathname).toBe('/')
+    expect(new URL(page.url()).pathname).toBe('/issues')
   })
 
   const key = await test.step('creates a Project and reads its Ingest Key', async () => {
-    await page.getByRole('link', { name: 'Create your first Project' }).click()
+    await page.getByRole('link', { name: 'Projects' }).click()
     await page.getByLabel('Name').fill('Checkout')
     await page.getByLabel(/^Slug/).fill('checkout')
     await page.getByRole('button', { name: 'Create Project' }).click()

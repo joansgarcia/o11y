@@ -23,7 +23,12 @@
       changing = true
       return
     }
-    await goto(resolve('/(app)'), { replace: true })
+    await goto(resolve('/(app)/issues'), { replace: true })
+  }
+
+  function backToSignIn() {
+    temporary = undefined
+    changing = false
   }
 
   function backToSignIn() {

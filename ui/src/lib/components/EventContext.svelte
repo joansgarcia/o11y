@@ -65,23 +65,23 @@
 </script>
 
 {#snippet definitions(entries: Entry[])}
-  <dl>
+  <dl class='grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2'>
     {#each entries as [name, value] (name)}
-      <dt>{name}</dt>
-      <dd>{value}</dd>
+      <dt class='font-medium text-ink-muted'>{name}</dt>
+      <dd class='font-mono break-all'>{value}</dd>
     {/each}
   </dl>
 {/snippet}
 
-<section>
+<section class='flex w-full flex-col gap-3'>
   <h2>{t('event.context')}</h2>
   {@render definitions(rows.filter(([, value]) => value))}
   {#if payload.tags}
-    <h3>{t('event.tags')}</h3>
+    <h3 class='mt-3'>{t('event.tags')}</h3>
     {@render definitions(Object.entries(payload.tags))}
   {/if}
   {#if payload.extra}
-    <h3>{t('event.extra')}</h3>
+    <h3 class='mt-3'>{t('event.extra')}</h3>
     <pre>{JSON.stringify(payload.extra, null, 2)}</pre>
   {/if}
 </section>

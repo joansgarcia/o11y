@@ -25,7 +25,7 @@
   <td>{key.last_used_at
     ? formatAgo(key.last_used_at)
     : t('keys.never_used')}</td>
-  <td>
+  <td class='text-right'>
     <Button variant='danger-outline' disabled={busy} onclick={() => confirming = true} aria-label={t('keys.revoke_label', { label: key.label })}>
       {t('keys.revoke')}
     </Button>

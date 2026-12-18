@@ -4,7 +4,8 @@
   import { resolve } from '$app/paths'
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
-  import { Alert, Button, EmptyState, Input, Link } from '#lib/components/ui/index.ts'
+  import Band from '#lib/components/Band.svelte'
+  import { Alert, Button, EmptyState, Input, Link, Table } from '#lib/components/ui/index.ts'
   import { handOverKey } from '#lib/handover.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
   import { failWith } from '#lib/session.ts'
@@ -50,27 +51,41 @@
   })
 </script>
 
-<h1>{t('projects.title')}</h1>
+<Band>
+  <h1>{t('projects.title')}</h1>
+</Band>
 {#if projects}
-  {#if projects.length > 0}
-    <ul class='projects'>
-      {#each projects as project (project.id)}
-        <li>
-          <Link href={resolve('/(app)/projects/[id]', { id: project.id })}>{project.name}</Link>
-          <code>{project.slug}</code>
-        </li>
-      {/each}
-    </ul>
-  {:else}
-    <EmptyState title={t('projects.empty')} />
-  {/if}
+  <div class='mx-auto max-w-page px-6 py-5'>
+    {#if projects.length > 0}
+      <Table class='projects'>
+        <thead>
+          <tr>
+            <th scope='col'>{t('projects.name')}</th>
+            <th scope='col'>{t('projects.slug')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each projects as project (project.id)}
+            <tr>
+              <td><Link class='font-medium text-ink no-underline hover:underline' href={resolve('/(app)/projects/[id]', { id: project.id })}>{project.name}</Link></td>
+              <td><code>{project.slug}</code></td>
+            </tr>
+          {/each}
+        </tbody>
+      </Table>
+    {:else}
+      <EmptyState title={t('projects.empty')} />
+    {/if}
+  </div>
 {/if}
-<h2>{t('projects.new')}</h2>
-<form onsubmit={create} novalidate>
-  <Input name='name' label={t('projects.name')} type='text' autocomplete='off' error={fieldError('name')} required />
-  <Input name='slug' label={t('projects.slug')} type='text' autocomplete='off' error={fieldError('slug')} required />
+<Band tone='canvas' inner='flex-col items-stretch justify-start'>
+  <h2>{t('projects.new')}</h2>
+  <form class='flex flex-wrap items-start gap-4' onsubmit={create} novalidate>
+    <Input name='name' label={t('projects.name')} type='text' autocomplete='off' error={fieldError('name')} required />
+    <Input name='slug' label={t('projects.slug')} type='text' autocomplete='off' class='font-mono' error={fieldError('slug')} required />
+    <Button variant='primary' type='submit' class='sm:mt-7' disabled={busy}>{t('projects.create')}</Button>
+  </form>
   {#if error}
     <Alert>{errorMessage(error.code)}</Alert>
   {/if}
-  <Button variant='primary' type='submit' disabled={busy}>{t('projects.create')}</Button>
-</form>
+</Band>

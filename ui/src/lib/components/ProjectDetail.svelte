@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { onMount } from 'svelte'
+  import Band from '#lib/components/Band.svelte'
   import { Alert, Button, Dialog, EmptyState, Input, notify, Table } from '#lib/components/ui/index.ts'
   import { request } from '../api'
   import { takeKey } from '../handover'
@@ -111,26 +112,30 @@
 </script>
 
 {#if project}
-  <h1>{project.name}</h1>
-  <section>
+  <Band>
+    <h1>{project.name}</h1>
+  </Band>
+  <Band tone='canvas' inner='flex-col items-stretch justify-start'>
     <h2>{t('project.settings')}</h2>
-    <form onsubmit={save} novalidate>
+    <form class='flex max-w-xl flex-col gap-4' onsubmit={save} novalidate>
       <Input name='name' label={t('projects.name')} type='text' autocomplete='off' value={project.name} error={fieldError('name')} required />
-      <Input name='slug' label={t('projects.slug')} type='text' autocomplete='off' value={project.slug} error={fieldError('slug')} oninput={event => slugEdited = event.currentTarget.value !== project?.slug} required />
+      <Input name='slug' label={t('projects.slug')} type='text' autocomplete='off' class='font-mono' value={project.slug} error={fieldError('slug')} oninput={event => slugEdited = event.currentTarget.value !== project?.slug} required />
       {#if slugEdited}
         <Alert variant='warning'>{t('project.slug_warning')}</Alert>
       {/if}
       <Input name='redaction_terms' label={t('project.redaction_terms')} type='text' autocomplete='off' value={project.redaction_terms.join(', ')} error={fieldError('redaction_terms')} />
       <Input name='rate_limit' label={t('project.rate_limit')} type='number' autocomplete='off' value={project.rate_limit?.toString() ?? ''} error={fieldError('rate_limit')} />
       {#if saved}
-        <p role='status'>{t('project.saved')}</p>
+        <p role='status' class='text-success-text'>{t('project.saved')}</p>
       {/if}
-      <Button variant='primary' type='submit' disabled={busy}>{t('project.save')}</Button>
+      <div>
+        <Button variant='primary' type='submit' disabled={busy}>{t('project.save')}</Button>
+      </div>
     </form>
-  </section>
-  <section>
+  </Band>
+  <Band inner='flex-col items-start justify-start'>
     <h2>{t('project.delete_title')}</h2>
-    <p>{t('project.delete_warning')}</p>
+    <p class='text-ink-muted'>{t('project.delete_warning')}</p>
     <Button variant='danger-outline' disabled={busy} onclick={() => deleting = true}>{t('project.delete')}</Button>
     <Dialog
       bind:open={deleting}
@@ -144,15 +149,15 @@
     >
       <Input name='confirm_slug' label={t('project.delete_confirm', { slug: project.slug })} type='text' autocomplete='off' error={undefined} oninput={event => typedSlug = event.currentTarget.value} />
     </Dialog>
-  </section>
+  </Band>
 {/if}
 {#if keys}
-  <section>
+  <Band tone='canvas' inner='flex-col items-stretch justify-start gap-4'>
     <h2>{t('keys.title')}</h2>
     {#if newKey}
-      <div role='status' class='new-key'>
+      <div role='status' class='flex flex-col gap-2 rounded-panel border border-line bg-panel p-4'>
         <p>{t('keys.new_key', { label: newKey.label })}</p>
-        <code>{newKey.key}</code>
+        <code class='font-semibold break-all'>{newKey.key}</code>
       </div>
     {/if}
     {#if keys.length > 0}
@@ -175,9 +180,9 @@
     {:else}
       <EmptyState title={t('keys.empty')} />
     {/if}
-    <form onsubmit={createKey} novalidate>
+    <form class='flex flex-wrap items-start gap-4' onsubmit={createKey} novalidate>
       <Input name='label' label={t('keys.label')} type='text' autocomplete='off' error={fieldError('label')} required />
-      <Button variant='primary' type='submit' disabled={busy}>{t('keys.create')}</Button>
+      <Button variant='primary' type='submit' class='sm:mt-7' disabled={busy}>{t('keys.create')}</Button>
     </form>
-  </section>
+  </Band>
 {/if}

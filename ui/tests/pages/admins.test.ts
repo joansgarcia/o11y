@@ -37,7 +37,7 @@ it('creates an Admin with a temporary password', async () => {
   }))
   showPage(Admins)
 
-  await screen.findByRole('cell', { name: 'ana@example.com' })
+  await screen.findByRole('cell', { name: /^ana@example.com/ })
   fill('Email', 'bea@example.com')
   fill('Temporary password', 'temporary password')
   fireEvent.click(screen.getByRole('button', { name: 'Create Admin' }))
@@ -58,7 +58,7 @@ it('shows a taken email next to its field', async () => {
   }))
   showPage(Admins)
 
-  await screen.findByRole('cell', { name: 'ana@example.com' })
+  await screen.findByRole('cell', { name: /^ana@example.com/ })
   fill('Email', 'ANA@example.com')
   fill('Temporary password', 'temporary password')
   fireEvent.click(screen.getByRole('button', { name: 'Create Admin' }))
@@ -80,7 +80,7 @@ it('refuses to delete the last Admin', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Yes, delete' }))
 
   expect(await screen.findByText('The last Admin cannot be deleted.')).toBeTruthy()
-  expect(screen.getByRole('cell', { name: 'ana@example.com' })).toBeTruthy()
+  expect(screen.getByRole('cell', { name: /^ana@example.com/ })).toBeTruthy()
 })
 
 it('deletes another Admin after confirming', async () => {

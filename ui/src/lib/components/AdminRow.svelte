@@ -1,6 +1,6 @@
 <script lang='ts'>
   import type { AdminItem } from '../api'
-  import { Button, Dialog, Input, PasswordInput } from '#lib/components/ui/index.ts'
+  import { Button, Chip, Dialog, Input, PasswordInput } from '#lib/components/ui/index.ts'
   import { formatDate } from '../format'
   import { t } from '../i18n/locale.svelte'
 
@@ -36,7 +36,12 @@
 </script>
 
 <tr>
-  <td>{admin.email}</td>
+  <td>
+    <div class='flex flex-wrap items-center gap-2'>
+      <span class='font-mono font-semibold'>{admin.email}</span>
+      {#if self}<Chip>{t('admins.you')}</Chip>{/if}
+    </div>
+  </td>
   <td>{admin.name}</td>
   <td data-secondary>{formatDate(admin.created_at, { dateStyle: 'medium' })}</td>
   <td data-secondary>{admin.temporary_password
@@ -44,30 +49,36 @@
     : ''}</td>
   <td>
     {#if mode === 'view'}
-      <Button disabled={busy} onclick={() => mode = 'edit'} aria-label={t('admins.edit_label', { email: admin.email })}>
-        {t('admins.edit')}
-      </Button>
-      {#if !self}
-        <Button disabled={busy} onclick={() => mode = 'reset'} aria-label={t('admins.reset_label', { email: admin.email })}>
-          {t('admins.reset')}
+      <div class='flex flex-wrap gap-2'>
+        <Button disabled={busy} onclick={() => mode = 'edit'} aria-label={t('admins.edit_label', { email: admin.email })}>
+          {t('admins.edit')}
         </Button>
-      {/if}
-      <Button variant='danger-outline' disabled={busy} onclick={() => deleting = true} aria-label={t('admins.delete_label', { email: admin.email })}>
-        {t('admins.delete')}
-      </Button>
+        {#if !self}
+          <Button disabled={busy} onclick={() => mode = 'reset'} aria-label={t('admins.reset_label', { email: admin.email })}>
+            {t('admins.reset')}
+          </Button>
+        {/if}
+        <Button variant='danger-outline' disabled={busy} onclick={() => deleting = true} aria-label={t('admins.delete_label', { email: admin.email })}>
+          {t('admins.delete')}
+        </Button>
+      </div>
     {:else if mode === 'edit'}
-      <form onsubmit={update} aria-label={t('admins.edit_label', { email: admin.email })} novalidate>
+      <form class='flex flex-col gap-3' onsubmit={update} aria-label={t('admins.edit_label', { email: admin.email })} novalidate>
         <Input name='email' label={t('auth.email')} type='email' autocomplete='off' value={admin.email} error={fieldError('email')} required />
         <Input name='name' label={t('admins.name_optional')} type='text' autocomplete='off' value={admin.name} error={fieldError('name')} />
-        <Button variant='primary' type='submit' disabled={busy}>{t('admins.save')}</Button>
-        <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
+        <div class='flex gap-2'>
+          <Button variant='primary' type='submit' disabled={busy}>{t('admins.save')}</Button>
+          <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
+        </div>
       </form>
     {:else if mode === 'reset'}
-      <form onsubmit={reset} aria-label={t('admins.reset_label', { email: admin.email })} novalidate>
+      <form class='flex flex-col gap-3' onsubmit={reset} aria-label={t('admins.reset_label', { email: admin.email })} novalidate>
         <p>{t('admins.reset_warning')}</p>
         <PasswordInput name='password' label={t('admins.new_temporary')} autocomplete='new-password' error={fieldError('password')} required />
-        <Button variant='primary' type='submit' disabled={busy}>{t('admins.reset_submit')}</Button>
-        <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
+        <div class='flex gap-2'>
+          <Button variant='primary' type='submit' disabled={busy}>{t('admins.reset_submit')}</Button>
+          <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
+        </div>
       </form>
     {/if}
   </td>

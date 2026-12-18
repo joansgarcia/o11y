@@ -3,6 +3,7 @@
   import type { Tab } from '#lib/stores/issues.svelte.ts'
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
+  import Band from '#lib/components/Band.svelte'
   import IssueRow from '#lib/components/IssueRow.svelte'
   import { Alert, EmptyState, Input, Pagination, Select, StatusDot, Table, Tabs } from '#lib/components/ui/index.ts'
   import { formatNumber } from '#lib/format.ts'
@@ -85,22 +86,24 @@
   })
 </script>
 
-<div class='mb-5 flex items-center gap-3'>
-  <h1>{t('issues.title')}</h1>
-  <StatusDot state={live === undefined
-    ? undefined
-    : live
-    ? 'success'
-    : 'warning'}>{live === undefined
-    ? ''
-    : t(live ? 'issues.live' : 'issues.reconnecting')}</StatusDot>
-</div>
+<Band>
+  <div class='flex items-center gap-3'>
+    <h1>{t('issues.title')}</h1>
+    <StatusDot state={live === undefined
+      ? undefined
+      : live
+      ? 'success'
+      : 'warning'}>{live === undefined
+      ? ''
+      : t(live ? 'issues.live' : 'issues.reconnecting')}</StatusDot>
+  </div>
+</Band>
 {#if error}
-  <Alert class='mb-4'>{errorMessage(error.code)}</Alert>
+  <Band><Alert class='w-full'>{errorMessage(error.code)}</Alert></Band>
 {/if}
 <Tabs.Root value={store.view.tab} onValueChange={value => store.show({ tab: value as Tab })}>
-  <div class='mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line'>
-    {#if store.counts}
+  {#if store.counts}
+    <Band inner='py-0'>
       <Tabs.List>
         {#each tabs as tab (tab)}
           <Tabs.Trigger value={tab} count={formatNumber(store.counts[tab])}>
@@ -108,8 +111,10 @@
           </Tabs.Trigger>
         {/each}
       </Tabs.List>
-    {/if}
-    <div class='filters mb-2 flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto sm:flex-nowrap'>
+    </Band>
+  {/if}
+  <Band tone='canvas'>
+    <div class='filters flex w-full flex-wrap items-center gap-3 sm:w-auto'>
       <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
         {t('issues.search')}
         <span class='relative flex min-w-0 flex-1'>
@@ -117,20 +122,22 @@
           <Input type='search' class='min-w-0 flex-1 pl-11' oninput={event => search(event.currentTarget.value)} />
         </span>
       </label>
-      <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
+    </div>
+    <div class='flex w-full flex-wrap items-center gap-3 sm:w-auto'>
+      <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap text-ink-muted sm:w-auto'>
         {t('issues.project')}
         <Select class='min-w-0 flex-1' value={store.view.project} items={projectItems} onValueChange={value => store.show({ project: value })} />
       </label>
-      <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap sm:w-auto'>
+      <label class='flex w-full min-w-0 items-center gap-2 whitespace-nowrap text-ink-muted sm:w-auto'>
         {t('issues.sort.label')}
         <Select class='min-w-0 flex-1' value={store.view.sort} items={sortItems} onValueChange={value => store.show({ sort: value as IssueSort })} />
       </label>
     </div>
-  </div>
+  </Band>
   {#if store.counts}
-    <Tabs.Content value={store.view.tab}>
+    <Tabs.Content value={store.view.tab} class='mx-auto flex max-w-page flex-col gap-3 px-6 py-5'>
       {#if !paged}
-        <p class='mb-3 text-sm text-ink-muted'>{tp('issues.count', store.issues.length)}</p>
+        <p class='text-sm text-ink-muted'>{tp('issues.count', store.issues.length)}</p>
       {/if}
       {#if store.issues.length > 0}
         <Table class='issues'>
@@ -156,7 +163,7 @@
       {/if}
       {#if paged}
         <Pagination
-          class='mt-3'
+          class='justify-between'
           aria-label={t('issues.pagination')}
           previousLabel={t('issues.previous')}
           nextLabel={t('issues.next')}

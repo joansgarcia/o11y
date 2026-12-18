@@ -1,7 +1,8 @@
 <script lang='ts'>
   import type { APIError, IssueItem, IssueStatus, ProjectItem } from '../api'
   import { onMount } from 'svelte'
-  import { Alert, Button } from '#lib/components/ui/index.ts'
+  import Band from '#lib/components/Band.svelte'
+  import { Alert, Button, Chip, ChipLevel } from '#lib/components/ui/index.ts'
   import { isRegressed, request } from '../api'
   import { formatNumber } from '../format'
   import { errorMessage, t } from '../i18n/locale.svelte'
@@ -54,39 +55,55 @@
   })
 </script>
 
+{#snippet meta(label: string, value: string, strong = false)}
+  <div class='flex items-baseline gap-2'>
+    <dt class='font-medium text-ink-muted'>{label}</dt>
+    <dd class={['font-mono tabular-nums', strong && 'font-semibold']}>{value}</dd>
+  </div>
+{/snippet}
+
 {#if error}
-  <Alert>{errorMessage(error.code)}</Alert>
+  <Band><Alert class='w-full'>{errorMessage(error.code)}</Alert></Band>
 {/if}
 {#if issue}
-  <h1>{issue.title}</h1>
-  {#if isRegressed(issue)}
-    <span class='mark regression'>{t('issues.regression')}</span>
-  {/if}
-  {#if issue.culprit}
-    <p class='culprit'>{issue.culprit}</p>
-  {/if}
-  <dl>
-    <dt>{t('issue.status')}</dt>
-    <dd>{t(`issues.status.${issue.status}`)}</dd>
-    <dt>{t('issues.column.level')}</dt>
-    <dd class='level {issue.level}'>{issue.level}</dd>
-    <dt>{t('issues.column.project')}</dt>
-    <dd>{project}</dd>
-    <dt>{t('issues.column.events')}</dt>
-    <dd>{formatNumber(issue.event_count)}</dd>
-    <dt>{t('issues.column.users')}</dt>
-    <dd>{formatNumber(issue.user_count)}</dd>
-    <dt>{t('issues.column.first_seen')}</dt>
-    <dd><Time value={issue.first_seen} /></dd>
-    <dt>{t('issues.column.last_seen')}</dt>
-    <dd><Time value={issue.last_seen} /></dd>
-  </dl>
-  <div>
-    {#each statuses.filter(status => status !== issue?.status) as status (status)}
-      <Button disabled={busy} onclick={() => setStatus(status)}>{t(actions[status])}</Button>
-    {/each}
-  </div>
+  <Band>
+    <div class='flex min-w-0 flex-col gap-2'>
+      <div class='flex flex-wrap items-center gap-x-3 gap-y-2'>
+        <ChipLevel level={issue.level} />
+        <h1 class='min-w-0 break-words'>{issue.title}</h1>
+        {#if isRegressed(issue)}
+          <Chip variant='regression'>{t('issues.regression')}</Chip>
+        {/if}
+      </div>
+      {#if issue.culprit}
+        <p class='font-mono text-sm break-all text-ink-muted'>{issue.culprit}</p>
+      {/if}
+    </div>
+    <div class='flex flex-wrap items-center gap-3'>
+      {#each statuses.filter(status => status !== issue?.status) as status (status)}
+        <Button variant={status === 'resolved'
+          ? 'primary'
+          : 'secondary'} disabled={busy} onclick={() => setStatus(status)}>{t(actions[status])}</Button>
+      {/each}
+    </div>
+  </Band>
+  <Band tone='canvas' inner='py-3'>
+    <dl class='flex flex-wrap items-center gap-x-6 gap-y-2'>
+      {@render meta(t('issue.status'), t(`issues.status.${issue.status}`))}
+      {@render meta(t('issues.column.project'), project)}
+      {@render meta(t('issues.column.events'), formatNumber(issue.event_count), true)}
+      {@render meta(t('issues.column.users'), formatNumber(issue.user_count), true)}
+      <div class='flex items-baseline gap-2'>
+        <dt class='font-medium text-ink-muted'>{t('issues.column.first_seen')}</dt>
+        <dd><Time value={issue.first_seen} /></dd>
+      </div>
+      <div class='flex items-baseline gap-2'>
+        <dt class='font-medium text-ink-muted'>{t('issues.column.last_seen')}</dt>
+        <dd><Time value={issue.last_seen} /></dd>
+      </div>
+    </dl>
+  </Band>
   <IssueEvents {path} />
 {:else if !error}
-  <p>{t('app.loading')}</p>
+  <Band><p>{t('app.loading')}</p></Band>
 {/if}

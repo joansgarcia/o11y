@@ -46,6 +46,9 @@ catalogs:
     '@types/express-5':
       specifier: npm:@types/express@^5.0.0
       version: 5.0.6
+    express:
+      specifier: ^5.1.0
+      version: 5.3.0
     express-4:
       specifier: npm:express@^4.21.0
       version: 4.22.3
@@ -141,6 +144,28 @@ importers:
       vite:
         specifier: catalog:cli
         version: 8.3.8(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)
+
+  examples/js/express:
+    dependencies:
+      '@geto11y/express':
+        specifier: workspace:*
+        version: link:../../../sdks/js/express
+      '@geto11y/node':
+        specifier: workspace:*
+        version: link:../../../sdks/js/node
+      express:
+        specifier: catalog:express
+        version: 5.3.0
+    devDependencies:
+      '@types/express':
+        specifier: catalog:express
+        version: 5.0.6
+      '@types/node':
+        specifier: catalog:types
+        version: 24.19.4
+      typescript:
+        specifier: catalog:cli
+        version: 6.0.3
 
   examples/js/node:
     dependencies:

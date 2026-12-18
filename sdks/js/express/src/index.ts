@@ -13,6 +13,17 @@ export function setup(app: ExpressApp): void {
   app.use(scopeRequest)
 }
 
+export function asyncHandler(handler: (req: Request, res: Response, next: NextFunction) => unknown): RequestHandler {
+  return (req, res, next) => {
+    try {
+      Promise.resolve(handler(req, res, next)).catch(next)
+    }
+    catch (err) {
+      next(err)
+    }
+  }
+}
+
 export function o11yErrorHandler(options: ErrorHandlerOptions = {}): ErrorRequestHandler {
   const shouldCapture = criterionOf(options.shouldCapture)
   return (err: unknown, req: Request, _res: Response, next: NextFunction) => {

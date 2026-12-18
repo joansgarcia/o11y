@@ -6,6 +6,15 @@ The server follows [semantic versioning](https://semver.org). The ingest protoco
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-18
+
+No migration: upgrading changes only the binary. Put `0.3` in the image tag of your `compose.yaml` and follow [Upgrade](docs/deploy.md#upgrade).
+
+- **New: redesigned UI.** New components (buttons, inputs, dialogs, toasts, filter chips), a theme toggle, a paginated list of Issues, and a redesigned Issue detail and Event panels.
+- **New: create and edit Projects, Keys and Admins in dialogs.**
+- **New: change your password** from the UI.
+- **Removed: the Home page.**
+
 ## 0.2.0 - 2026-12-14
 
 Upgrading migrates `data.db`, and 0.1 refuses to start on the migrated file. Take an [offline copy](docs/deploy.md#offline-copy) first, then put `0.2` in the image tag of your `compose.yaml` and follow [Upgrade](docs/deploy.md#upgrade).

@@ -20,7 +20,7 @@ If a run on 2 vCPU / 4 GB misses the target, revisit that storage design instead
 
 ## Results
 
-| Date | Path | Host | Accepted | p50 | p99 | Max | Verdict |
-|---|---|---|---|---|---|---|---|
-| 2026-11-26 | queue acceptance | macOS, i9-9880H, 16 GB; server `GOMAXPROCS=2` | 15000 in 30 s (500.0 Events/s) | 3.79 ms | 14.68 ms | 68.97 ms | Pass |
-| 2026-11-27 | ingest endpoint | macOS, i9-9880H, 16 GB; server `GOMAXPROCS=2` | 15000 in 30 s (499.9 Events/s) | 4.95 ms | 10.4 ms | 58.8 ms | Pass |
+| Date       | Path             | Host                                          | Accepted                       | p50     | p99      | Max      | Verdict |
+| ---------- | ---------------- | --------------------------------------------- | ------------------------------ | ------- | -------- | -------- | ------- |
+| 2026-11-26 | queue acceptance | macOS, i9-9880H, 16 GB; server `GOMAXPROCS=2` | 15000 in 30 s (500.0 Events/s) | 3.79 ms | 14.68 ms | 68.97 ms | Pass    |
+| 2026-11-27 | ingest endpoint  | macOS, i9-9880H, 16 GB; server `GOMAXPROCS=2` | 15000 in 30 s (499.9 Events/s) | 4.95 ms | 10.4 ms  | 58.8 ms  | Pass    |

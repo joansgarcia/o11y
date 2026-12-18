@@ -56,8 +56,9 @@ interface Signal {
 export function createIssuesStore(
   fail: (err: unknown) => void,
   clearError: () => void,
+  initial: Partial<View> = {},
 ): IssuesStore {
-  let view = $state.raw<View>(initialView)
+  let view = $state.raw<View>({ ...initialView, ...initial })
   let issues = $state.raw<IssueItem[]>([])
   let counts = $state.raw<IssuePage['counts']>()
   let nextCursor = $state.raw<string | null>(null)

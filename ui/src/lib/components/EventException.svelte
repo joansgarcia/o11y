@@ -2,7 +2,7 @@
   import type { ExceptionItem, Frame } from '../api'
   import { t, tp } from '../i18n/locale.svelte'
   import Band from './Band.svelte'
-  import { Checkbox } from './ui/index.ts'
+  import { Checkbox, EmptyState } from './ui/index.ts'
 
   interface Props {
     exception: ExceptionItem
@@ -73,6 +73,10 @@
 {#if showRaw}
   <div class='mx-auto max-w-page px-6 py-4'>
     <pre>{exception.raw_stack}</pre>
+  </div>
+{:else if !runs.length}
+  <div class='px-6 py-6'>
+    <EmptyState title={t('event.empty.frames_title')} text={t('event.empty.frames_text')} />
   </div>
 {:else}
   {#each runs as run (run)}

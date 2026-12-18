@@ -33,13 +33,11 @@
     {...rest}
   >
     {#snippet children({ checked, indeterminate })}
-      <svg xmlns='http://www.w3.org/2000/svg' class='size-4' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>
-        {#if indeterminate}
-          <path d='M3.5 8h9' />
-        {:else if checked}
-          <path d='m3.5 8.5 3 3 6-7' />
-        {/if}
-      </svg>
+      {#if indeterminate}
+        <span aria-hidden='true' class='icon size-4' style:--icon='url(/assets/icons/minus.svg)'></span>
+      {:else if checked}
+        <span aria-hidden='true' class='icon size-4' style:--icon='url(/assets/icons/check.svg)'></span>
+      {/if}
     {/snippet}
   </Checkbox.Root>
 {/snippet}

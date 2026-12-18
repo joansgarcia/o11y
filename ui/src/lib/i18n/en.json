@@ -26,7 +26,13 @@
     "new": "New Project",
     "name": "Name",
     "slug": "Slug (a-z, 0-9 and -)",
-    "create": "Create Project"
+    "create": "Create Project",
+    "new_description": "Each Project gets its own Ingest Key to send Events.",
+    "slug_column": "Slug",
+    "empty_text": "Create one to get an Ingest Key and start receiving Events.",
+    "count_one": "{{ count }} Project",
+    "count_other": "{{ count }} Projects",
+    "intro": "Each Project receives Events through its own Ingest Keys."
   },
   "project": {
     "back": "All Projects",
@@ -39,7 +45,12 @@
     "delete_title": "Delete Project",
     "delete_warning": "The Project stops receiving Events at once and its Events and Issues are deleted for good.",
     "delete_confirm": "Type {{ slug }} to confirm",
-    "delete": "Delete Project"
+    "delete": "Delete Project",
+    "breadcrumb": "Breadcrumb",
+    "general": "General",
+    "ingest": "Ingest",
+    "ingest_description": "Control what each Event may carry and how many the Project accepts.",
+    "intro": "Manage the Ingest Keys that send Events to this Project and its settings."
   },
   "keys": {
     "title": "Ingest Keys",
@@ -56,7 +67,13 @@
     "cancel": "Cancel",
     "key": "Key",
     "created": "Created",
-    "new_key": "New Ingest Key \"{{ label }}\". Copy it now: the list only shows its last digits."
+    "new_key": "Ingest Key \"{{ label }}\". Copy it now: the list only shows its last digits.",
+    "description": "SDKs send Events with an Ingest Key. Each key belongs to this Project.",
+    "create_description": "A label tells you which SDK or environment uses the key.",
+    "new_title": "Copy your Ingest Key",
+    "copy": "Copy key",
+    "copied": "Copied",
+    "done": "Done"
   },
   "admins": {
     "title": "Admins",
@@ -84,7 +101,8 @@
     "delete": "Delete",
     "delete_label": "Delete {{ email }}",
     "delete_warning": "They lose access at once.",
-    "delete_confirm": "Yes, delete"
+    "delete_confirm": "Yes, delete",
+    "new_description": "Create a temporary password; the Admin must change it on first sign-in."
   },
   "auth": {
     "tagline": "Capture, group and diagnose application errors in real time.",
@@ -161,7 +179,19 @@
     "status": "Status",
     "resolve": "Resolve",
     "ignore": "Ignore",
-    "reopen": "Reopen"
+    "reopen": "Reopen",
+    "users_none": "No Users reported",
+    "not_found_title": "Issue not found",
+    "not_found_text": "It does not exist, or it was deleted. Go back to the list to pick another.",
+    "summary": "Summary",
+    "actions": "Actions",
+    "state": {
+      "open": "Still needs attention.",
+      "resolved": "Fixed. If it happens again it reopens as a Regression.",
+      "ignored": "Muted. It does not ask for attention."
+    },
+    "since": "since",
+    "location": "Location"
   },
   "event": {
     "navigation": "Events of the Issue",
@@ -196,7 +226,35 @@
     "message": "Message",
     "data": "Data",
     "grouping": "Grouping",
-    "components": "Group Key components"
+    "components": "Group Key components",
+    "empty": {
+      "exception_title": "No stack trace in this Event",
+      "exception_text": "The SDK sent no exception details. Capture the error object, not only its message.",
+      "frames_title": "No frames in this exception",
+      "frames_text": "Only the type and message arrived. Enable stack traces or upload source maps.",
+      "breadcrumbs_title": "No Breadcrumbs",
+      "breadcrumbs_text": "The SDK recorded no steps before the error. Enable Breadcrumbs in its configuration.",
+      "context_title": "No context",
+      "context_text": "No environment, release, request or tags came with this Event.",
+      "components_title": "No Group Key components",
+      "components_text": "This Event was grouped without components.",
+      "events_title": "No Events yet",
+      "events_text": "No stored Events. New ones will show up here.",
+      "event_not_found_title": "Event not found",
+      "event_not_found_text": "It does not exist, or no longer exists."
+    },
+    "received": "Received",
+    "retry": "Retry",
+    "group": {
+      "event": "Event",
+      "release": "Release",
+      "request": "Request",
+      "user": "User",
+      "platform": "Platform"
+    },
+    "not_reported": "Not reported by the SDK: {{ fields }}.",
+    "viewing": "Event",
+    "oldest": "Oldest"
   },
   "errors": {
     "unknown": "Something went wrong ({{ code }}).",

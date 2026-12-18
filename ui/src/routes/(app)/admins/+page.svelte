@@ -2,9 +2,10 @@
   import type { AdminItem, APIError } from '#lib/api.ts'
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
+  import AdminCreateDialog from '#lib/components/AdminCreateDialog.svelte'
   import AdminRow from '#lib/components/AdminRow.svelte'
   import Band from '#lib/components/Band.svelte'
-  import { Alert, Button, Input, notify, PasswordInput, Table } from '#lib/components/ui/index.ts'
+  import { Alert, Button, notify, Table } from '#lib/components/ui/index.ts'
   import { errorMessage, fieldErrorMessage, t, tp } from '#lib/i18n/locale.svelte.ts'
   import { failWith, leave } from '#lib/session.ts'
 
@@ -13,6 +14,7 @@
   let error = $state.raw<APIError>()
   let errorSource = $state<string>()
   let busy = $state(false)
+  let creating = $state(false)
 
   const fail = failWith((err) => {
     error = err
@@ -52,21 +54,13 @@
       : other)
   }
 
-  function create(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const data = new FormData(form)
+  function create(admin: { email: string, name: string, password: string }) {
     return run(undefined, async () => {
-      const created = await request<{ admin: AdminItem }>('POST', '/api/admins', {
-        email: String(data.get('email') ?? ''),
-        name: String(data.get('name') ?? ''),
-        password: String(data.get('password') ?? ''),
-      })
+      const created = await request<{ admin: AdminItem }>('POST', '/api/admins', admin)
       admins = [
         ...(admins ?? []),
         created.admin,
       ]
-      form.reset()
     })
   }
 
@@ -107,14 +101,20 @@
 </script>
 
 <Band>
-  <div class='flex flex-wrap items-baseline gap-3'>
-    <h1>{t('admins.title')}</h1>
-    {#if admins}
-      <span class='font-mono text-sm text-ink-muted'>{tp('admins.count', admins.length)}</span>
-    {/if}
+  <div class='flex flex-col gap-1'>
+    <div class='flex flex-wrap items-baseline gap-3'>
+      <h1>{t('admins.title')}</h1>
+      {#if admins}
+        <span class='font-mono text-sm text-ink-muted'>{tp('admins.count', admins.length)}</span>
+      {/if}
+    </div>
+    <p class='text-ink-muted'>{t('admins.intro')}</p>
   </div>
-  <p class='text-ink-muted'>{t('admins.intro')}</p>
+  <Button variant='primary' onclick={() => creating = true}>{t('admins.new')}</Button>
 </Band>
+{#if error && !admins}
+  <Band><Alert class='w-full'>{errorMessage(error.code)}</Alert></Band>
+{/if}
 {#if admins}
   <div class='mx-auto max-w-page px-6 py-5'>
     <Table class='admins'>
@@ -143,15 +143,12 @@
     </Table>
   </div>
 {/if}
-<Band tone='canvas' inner='flex-col items-stretch justify-start'>
-  <h2>{t('admins.new')}</h2>
-  <form class='flex flex-wrap items-start gap-4' onsubmit={create} novalidate>
-    <Input name='email' label={t('auth.email')} type='email' autocomplete='off' error={fieldError(undefined, 'email')} required />
-    <Input name='name' label={t('admins.name_optional')} type='text' autocomplete='off' error={fieldError(undefined, 'name')} />
-    <PasswordInput name='password' label={t('admins.temporary_password')} autocomplete='new-password' error={fieldError(undefined, 'password')} required />
-    <Button variant='primary' type='submit' class='sm:mt-7' disabled={busy}>{t('admins.create')}</Button>
-  </form>
-  {#if error && errorSource === undefined}
-    <Alert>{errorMessage(error.code)}</Alert>
-  {/if}
-</Band>
+<AdminCreateDialog
+  bind:open={creating}
+  {busy}
+  message={error && errorSource === undefined
+    ? errorMessage(error.code)
+    : undefined}
+  fieldError={field => fieldError(undefined, field)}
+  oncreate={create}
+/>

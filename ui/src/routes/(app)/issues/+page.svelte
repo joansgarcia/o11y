@@ -4,8 +4,7 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import IssueRow from '#lib/components/IssueRow.svelte'
-  import { Input } from '#lib/components/ui/input/index.ts'
-  import * as Tabs from '#lib/components/ui/tabs/index.ts'
+  import { Button, Input, Tabs } from '#lib/components/ui/index.ts'
   import { formatNumber } from '#lib/format.ts'
   import { errorMessage, t, tp } from '#lib/i18n/locale.svelte.ts'
   import { subscribe } from '#lib/realtime.ts'
@@ -152,7 +151,7 @@
       {/if}
       {#if store.hasMore}
         <div class='mt-3 flex justify-center'>
-          <button type='button' disabled={store.loading} onclick={store.loadMore}>{t('issues.load_more')}</button>
+          <Button disabled={store.loading} onclick={store.loadMore}>{t('issues.load_more')}</Button>
         </div>
       {/if}
     </Tabs.Content>

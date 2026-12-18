@@ -1,8 +1,8 @@
 <script lang='ts'>
   import type { AdminItem } from '../api'
+  import { Button, Input } from '#lib/components/ui/index.ts'
   import { formatDate } from '../format'
   import { t } from '../i18n/locale.svelte'
-  import Field from './Field.svelte'
 
   interface Props {
     admin: AdminItem
@@ -43,35 +43,35 @@
     : ''}</td>
   <td>
     {#if mode === 'view'}
-      <button type='button' disabled={busy} onclick={() => mode = 'edit'} aria-label={t('admins.edit_label', { email: admin.email })}>
+      <Button disabled={busy} onclick={() => mode = 'edit'} aria-label={t('admins.edit_label', { email: admin.email })}>
         {t('admins.edit')}
-      </button>
+      </Button>
       {#if !self}
-        <button type='button' disabled={busy} onclick={() => mode = 'reset'} aria-label={t('admins.reset_label', { email: admin.email })}>
+        <Button disabled={busy} onclick={() => mode = 'reset'} aria-label={t('admins.reset_label', { email: admin.email })}>
           {t('admins.reset')}
-        </button>
+        </Button>
       {/if}
-      <button type='button' disabled={busy} onclick={() => mode = 'delete'} aria-label={t('admins.delete_label', { email: admin.email })}>
+      <Button variant='danger-outline' disabled={busy} onclick={() => mode = 'delete'} aria-label={t('admins.delete_label', { email: admin.email })}>
         {t('admins.delete')}
-      </button>
+      </Button>
     {:else if mode === 'edit'}
       <form onsubmit={update} aria-label={t('admins.edit_label', { email: admin.email })} novalidate>
-        <Field name='email' label={t('auth.email')} type='email' autocomplete='off' value={admin.email} error={fieldError('email')} />
-        <Field name='name' label={t('admins.name_optional')} type='text' autocomplete='off' value={admin.name} optional error={fieldError('name')} />
-        <button type='submit' disabled={busy}>{t('admins.save')}</button>
-        <button type='button' onclick={() => mode = 'view'}>{t('admins.cancel')}</button>
+        <Input name='email' label={t('auth.email')} type='email' autocomplete='off' value={admin.email} error={fieldError('email')} required />
+        <Input name='name' label={t('admins.name_optional')} type='text' autocomplete='off' value={admin.name} error={fieldError('name')} />
+        <Button variant='primary' type='submit' disabled={busy}>{t('admins.save')}</Button>
+        <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
       </form>
     {:else if mode === 'reset'}
       <form onsubmit={reset} aria-label={t('admins.reset_label', { email: admin.email })} novalidate>
-        <p class='warning'>{t('admins.reset_warning')}</p>
-        <Field name='password' label={t('admins.new_temporary')} type='password' autocomplete='new-password' error={fieldError('password')} />
-        <button type='submit' disabled={busy}>{t('admins.reset_submit')}</button>
-        <button type='button' onclick={() => mode = 'view'}>{t('admins.cancel')}</button>
+        <p>{t('admins.reset_warning')}</p>
+        <Input name='password' label={t('admins.new_temporary')} type='password' autocomplete='new-password' error={fieldError('password')} required />
+        <Button variant='primary' type='submit' disabled={busy}>{t('admins.reset_submit')}</Button>
+        <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
       </form>
     {:else}
-      <p class='warning'>{t('admins.delete_warning')}</p>
-      <button type='button' disabled={busy} onclick={ondelete}>{t('admins.delete_confirm')}</button>
-      <button type='button' onclick={() => mode = 'view'}>{t('admins.cancel')}</button>
+      <p>{t('admins.delete_warning')}</p>
+      <Button variant='danger' disabled={busy} onclick={ondelete}>{t('admins.delete_confirm')}</Button>
+      <Button onclick={() => mode = 'view'}>{t('admins.cancel')}</Button>
     {/if}
   </td>
 </tr>

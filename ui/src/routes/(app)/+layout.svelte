@@ -6,7 +6,9 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import LocaleSelect from '#lib/components/LocaleSelect.svelte'
-  import { Logo } from '#lib/components/ui/logo/index.ts'
+  import Logo from '#lib/components/Logo.svelte'
+  import ThemeToggle from '#lib/components/ThemeToggle.svelte'
+  import { Button } from '#lib/components/ui/index.ts'
   import { errorMessage, t } from '#lib/i18n/locale.svelte.ts'
   import { failWith, isSignedOut, leave } from '#lib/session.ts'
 
@@ -52,7 +54,7 @@
 <header class='sticky top-0 z-10 border-b border-line bg-panel'>
   <div class='mx-auto flex max-w-page flex-wrap items-center gap-x-6 gap-y-1 px-6 py-2 sm:h-bar sm:flex-nowrap sm:py-0'>
     <Logo />
-    <nav class='order-last -mx-3 flex w-full items-center gap-2 overflow-x-auto sm:order-none sm:mx-0 sm:w-auto'>
+    <nav class='order-last -mx-3 flex w-full items-center gap-2 overflow-x-auto sm:order-0 sm:mx-0 sm:w-auto'>
       <a href={resolve('/(app)')} aria-current={isCurrent(resolve('/(app)'))} class={linkClass}>{t('nav.home')}</a>
       <a href={resolve('/(app)/issues')} aria-current={isCurrent(resolve('/(app)/issues'))} class={linkClass}>{t('nav.issues')}</a>
       <a href={resolve('/(app)/projects')} aria-current={isCurrent(resolve('/(app)/projects'))} class={linkClass}>{t('nav.projects')}</a>
@@ -63,7 +65,8 @@
         <span class='hidden font-mono text-sm text-ink-muted lg:inline'>{t('header.version', { version })}</span>
       {/if}
       <LocaleSelect />
-      <button type='button' onclick={signOut}>{t('auth.sign_out')}</button>
+      <ThemeToggle />
+      <Button onclick={signOut}>{t('auth.sign_out')}</Button>
     </div>
   </div>
 </header>

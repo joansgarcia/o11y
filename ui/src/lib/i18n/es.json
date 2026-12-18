@@ -6,6 +6,10 @@
   "locale": {
     "label": "Idioma"
   },
+  "theme": {
+    "to_dark": "Cambiar a tema oscuro",
+    "to_light": "Cambiar a tema claro"
+  },
   "header": {
     "version": "Versión {{ version }}"
   },

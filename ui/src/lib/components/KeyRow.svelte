@@ -1,5 +1,6 @@
 <script lang='ts'>
   import type { KeyItem } from '../api'
+  import { Button } from '#lib/components/ui/index.ts'
   import { formatAgo, formatDate } from '../format'
   import { t } from '../i18n/locale.svelte'
 
@@ -26,15 +27,15 @@
     : t('keys.never_used')}</td>
   <td>
     {#if confirming}
-      <p class='warning'>{last
+      <p>{last
         ? t('keys.revoke_last_warning')
         : t('keys.revoke_warning')}</p>
-      <button type='button' disabled={busy} onclick={onrevoke}>{t('keys.revoke_confirm')}</button>
-      <button type='button' onclick={() => confirming = false}>{t('keys.cancel')}</button>
+      <Button variant='danger' disabled={busy} onclick={onrevoke}>{t('keys.revoke_confirm')}</Button>
+      <Button onclick={() => confirming = false}>{t('keys.cancel')}</Button>
     {:else}
-      <button type='button' disabled={busy} onclick={() => confirming = true} aria-label={t('keys.revoke_label', { label: key.label })}>
+      <Button variant='danger-outline' disabled={busy} onclick={() => confirming = true} aria-label={t('keys.revoke_label', { label: key.label })}>
         {t('keys.revoke')}
-      </button>
+      </Button>
     {/if}
   </td>
 </tr>

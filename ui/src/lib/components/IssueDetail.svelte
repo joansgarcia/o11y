@@ -1,6 +1,7 @@
 <script lang='ts'>
   import type { APIError, IssueItem, IssueStatus, ProjectItem } from '../api'
   import { onMount } from 'svelte'
+  import { Button } from '#lib/components/ui/index.ts'
   import { isRegressed, request } from '../api'
   import { formatNumber } from '../format'
   import { errorMessage, t } from '../i18n/locale.svelte'
@@ -80,9 +81,9 @@
     <dt>{t('issues.column.last_seen')}</dt>
     <dd><Time value={issue.last_seen} /></dd>
   </dl>
-  <div class='actions'>
+  <div>
     {#each statuses.filter(status => status !== issue?.status) as status (status)}
-      <button type='button' disabled={busy} onclick={() => setStatus(status)}>{t(actions[status])}</button>
+      <Button disabled={busy} onclick={() => setStatus(status)}>{t(actions[status])}</Button>
     {/each}
   </div>
   <IssueEvents {path} />

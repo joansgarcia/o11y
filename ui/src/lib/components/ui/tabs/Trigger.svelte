@@ -12,7 +12,7 @@
 <Tabs.Trigger
   bind:ref
   class={[
-    'shrink-0 rounded-none border-0 border-b-3 border-transparent bg-transparent px-0 text-ink-muted hover:bg-transparent hover:text-ink active:translate-none data-[state=active]:border-ink data-[state=active]:text-ink',
+    'inline-flex h-control shrink-0 cursor-pointer items-center gap-2 border-b-3 border-transparent text-sm font-medium text-ink-muted transition-colors hover:text-ink data-[state=active]:border-ink data-[state=active]:text-ink',
     className,
   ]}
   {...rest}

@@ -205,31 +205,6 @@
     @apply cursor-not-allowed opacity-50;
   }
 
-  button {
-    @apply inline-flex h-control cursor-pointer items-center justify-center gap-2 rounded-control border-2 border-ink bg-panel px-4 font-semibold text-ink transition-colors;
-  }
-
-  button:hover:not(:disabled) {
-    @apply bg-sunken;
-  }
-
-  button[type='submit'] {
-    @apply bg-ink text-ink-inverse;
-  }
-
-  button[type='submit']:hover:not(:disabled) {
-    @apply bg-ink opacity-90;
-  }
-
-  button:active:not(:disabled) {
-    translate: 2px 2px;
-    transition: none;
-  }
-
-  button:disabled {
-    @apply cursor-not-allowed opacity-50;
-  }
-
   [role='alert'] {
     @apply rounded-control border border-error bg-error-wash px-3 py-2 text-sm text-error-text;
   }
@@ -248,9 +223,5 @@
 @media (prefers-reduced-motion: reduce) {
   .flash {
     animation-timing-function: step-end;
-  }
-
-  button:active:not(:disabled) {
-    translate: none;
   }
 }

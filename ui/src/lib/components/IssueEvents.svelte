@@ -1,6 +1,7 @@
 <script lang='ts'>
   import type { APIError, EventItem } from '../api'
   import { onMount } from 'svelte'
+  import { Button } from '#lib/components/ui/index.ts'
   import { request } from '../api'
   import { errorMessage, t } from '../i18n/locale.svelte'
   import { isSignedOut, leave } from '../session'
@@ -44,12 +45,12 @@
 
 {#if error}
   <p role='alert'>{errorMessage(error.code)}</p>
-  <button type='button' onclick={() => show('latest')}>{t('event.latest')}</button>
+  <Button onclick={() => show('latest')}>{t('event.latest')}</Button>
 {:else if event}
   <nav aria-label={t('event.navigation')}>
-    <button type='button' disabled={!event.previous_id} onclick={() => show(event!.previous_id!)}>{t('event.older')}</button>
-    <button type='button' disabled={!event.next_id} onclick={() => show(event!.next_id!)}>{t('event.newer')}</button>
-    <button type='button' onclick={() => show('latest')}>{t('event.latest')}</button>
+    <Button disabled={!event.previous_id} onclick={() => show(event!.previous_id!)}>{t('event.older')}</Button>
+    <Button disabled={!event.next_id} onclick={() => show(event!.next_id!)}>{t('event.newer')}</Button>
+    <Button onclick={() => show('latest')}>{t('event.latest')}</Button>
     <Time value={event.received_at} />
   </nav>
   <section>

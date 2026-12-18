@@ -4,7 +4,7 @@
   import { resolve } from '$app/paths'
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
-  import Field from '#lib/components/Field.svelte'
+  import { Button, Input } from '#lib/components/ui/index.ts'
   import { handOverKey } from '#lib/handover.ts'
   import { errorMessage, fieldErrorMessage, t } from '#lib/i18n/locale.svelte.ts'
   import { failWith } from '#lib/session.ts'
@@ -65,10 +65,10 @@
 {/if}
 <h2>{t('projects.new')}</h2>
 <form onsubmit={create} novalidate>
-  <Field name='name' label={t('projects.name')} type='text' autocomplete='off' error={fieldError('name')} />
-  <Field name='slug' label={t('projects.slug')} type='text' autocomplete='off' error={fieldError('slug')} />
+  <Input name='name' label={t('projects.name')} type='text' autocomplete='off' error={fieldError('name')} required />
+  <Input name='slug' label={t('projects.slug')} type='text' autocomplete='off' error={fieldError('slug')} required />
   {#if error}
     <p role='alert'>{errorMessage(error.code)}</p>
   {/if}
-  <button type='submit' disabled={busy}>{t('projects.create')}</button>
+  <Button variant='primary' type='submit' disabled={busy}>{t('projects.create')}</Button>
 </form>

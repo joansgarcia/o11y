@@ -134,12 +134,11 @@ func GetEvent(ctx context.Context, data *DB, issueID, eventID string) (IssueEven
 		query string
 		to    *string
 	}{
-		{"SELECT id FROM events WHERE issue_id = ? AND (received_at, rowid) < (?, ?) ORDER BY received_at DESC, rowid DESC LIMIT 1", &found.PreviousID},
-		{"SELECT id FROM events WHERE issue_id = ? AND (received_at, rowid) > (?, ?) ORDER BY received_at, rowid LIMIT 1", &found.NextID},
+		{"SELECT id FROM events WHERE issue_id = ?1 AND (received_at, rowid) < (SELECT received_at, rowid FROM events WHERE rowid = ?2) ORDER BY received_at DESC, rowid DESC LIMIT 1", &found.PreviousID},
+		{"SELECT id FROM events WHERE issue_id = ?1 AND (received_at, rowid) > (SELECT received_at, rowid FROM events WHERE rowid = ?2) ORDER BY received_at, rowid LIMIT 1", &found.NextID},
 	}
-	at := event.ReceivedAt.Format(sortableTimeLayout)
 	for _, n := range neighbors {
-		err := data.Read.QueryRowContext(ctx, n.query, issueID, at, rowid).Scan(n.to)
+		err := data.Read.QueryRowContext(ctx, n.query, issueID, rowid).Scan(n.to)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return IssueEvent{}, fmt.Errorf("find neighbor Event: %w", err)
 		}

@@ -9,7 +9,7 @@
   bind:ref
   bind:value
   class={[
-    'h-8 rounded-control border border-line-control bg-panel px-2.5 text-sm text-ink transition-colors duration-150 hover:border-ink-muted aria-invalid:border-error disabled:cursor-not-allowed disabled:opacity-60',
+    'h-control rounded-control border border-ink bg-panel px-3 text-sm text-ink transition-colors aria-invalid:border-2 aria-invalid:border-error disabled:cursor-not-allowed disabled:opacity-50',
     className,
   ]}
   {...rest}

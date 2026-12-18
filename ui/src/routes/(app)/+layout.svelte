@@ -6,6 +6,7 @@
   import { onMount } from 'svelte'
   import { request } from '#lib/api.ts'
   import LocaleSelect from '#lib/components/LocaleSelect.svelte'
+  import { Logo } from '#lib/components/ui/logo/index.ts'
   import { errorMessage, t } from '#lib/i18n/locale.svelte.ts'
   import { failWith, isSignedOut, leave } from '#lib/session.ts'
 
@@ -16,7 +17,7 @@
 
   const fail = failWith(err => error = err)
 
-  const linkClass = 'rounded-control px-2.5 py-1.5 text-ink-muted no-underline hover:bg-hover hover:text-ink aria-[current=page]:bg-hover aria-[current=page]:text-ink'
+  const linkClass = 'inline-flex h-control items-center rounded-control px-3 font-medium text-ink-muted no-underline hover:bg-sunken hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-ink-inverse'
 
   function isCurrent(href: string): 'page' | undefined {
     const path = page.url.pathname
@@ -48,10 +49,10 @@
   })
 </script>
 
-<header class='sticky top-0 z-10 border-b border-line bg-canvas/90 backdrop-blur-sm'>
-  <div class='mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2 sm:h-12 sm:flex-nowrap sm:py-0'>
-    <strong class='text-base font-semibold tracking-[-0.02em]'>o11y</strong>
-    <nav class='order-last -mx-2.5 flex w-full items-center gap-1 overflow-x-auto sm:order-none sm:mx-0 sm:w-auto'>
+<header class='sticky top-0 z-10 border-b border-line bg-panel'>
+  <div class='mx-auto flex max-w-page flex-wrap items-center gap-x-6 gap-y-1 px-6 py-2 sm:h-bar sm:flex-nowrap sm:py-0'>
+    <Logo />
+    <nav class='order-last -mx-3 flex w-full items-center gap-2 overflow-x-auto sm:order-none sm:mx-0 sm:w-auto'>
       <a href={resolve('/(app)')} aria-current={isCurrent(resolve('/(app)'))} class={linkClass}>{t('nav.home')}</a>
       <a href={resolve('/(app)/issues')} aria-current={isCurrent(resolve('/(app)/issues'))} class={linkClass}>{t('nav.issues')}</a>
       <a href={resolve('/(app)/projects')} aria-current={isCurrent(resolve('/(app)/projects'))} class={linkClass}>{t('nav.projects')}</a>
@@ -59,14 +60,14 @@
     </nav>
     <div class='ml-auto flex items-center gap-3'>
       {#if version}
-        <span class='hidden font-mono text-sm text-ink-faint lg:inline'>{t('header.version', { version })}</span>
+        <span class='hidden font-mono text-sm text-ink-muted lg:inline'>{t('header.version', { version })}</span>
       {/if}
       <LocaleSelect />
       <button type='button' onclick={signOut}>{t('auth.sign_out')}</button>
     </div>
   </div>
 </header>
-<main class='mx-auto max-w-screen-2xl px-5 py-6'>
+<main class='mx-auto max-w-page px-6 py-6'>
   {#if error}
     <p role='alert' class='mb-4'>{errorMessage(error.code)}</p>
   {/if}

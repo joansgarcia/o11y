@@ -74,8 +74,8 @@
 <div class='mb-5 flex items-center gap-3'>
   <h1>{t('issues.title')}</h1>
   <p role='status' class='connection flex items-center gap-1.5 text-sm text-ink-muted'>{#if live !== undefined}<span aria-hidden='true' class={[
-    'size-1.5 rounded-full',
-    live ? 'bg-brand' : 'bg-warning',
+    'size-dot rounded-full',
+    live ? 'bg-success' : 'bg-warning',
   ]}></span>{/if}{live === undefined
     ? ''
     : t(live ? 'issues.live' : 'issues.reconnecting')}</p>

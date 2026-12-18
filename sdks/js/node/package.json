@@ -1,6 +1,5 @@
 {
   "name": "@geto11y/node",
-  "type": "module",
   "version": "0.4.0",
   "license": "MIT",
   "repository": {
@@ -8,6 +7,13 @@
     "url": "git+https://github.com/joansgarcia/o11y.git",
     "directory": "sdks/js/node"
   },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": {
       "import": {
@@ -19,15 +25,6 @@
         "default": "./dist/index.cjs"
       }
     }
-  },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
-  "files": [
-    "dist"
-  ],
-  "engines": {
-    "node": "^24.15.0"
   },
   "scripts": {
     "build": "tsdown",
@@ -42,5 +39,8 @@
     "tsdown": "catalog:cli",
     "typescript": "catalog:cli",
     "vitest": "catalog:testing"
+  },
+  "engines": {
+    "node": "^24.15.0"
   }
 }

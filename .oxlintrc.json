@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "sdks/js/browser/.size/**",
+    "ui/build/**",
+    "ui/.svelte-kit/**",
+    "ui/index.html",
+    "o11y_data/**",
+    ".claude/**",
+    ".impeccable/**",
+    "ui/.impeccable/**",
+    "**/node_modules/**"
+  ]
+}

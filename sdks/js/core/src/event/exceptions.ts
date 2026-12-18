@@ -9,7 +9,10 @@ type Exception = O11YEvent['exceptions'][number]
 export const MAX_EXCEPTIONS = 5
 export const MAX_MESSAGE = 8192
 
-export function toExceptions(value: unknown, inApp: InAppRules): O11YEvent['exceptions'] {
+export function toExceptions(
+  value: unknown,
+  inApp: InAppRules,
+): O11YEvent['exceptions'] {
   const exceptions: Exception[] = []
   const seen = new Set<unknown>()
   let current = value
@@ -17,8 +20,7 @@ export function toExceptions(value: unknown, inApp: InAppRules): O11YEvent['exce
   while (exceptions.length < MAX_EXCEPTIONS && !seen.has(current)) {
     seen.add(current)
     exceptions.push(toException(current, inApp))
-    if (!(current instanceof Error) || current.cause === undefined)
-      break
+    if (!(current instanceof Error) || current.cause === undefined) break
     current = current.cause
   }
 
@@ -34,31 +36,31 @@ function toException(value: unknown, inApp: InAppRules): Exception {
   }
 
   const exception: Exception = {
-    type: typeof value.name === 'string' && value.name !== ''
-      ? value.name
-      : 'Error',
+    type:
+      typeof value.name === 'string' && value.name !== ''
+        ? value.name
+        : 'Error',
     message: truncateCodePoints(describe(value.message), MAX_MESSAGE),
   }
   if (typeof value.stack === 'string' && value.stack !== '') {
     exception.raw_stack = value.stack
-    const frames = parseStack(value.stack, typeof value.message === 'string'
-      ? value.message
-      : '', inApp)
-    if (frames.length > 0)
-      exception.frames = frames
+    const frames = parseStack(
+      value.stack,
+      typeof value.message === 'string' ? value.message : '',
+      inApp,
+    )
+    if (frames.length > 0) exception.frames = frames
   }
   return exception
 }
 
 function describe(value: unknown): string {
-  if (typeof value === 'string')
-    return value
+  if (typeof value === 'string') return value
   try {
     return typeof value === 'object' && value !== null
-      ? stringify(value) ?? String(value)
+      ? (stringify(value) ?? String(value))
       : String(value)
-  }
-  catch {
+  } catch {
     return Object.prototype.toString.call(value)
   }
 }

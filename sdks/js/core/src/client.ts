@@ -59,7 +59,7 @@ interface Origin {
 
 export interface Runtime {
   platform: string
-  sdk: { name: string, version: string }
+  sdk: { name: string; version: string }
   contexts?: O11YEvent['contexts']
   origin?: string
 }
@@ -75,7 +75,11 @@ export abstract class BaseClient {
   private readonly globalScope = new Scope()
   private closed = false
 
-  protected constructor(options: ClientOptions, runtime: Runtime, transport: Transport) {
+  protected constructor(
+    options: ClientOptions,
+    runtime: Runtime,
+    transport: Transport,
+  ) {
     this.options = options
     this.runtime = runtime
     this.queue = new EventQueue(transport, {
@@ -88,36 +92,44 @@ export abstract class BaseClient {
     this.sampleRate = toSampleRate(options.sampleRate)
   }
 
-  captureException(error: unknown, context: CaptureContext = {}): string | undefined {
-    return this.capture(error, context, { handled: context.handled !== false, mechanism: 'manual' })
+  captureException(
+    error: unknown,
+    context: CaptureContext = {},
+  ): string | undefined {
+    return this.capture(error, context, {
+      handled: context.handled !== false,
+      mechanism: 'manual',
+    })
   }
 
   setUser(user: User | null): void {
-    this.changeScope('setUser', scope => scope.setUser(user))
+    this.changeScope('setUser', (scope) => scope.setUser(user))
   }
 
   setRequest(request: RequestInput | null): void {
-    this.changeScope('setRequest', scope => scope.setRequest(request))
+    this.changeScope('setRequest', (scope) => scope.setRequest(request))
   }
 
   setTag(key: string, value: string): void {
-    this.changeScope('setTag', scope => scope.setTag(key, value))
+    this.changeScope('setTag', (scope) => scope.setTag(key, value))
   }
 
   setTags(tags: Record<string, string>): void {
-    this.changeScope('setTags', scope => scope.setTags(tags))
+    this.changeScope('setTags', (scope) => scope.setTags(tags))
   }
 
   setExtra(key: string, value: unknown): void {
-    this.changeScope('setExtra', scope => scope.setExtra(key, value))
+    this.changeScope('setExtra', (scope) => scope.setExtra(key, value))
   }
 
   setContext(name: ContextName, context: Context | null): void {
-    this.changeScope('setContext', scope => scope.setContext(name, context))
+    this.changeScope('setContext', (scope) => scope.setContext(name, context))
   }
 
   addBreadcrumb(breadcrumb: BreadcrumbInput): void {
-    this.changeScope('addBreadcrumb', scope => scope.addBreadcrumb(toBreadcrumb(breadcrumb), this.maxBreadcrumbs))
+    this.changeScope('addBreadcrumb', (scope) =>
+      scope.addBreadcrumb(toBreadcrumb(breadcrumb), this.maxBreadcrumbs),
+    )
   }
 
   flush(timeoutMs: number = DEFAULT_FLUSH_TIMEOUT_MS): Promise<boolean> {
@@ -131,7 +143,11 @@ export abstract class BaseClient {
     return drained
   }
 
-  protected captureUnhandled(error: unknown, mechanism: Mechanism, level: Level): string | undefined {
+  protected captureUnhandled(
+    error: unknown,
+    mechanism: Mechanism,
+    level: Level,
+  ): string | undefined {
     return this.capture(error, { level }, { handled: false, mechanism })
   }
 
@@ -144,30 +160,31 @@ export abstract class BaseClient {
   }
 
   protected debug(message: string, err?: unknown): void {
-    if (this.options.debug)
-      console.warn(`${LOG_PREFIX} ${message}`, err ?? '')
+    if (this.options.debug) console.warn(`${LOG_PREFIX} ${message}`, err ?? '')
   }
 
-  private capture(error: unknown, context: CaptureContext, origin: Origin): string | undefined {
+  private capture(
+    error: unknown,
+    context: CaptureContext,
+    origin: Origin,
+  ): string | undefined {
     try {
-      if (this.closed)
-        return undefined
+      if (this.closed) return undefined
       const built = this.buildEvent(error, context, origin)
       if (Math.random() >= this.sampleRate) {
         this.debug('Event dropped by sampleRate')
         return undefined
       }
-      const redacted = fitSize(fitFields(redactEvent(built, this.redactionTerms)))
+      const redacted = fitSize(
+        fitFields(redactEvent(built, this.redactionTerms)),
+      )
       const event = this.applyBeforeSend(redacted, error)
       if (!event) {
         this.debug('Event dropped by beforeSend')
         return undefined
       }
-      return this.queue.add(event)
-        ? event.event_id
-        : undefined
-    }
-    catch (err) {
+      return this.queue.add(event) ? event.event_id : undefined
+    } catch (err) {
       this.debug('capture failed', err)
       return undefined
     }
@@ -175,17 +192,16 @@ export abstract class BaseClient {
 
   private applyBeforeSend(event: O11YEvent, error: unknown): O11YEvent | null {
     const beforeSend = this.options.beforeSend
-    if (typeof beforeSend !== 'function')
-      return event
+    if (typeof beforeSend !== 'function') return event
     try {
-      const result = beforeSend(structuredClone(event), { originalException: error })
-      if (result === null)
-        return null
+      const result = beforeSend(structuredClone(event), {
+        originalException: error,
+      })
+      if (result === null) return null
       const sendable = toSendable(result)
       this.setGroupKey(sendable, sendable.group_key)
       return fitSize(fitFields(sendable))
-    }
-    catch (err) {
+    } catch (err) {
       this.debug('beforeSend failed, the Event is sent as it was', err)
       return event
     }
@@ -193,25 +209,25 @@ export abstract class BaseClient {
 
   private setGroupKey(event: O11YEvent, groupKey: unknown): void {
     delete event.group_key
-    if (groupKey === undefined)
-      return
+    if (groupKey === undefined) return
     const valid = toGroupKey(groupKey)
-    if (valid)
-      event.group_key = valid
-    else
-      this.debug('groupKey is not valid, the Event is sent without it')
+    if (valid) event.group_key = valid
+    else this.debug('groupKey is not valid, the Event is sent without it')
   }
 
   private changeScope(action: string, change: (scope: Scope) => void): void {
     try {
       change(this.currentScope())
-    }
-    catch (err) {
+    } catch (err) {
       this.debug(`${action} failed`, err)
     }
   }
 
-  private buildEvent(error: unknown, context: CaptureContext, origin: Origin): O11YEvent {
+  private buildEvent(
+    error: unknown,
+    context: CaptureContext,
+    origin: Origin,
+  ): O11YEvent {
     const event: O11YEvent = {
       event_id: uuidV7(),
       timestamp: new Date().toISOString(),
@@ -231,33 +247,25 @@ export abstract class BaseClient {
       ...this.runtime.contexts,
       ...scope.contexts,
     }
-    if (Object.keys(contexts).length > 0)
-      event.contexts = contexts
-    if (this.options.environment)
-      event.environment = this.options.environment
-    if (this.options.release)
-      event.release = this.options.release
+    if (Object.keys(contexts).length > 0) event.contexts = contexts
+    if (this.options.environment) event.environment = this.options.environment
+    if (this.options.release) event.release = this.options.release
 
     const tags = toTags(withCallTagsFirst(asRecord(context.tags), scope.tags))
-    if (tags)
-      event.tags = tags
+    if (tags) event.tags = tags
 
     const user = toUser(context.user) ?? toUser(scope.user)
-    if (user)
-      event.user = user
+    if (user) event.user = user
 
-    if (scope.request)
-      event.request = scope.request
+    if (scope.request) event.request = scope.request
 
     const extra = toExtra({
       ...scope.extra,
       ...asRecord(context.extra),
     })
-    if (extra)
-      event.extra = extra
+    if (extra) event.extra = extra
 
-    if (scope.breadcrumbs.length > 0)
-      event.breadcrumbs = scope.breadcrumbs
+    if (scope.breadcrumbs.length > 0) event.breadcrumbs = scope.breadcrumbs
 
     this.setGroupKey(event, context.groupKey)
 
@@ -278,7 +286,10 @@ function toSendable(event: unknown): O11YEvent {
   return sendable as unknown as O11YEvent
 }
 
-function withCallTagsFirst(callTags: object, scopeTags: object): Record<string, unknown> {
+function withCallTagsFirst(
+  callTags: object,
+  scopeTags: object,
+): Record<string, unknown> {
   return {
     ...callTags,
     ...scopeTags,

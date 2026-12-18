@@ -1,12 +1,9 @@
 {
   "name": "@geto11y/ui",
-  "type": "module",
   "private": true,
+  "type": "module",
   "imports": {
     "#lib/*": "./src/lib/*"
-  },
-  "engines": {
-    "node": "^24.15.0"
   },
   "scripts": {
     "dev": "vite dev",
@@ -31,5 +28,8 @@
     "typescript": "catalog:cli",
     "vite": "catalog:cli",
     "vitest": "catalog:testing"
+  },
+  "engines": {
+    "node": "^24.15.0"
   }
 }

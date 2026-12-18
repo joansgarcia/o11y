@@ -35,13 +35,16 @@ describe('captureException', () => {
         handled: true,
         mechanism: 'manual',
         exceptions: [
-          expect.objectContaining({ type: 'TypeError', message: 'x is undefined' }),
+          expect.objectContaining({
+            type: 'TypeError',
+            message: 'x is undefined',
+          }),
         ],
       }),
     ])
   })
 
-  it('marks as in_app only the frames of the page\'s own origin', async () => {
+  it("marks as in_app only the frames of the page's own origin", async () => {
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     const error = new Error('boom')
     error.stack = [
@@ -55,10 +58,11 @@ describe('captureException', () => {
     await o11y.flush()
     const request = await server.next()
 
-    expect(request.events[0]!.exceptions[0].frames.map((frame: Record<string, unknown>) => [
-      frame.function,
-      frame.in_app,
-    ])).toEqual([
+    expect(
+      request.events[0]!.exceptions[0].frames.map(
+        (frame: Record<string, unknown>) => [frame.function, frame.in_app],
+      ),
+    ).toEqual([
       ['pay', true],
       ['track', false],
       ['dev', true],

@@ -1,6 +1,5 @@
 {
   "name": "@geto11y/browser",
-  "type": "module",
   "version": "0.3.1",
   "license": "MIT",
   "repository": {
@@ -8,7 +7,14 @@
     "url": "git+https://github.com/joansgarcia/o11y.git",
     "directory": "sdks/js/browser"
   },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
   "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": {
       "import": {
@@ -21,12 +27,6 @@
       }
     }
   },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
-  "files": [
-    "dist"
-  ],
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc -p tsconfig.json",

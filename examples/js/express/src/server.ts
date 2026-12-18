@@ -10,7 +10,9 @@ const ENDPOINT = process.env.O11Y_ENDPOINT ?? 'http://127.0.0.1:8090'
 const INGEST_KEY = process.env.O11Y_INGEST_KEY
 
 if (!INGEST_KEY) {
-  console.error('O11Y_INGEST_KEY is not set: copy .env.example to .env and paste the Ingest Key of a Project.')
+  console.error(
+    'O11Y_INGEST_KEY is not set: copy .env.example to .env and paste the Ingest Key of a Project.',
+  )
   process.exit(1)
 }
 
@@ -33,23 +35,23 @@ mountRoutes(app, ORIGIN)
 app.use(o11yErrorHandler())
 
 const server = app.listen(PORT, () => {
-  process.stdout.write(`example-express listens on ${ORIGIN} and reports to ${ENDPOINT}\n\n${describeRoutes(ORIGIN)}\n`)
+  process.stdout.write(
+    `example-express listens on ${ORIGIN} and reports to ${ENDPOINT}\n\n${describeRoutes(ORIGIN)}\n`,
+  )
 })
 
 process.on('SIGINT', shutDown)
 process.on('SIGTERM', shutDown)
 
 async function shutDown(): Promise<void> {
-  if (shuttingDown)
-    return
+  if (shuttingDown) return
   shuttingDown = true
   try {
-    const closed = new Promise(resolve => server.close(resolve))
+    const closed = new Promise((resolve) => server.close(resolve))
     server.closeAllConnections()
     await closed
     await o11y.close()
-  }
-  finally {
+  } finally {
     process.exit(0)
   }
 }

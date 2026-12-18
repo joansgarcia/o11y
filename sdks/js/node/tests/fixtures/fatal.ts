@@ -3,7 +3,13 @@ import { o11y } from '../../src/index.ts'
 
 const NON_ERROR_REASON = 'boom'
 
-const { O11Y_ENDPOINT, O11Y_FAILURE, O11Y_OWN_LISTENER, O11Y_ON_FATAL_ERROR, O11Y_AUTO_CAPTURE } = process.env
+const {
+  O11Y_ENDPOINT,
+  O11Y_FAILURE,
+  O11Y_OWN_LISTENER,
+  O11Y_ON_FATAL_ERROR,
+  O11Y_AUTO_CAPTURE,
+} = process.env
 
 o11y.init({
   endpoint: O11Y_ENDPOINT!,
@@ -24,10 +30,7 @@ if (O11Y_OWN_LISTENER) {
 }
 
 setTimeout(() => {
-  if (O11Y_FAILURE === 'reject')
-    Promise.reject(new Error('boom'))
-  else if (O11Y_FAILURE === 'reject-string')
-    Promise.reject(NON_ERROR_REASON)
-  else
-    throw new Error('boom')
+  if (O11Y_FAILURE === 'reject') Promise.reject(new Error('boom'))
+  else if (O11Y_FAILURE === 'reject-string') Promise.reject(NON_ERROR_REASON)
+  else throw new Error('boom')
 }, 1)

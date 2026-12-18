@@ -46,26 +46,32 @@ describe('sending with fetch', () => {
     const ids = capture(9, 15_000)
     await client.flush()
 
-    expect(server.received.flatMap(request => request.schemaErrors)).toEqual([])
-    expect(server.received.flatMap(request => request.events.map(event => event.event_id))).toEqual(ids)
+    expect(server.received.flatMap((request) => request.schemaErrors)).toEqual(
+      [],
+    )
+    expect(
+      server.received.flatMap((request) =>
+        request.events.map((event) => event.event_id),
+      ),
+    ).toEqual(ids)
     expect(server.received.length).toBeGreaterThan(1)
-    expect(Math.max(...server.received.map(request => request.bytes))).toBeLessThanOrEqual(MAX_BATCH_BYTES)
+    expect(
+      Math.max(...server.received.map((request) => request.bytes)),
+    ).toBeLessThanOrEqual(MAX_BATCH_BYTES)
     expect(keepalives).toEqual(server.received.map(() => true))
   })
 
   it('sends an Event that alone is over 60 KiB without keepalive, which the browser would refuse', async () => {
     client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    const [small, big] = [
-      ...capture(1, 100),
-      ...capture(1, 70_000),
-    ]
+    const [small, big] = [...capture(1, 100), ...capture(1, 70_000)]
     await client.flush()
 
-    expect(server.received.map(request => request.events.map(event => event.event_id))).toEqual([
-      [small],
-      [big],
-    ])
+    expect(
+      server.received.map((request) =>
+        request.events.map((event) => event.event_id),
+      ),
+    ).toEqual([[small], [big]])
     expect(keepalives).toEqual([true, false])
   })
 })
@@ -84,7 +90,9 @@ describe('when the page is hidden', () => {
     expect(request.path).toBe('/api/ingest/events?ingest_key=key%201')
     expect(request.headers['content-type']).toMatch(/^text\/plain\b/)
     expect(request.headers['x-o11y-ingest-key']).toBeUndefined()
-    expect(server.received.map(r => r.events.map(event => event.event_id))).toEqual([ids])
+    expect(
+      server.received.map((r) => r.events.map((event) => event.event_id)),
+    ).toEqual([ids])
   })
 
   it('splits what is queued into beacons of at most 60 KiB', async () => {
@@ -92,12 +100,24 @@ describe('when the page is hidden', () => {
     const ids = capture(9, 15_000)
 
     hidePage()
-    await waitFor(() => server.received.flatMap(request => request.events).length === ids.length)
+    await waitFor(
+      () =>
+        server.received.flatMap((request) => request.events).length ===
+        ids.length,
+    )
 
-    expect(server.received.flatMap(request => request.schemaErrors)).toEqual([])
-    expect(server.received.flatMap(request => request.events.map(event => event.event_id)).toSorted()).toEqual(ids.toSorted())
+    expect(server.received.flatMap((request) => request.schemaErrors)).toEqual(
+      [],
+    )
+    expect(
+      server.received
+        .flatMap((request) => request.events.map((event) => event.event_id))
+        .toSorted(),
+    ).toEqual(ids.toSorted())
     expect(server.received.length).toBeGreaterThan(1)
-    expect(Math.max(...server.received.map(request => request.bytes))).toBeLessThanOrEqual(MAX_BATCH_BYTES)
+    expect(
+      Math.max(...server.received.map((request) => request.bytes)),
+    ).toBeLessThanOrEqual(MAX_BATCH_BYTES)
   })
 
   it('keeps for fetch what sendBeacon does not take', async () => {
@@ -108,32 +128,30 @@ describe('when the page is hidden', () => {
     hidePage()
     await client.flush()
 
-    expect(server.received.map(request => [
-      request.headers['x-o11y-ingest-key'],
-      request.events.map(event => event.event_id),
-    ])).toEqual([
-      ['k', ids],
-    ])
+    expect(
+      server.received.map((request) => [
+        request.headers['x-o11y-ingest-key'],
+        request.events.map((event) => event.event_id),
+      ]),
+    ).toEqual([['k', ids]])
   })
 })
 
 describe('when the page is hidden with Events sendBeacon cannot carry', () => {
   it('still hands over the smaller Events queued behind one that is too large', async () => {
     client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
-    const [big, ...small] = [
-      ...capture(1, 70_000),
-      ...capture(2, 100),
-    ]
+    const [big, ...small] = [...capture(1, 70_000), ...capture(2, 100)]
 
     hidePage()
     const beacon = await server.next()
     await client.flush()
 
-    expect(beacon.events.map(event => event.event_id)).toEqual(small)
-    expect(server.received.map(request => request.events.map(event => event.event_id))).toEqual([
-      small,
-      [big],
-    ])
+    expect(beacon.events.map((event) => event.event_id)).toEqual(small)
+    expect(
+      server.received.map((request) =>
+        request.events.map((event) => event.event_id),
+      ),
+    ).toEqual([small, [big]])
   })
 
   it('sends nothing while a 429 has paused the client', async () => {
@@ -145,7 +163,7 @@ describe('when the page is hidden with Events sendBeacon cannot carry', () => {
     capture(3, 100)
 
     hidePage()
-    await new Promise(resolve => setTimeout(resolve, 50))
+    await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(server.received).toHaveLength(1)
   })
@@ -159,12 +177,12 @@ describe('when the page is shown again', () => {
     showPage()
     await client.flush()
 
-    expect(server.received.map(request => [
-      request.headers['x-o11y-ingest-key'],
-      request.events.map(event => event.event_id),
-    ])).toEqual([
-      ['k', ids],
-    ])
+    expect(
+      server.received.map((request) => [
+        request.headers['x-o11y-ingest-key'],
+        request.events.map((event) => event.event_id),
+      ]),
+    ).toEqual([['k', ids]])
   })
 })
 
@@ -185,12 +203,15 @@ function showPage(): void {
 }
 
 function setVisibility(state: DocumentVisibilityState): void {
-  Object.defineProperty(document, 'visibilityState', { configurable: true, value: state })
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    value: state,
+  })
   document.dispatchEvent(new Event('visibilitychange'))
 }
 
 async function waitFor(condition: () => boolean): Promise<void> {
   const deadline = Date.now() + 2000
   while (!condition() && Date.now() < deadline)
-    await new Promise(resolve => setTimeout(resolve, 5))
+    await new Promise((resolve) => setTimeout(resolve, 5))
 }

@@ -3,7 +3,9 @@ import { createTranslator, detectLocale, saveLocale } from './index'
 
 let current = $state<Locale>('en')
 
-export const { t, tp, errorMessage, fieldErrorMessage } = createTranslator(() => current)
+export const { t, tp, errorMessage, fieldErrorMessage } = createTranslator(
+  () => current,
+)
 
 // locale is a function because a module cannot export state it reassigns.
 export function locale(): Locale {

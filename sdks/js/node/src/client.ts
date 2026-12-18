@@ -21,27 +21,36 @@ export class O11yClient extends BaseClient {
   private readonly uninstallers: (() => void)[] = []
 
   constructor(options: NodeClientOptions) {
-    super(options, {
-      platform: 'node',
-      sdk: { name: 'o11y.javascript.node', version: pkg.version },
-      contexts: {
-        runtime: { name: 'node', version: process.versions.node },
-        os: { name: process.platform },
+    super(
+      options,
+      {
+        platform: 'node',
+        sdk: { name: 'o11y.javascript.node', version: pkg.version },
+        contexts: {
+          runtime: { name: 'node', version: process.versions.node },
+          os: { name: process.platform },
+        },
       },
-    }, createHttpTransport(options))
+      createHttpTransport(options),
+    )
 
-    this.uninstallers.push(installBreadcrumbs({
-      add: breadcrumb => this.addBreadcrumb(breadcrumb),
-      debug: (message, err) => this.debug(message, err),
-      types: options.breadcrumbs,
-    }))
-    if (options.autoCapture !== false) {
-      this.uninstallers.push(installFatalHandlers({
-        capture: (error, mechanism) => this.captureUnhandled(error, mechanism, 'fatal'),
-        flush: () => this.flush(),
-        onFatalError: options.onFatalError,
+    this.uninstallers.push(
+      installBreadcrumbs({
+        add: (breadcrumb) => this.addBreadcrumb(breadcrumb),
         debug: (message, err) => this.debug(message, err),
-      }))
+        types: options.breadcrumbs,
+      }),
+    )
+    if (options.autoCapture !== false) {
+      this.uninstallers.push(
+        installFatalHandlers({
+          capture: (error, mechanism) =>
+            this.captureUnhandled(error, mechanism, 'fatal'),
+          flush: () => this.flush(),
+          onFatalError: options.onFatalError,
+          debug: (message, err) => this.debug(message, err),
+        }),
+      )
     }
   }
 

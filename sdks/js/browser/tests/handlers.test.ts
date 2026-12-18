@@ -19,7 +19,7 @@ afterEach(async () => {
 })
 
 describe('an uncaught error', () => {
-  it('is sent as an unhandled error Event and still reaches the application\'s own handler', async () => {
+  it("is sent as an unhandled error Event and still reaches the application's own handler", async () => {
     const seenByApp: unknown[] = []
     window.onerror = (_message, _source, _line, _column, error) => {
       seenByApp.push(error)
@@ -48,7 +48,7 @@ describe('an uncaught error', () => {
 })
 
 describe('an unhandled rejection', () => {
-  it('is sent as an unhandled error Event and still reaches the application\'s own handler', async () => {
+  it("is sent as an unhandled error Event and still reaches the application's own handler", async () => {
     const seenByApp: unknown[] = []
     window.onunhandledrejection = (event) => {
       seenByApp.push(event.reason)
@@ -88,7 +88,11 @@ describe('a muted cross-origin "Script error."', () => {
   })
 
   it('is sent as the protocol says with ignoreScriptErrors: false', async () => {
-    o11y.init({ endpoint: server.endpoint, ingestKey: 'k', ignoreScriptErrors: false })
+    o11y.init({
+      endpoint: server.endpoint,
+      ingestKey: 'k',
+      ignoreScriptErrors: false,
+    })
 
     throwUncaught(null, 'Script error.')
     await o11y.flush()
@@ -118,13 +122,19 @@ describe('autoCapture: false', () => {
 function appListener(): void {}
 
 function sentMessages(): string[] {
-  return server.received.flatMap(request => request.events.map(event => event.exceptions[0].message))
+  return server.received.flatMap((request) =>
+    request.events.map((event) => event.exceptions[0].message),
+  )
 }
 
 function rejectUnhandled(reason: unknown): PromiseRejectionEvent {
   const promise = Promise.reject(reason)
   promise.catch(() => {})
-  const event = new PromiseRejectionEvent('unhandledrejection', { promise, reason, cancelable: true })
+  const event = new PromiseRejectionEvent('unhandledrejection', {
+    promise,
+    reason,
+    cancelable: true,
+  })
   window.dispatchEvent(event)
   return event
 }

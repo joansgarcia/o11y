@@ -37,9 +37,11 @@ app.use(o11yErrorHandler())
 Por defecto no se capturan los errores 4xx. `shouldCapture` acepta `true` (todo), `false` (nada) o un array de estados 4xx a capturar además de los demás.
 
 ```ts
-app.use(o11yErrorHandler({
-  shouldCapture: [400, 409]
-}))
+app.use(
+  o11yErrorHandler({
+    shouldCapture: [400, 409],
+  }),
+)
 ```
 
 ## Rutas `async`
@@ -51,7 +53,10 @@ Express 4 no lo hace, y el error nunca llega a `o11yErrorHandler`. Envuelve cada
 ```ts
 import { asyncHandler } from '@geto11y/express'
 
-app.get('/orders/:id', asyncHandler(async (req, res) => {
-  res.json(await loadOrder(req.params.id))
-}))
+app.get(
+  '/orders/:id',
+  asyncHandler(async (req, res) => {
+    res.json(await loadOrder(req.params.id))
+  }),
+)
 ```

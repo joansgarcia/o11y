@@ -25,7 +25,7 @@ describe('batching', () => {
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
-    expect(request.events.map(e => e.event_id)).toEqual(ids)
+    expect(request.events.map((e) => e.event_id)).toEqual(ids)
   })
 
   it('holds fewer than 10 Events for about a second, then sends them together', async () => {
@@ -38,29 +38,43 @@ describe('batching', () => {
     await elapse(400)
 
     expect(sentEarly).toBe(0)
-    expect(server.received.map(r => r.events.map(e => e.event_id))).toEqual([ids])
+    expect(server.received.map((r) => r.events.map((e) => e.event_id))).toEqual(
+      [ids],
+    )
   })
 
   it('never puts more than 100 Events in a batch', async () => {
-    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', maxQueueSize: 250 })
+    const client = new O11yClient({
+      endpoint: server.endpoint,
+      ingestKey: 'k',
+      maxQueueSize: 250,
+    })
 
     capture(client, 250)
     await client.flush()
 
-    expect(server.received.map(r => r.events.length)).toEqual([10, 100, 100, 40])
-    expect(server.received.flatMap(r => r.schemaErrors)).toEqual([])
+    expect(server.received.map((r) => r.events.length)).toEqual([
+      10, 100, 100, 40,
+    ])
+    expect(server.received.flatMap((r) => r.schemaErrors)).toEqual([])
   })
 })
 
 describe('maxQueueSize', () => {
   it('drops the newest Events once the queue is full', async () => {
-    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', maxQueueSize: 5 })
+    const client = new O11yClient({
+      endpoint: server.endpoint,
+      ingestKey: 'k',
+      maxQueueSize: 5,
+    })
 
     const ids = capture(client, 8)
     await client.flush()
 
     expect(ids.slice(5)).toEqual([undefined, undefined, undefined])
-    expect(server.received.flatMap(r => r.events.map(e => e.event_id))).toEqual(ids.slice(0, 5))
+    expect(
+      server.received.flatMap((r) => r.events.map((e) => e.event_id)),
+    ).toEqual(ids.slice(0, 5))
   })
 })
 
@@ -77,7 +91,9 @@ describe('retries', () => {
     const ids = capture(client, 10)
     await elapse(2500)
 
-    expect(server.received.map(r => r.events.map(e => e.event_id))).toEqual([ids, ids])
+    expect(server.received.map((r) => r.events.map((e) => e.event_id))).toEqual(
+      [ids, ids],
+    )
   })
 
   it('gives up on a batch after 3 retries and goes on with the next Events', async () => {
@@ -91,7 +107,7 @@ describe('retries', () => {
     await elapse(STEP_MS)
 
     expect(server.received).toHaveLength(5)
-    expect(server.received[4]!.events.map(e => e.event_id)).toEqual(later)
+    expect(server.received[4]!.events.map((e) => e.event_id)).toEqual(later)
   })
 
   it('waits at least 1 s before the first retry and twice as long before each next one', async () => {
@@ -102,7 +118,9 @@ describe('retries', () => {
     capture(client, 10)
     await elapse(20_000)
 
-    const [first, second, third, fourth] = server.received.map(r => r.receivedAt) as [number, number, number, number]
+    const [first, second, third, fourth] = server.received.map(
+      (r) => r.receivedAt,
+    ) as [number, number, number, number]
     expect(second - first).toBeGreaterThanOrEqual(1000)
     expect(third - second).toBeGreaterThanOrEqual(2000)
     expect(fourth - third).toBeGreaterThanOrEqual(4000)
@@ -135,7 +153,7 @@ describe('retries', () => {
     await elapse(1000)
 
     expect(sentWhilePaused).toBe(1)
-    expect(server.received.map(r => r.events.length)).toEqual([10, 10, 10])
+    expect(server.received.map((r) => r.events.length)).toEqual([10, 10, 10])
   })
 })
 
@@ -144,7 +162,11 @@ describe('a batch rejected with 429 for the last time', () => {
     useFakeClock()
     const limited = { status: 429 as const, retryAfter: 2 }
     server.reply(limited, limited, limited, limited)
-    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', maxQueueSize: 20 })
+    const client = new O11yClient({
+      endpoint: server.endpoint,
+      ingestKey: 'k',
+      maxQueueSize: 20,
+    })
 
     capture(client, 20)
     await elapse(7500)
@@ -164,7 +186,9 @@ describe('flush', () => {
     const drained = await client.flush()
 
     expect(drained).toBe(true)
-    expect(server.received.map(r => r.events.map(e => e.event_id))).toEqual([ids])
+    expect(server.received.map((r) => r.events.map((e) => e.event_id))).toEqual(
+      [ids],
+    )
   })
 
   it('resolves false when the queue is not empty after timeoutMs', async () => {
@@ -184,9 +208,9 @@ describe('flush', () => {
     const drained = await o11y.flush()
 
     expect(drained).toBe(true)
-    expect(server.received.map(r => r.events.map(e => e.event_id))).toEqual([
-      [id],
-    ])
+    expect(server.received.map((r) => r.events.map((e) => e.event_id))).toEqual(
+      [[id]],
+    )
   })
 
   it('resolves true before init, when there is nothing to send', async () => {
@@ -208,7 +232,9 @@ describe('close', () => {
 
     expect(drained).toBe(true)
     expect(idAfterClose).toBeUndefined()
-    expect(server.received.map(r => r.events.map(e => e.event_id))).toEqual([ids])
+    expect(server.received.map((r) => r.events.map((e) => e.event_id))).toEqual(
+      [ids],
+    )
   })
 
   it('resolves false and stops retrying when the queue is not empty after timeoutMs', async () => {
@@ -246,7 +272,9 @@ describe('close', () => {
 })
 
 function capture(client: O11yClient, count: number): (string | undefined)[] {
-  return Array.from({ length: count }, (_, i) => client.captureException(new Error(`e${i}`)))
+  return Array.from({ length: count }, (_, i) =>
+    client.captureException(new Error(`e${i}`)),
+  )
 }
 
 function useFakeClock(): void {
@@ -258,6 +286,6 @@ function useFakeClock(): void {
 async function elapse(ms: number): Promise<void> {
   for (let passed = 0; passed < ms; passed += STEP_MS) {
     await vi.advanceTimersByTimeAsync(STEP_MS)
-    await new Promise(resolve => realSetTimeout(resolve, 2))
+    await new Promise((resolve) => realSetTimeout(resolve, 2))
   }
 }

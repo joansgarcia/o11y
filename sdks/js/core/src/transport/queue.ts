@@ -54,16 +54,13 @@ export class EventQueue {
       return false
     }
     this.pending.push(event)
-    if (this.pending.length >= FLUSH_AT)
-      this.drain()
-    else
-      this.schedule()
+    if (this.pending.length >= FLUSH_AT) this.drain()
+    else this.schedule()
     return true
   }
 
   flush(timeoutMs: number): Promise<boolean> {
-    if (this.stopped || this.isEmpty())
-      return Promise.resolve(true)
+    if (this.stopped || this.isEmpty()) return Promise.resolve(true)
     return new Promise<boolean>((resolve) => {
       // Not unref'd: the caller is awaiting it, and an awaited promise that
       // can no longer settle makes Node exit with an error.
@@ -82,17 +79,14 @@ export class EventQueue {
 
   beacon(): void {
     const send = this.transport.beacon
-    if (!send || this.rateLimited)
-      return
+    if (!send || this.rateLimited) return
     const refused: O11YEvent[] = []
     try {
       while (this.pending.length > 0) {
         const batch = this.takeBatch()
-        if (!send(batch.body))
-          refused.push(...batch.events)
+        if (!send(batch.body)) refused.push(...batch.events)
       }
-    }
-    catch (err) {
+    } catch (err) {
       this.debug('beacon failed', err)
     }
     this.pending.unshift(...refused)
@@ -112,18 +106,18 @@ export class EventQueue {
   }
 
   private schedule(): void {
-    if (this.timer !== undefined || this.draining)
-      return
-    this.timer = unref(setTimeout(() => {
-      this.timer = undefined
-      this.due = true
-      this.drain()
-    }, FLUSH_INTERVAL_MS))
+    if (this.timer !== undefined || this.draining) return
+    this.timer = unref(
+      setTimeout(() => {
+        this.timer = undefined
+        this.due = true
+        this.drain()
+      }, FLUSH_INTERVAL_MS),
+    )
   }
 
   private async drain(): Promise<void> {
-    if (this.draining)
-      return
+    if (this.draining) return
     this.draining = true
     clearTimeout(this.timer)
     this.timer = undefined
@@ -134,8 +128,7 @@ export class EventQueue {
         this.inFlight = batch.events.length
         await this.sendWithRetry(batch.body)
       }
-    }
-    catch (err) {
+    } catch (err) {
       this.debug('send failed', err)
     }
     this.inFlight = 0
@@ -155,8 +148,7 @@ export class EventQueue {
     for (const event of this.pending.slice(0, MAX_BATCH)) {
       const part = JSON.stringify(event)
       bytes += byteLength(part) + 1
-      if (bytes > maxBytes && events.length > 0)
-        break
+      if (bytes > maxBytes && events.length > 0) break
       events.push(event)
       parts.push(part)
     }
@@ -170,8 +162,7 @@ export class EventQueue {
   }
 
   private hasBatchToSend(): boolean {
-    if (this.pending.length >= FLUSH_AT)
-      return true
+    if (this.pending.length >= FLUSH_AT) return true
     return this.pending.length > 0 && (this.due || this.waiters.size > 0)
   }
 
@@ -184,14 +175,12 @@ export class EventQueue {
         return
       }
       const exhausted = attempt === MAX_RETRIES
-      if (exhausted)
-        this.debug(`batch dropped after ${MAX_RETRIES} retries`)
+      if (exhausted) this.debug(`batch dropped after ${MAX_RETRIES} retries`)
       this.rateLimited = response?.status === RATE_LIMITED
       if (!exhausted || this.rateLimited)
         await this.sleep(toRetryDelay(attempt, response?.retryAfter))
       this.rateLimited = false
-      if (exhausted || this.stopped)
-        return
+      if (exhausted || this.stopped) return
     }
   }
 
@@ -208,8 +197,7 @@ export class EventQueue {
   private async send(body: string): Promise<TransportResponse | undefined> {
     try {
       return await this.transport.send(body)
-    }
-    catch (err) {
+    } catch (err) {
       this.debug('request failed', err)
       return undefined
     }
@@ -231,6 +219,6 @@ function toRetryDelay(attempt: number, retryAfter: string | undefined): number {
 
 // Node keeps the process alive for a pending timer unless it is unref'd.
 function unref<T>(timer: T): T {
-  (timer as { unref?: () => void }).unref?.()
+  ;(timer as { unref?: () => void }).unref?.()
   return timer
 }

@@ -1,11 +1,8 @@
 {
   "name": "@geto11y/example-express",
-  "type": "module",
   "version": "0.0.0",
   "private": true,
-  "engines": {
-    "node": "^24.15.0"
-  },
+  "type": "module",
   "scripts": {
     "prestart": "pnpm --filter \"@geto11y/example-express^...\" build",
     "start": "node --env-file-if-exists=.env src/server.ts",
@@ -20,5 +17,8 @@
     "@types/express": "catalog:express",
     "@types/node": "catalog:types",
     "typescript": "catalog:cli"
+  },
+  "engines": {
+    "node": "^24.15.0"
   }
 }

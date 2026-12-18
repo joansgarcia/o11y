@@ -10,7 +10,9 @@ export function leave(): Promise<void> {
   return goto(resolve('/(auth)/login'), { replace: true })
 }
 
-export function failWith(setError: (err: APIError) => void): (err: unknown) => void {
+export function failWith(
+  setError: (err: APIError) => void,
+): (err: unknown) => void {
   return (err) => {
     if (isSignedOut(err)) {
       leave()

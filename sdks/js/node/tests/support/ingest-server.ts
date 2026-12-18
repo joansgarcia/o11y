@@ -54,8 +54,7 @@ export async function startIngestServer(): Promise<IngestServer> {
     try {
       body = JSON.parse(raw)
       schemaErrors = batchIssues(body)
-    }
-    catch {
+    } catch {
       schemaErrors = ['body is not JSON']
     }
 
@@ -65,7 +64,8 @@ export async function startIngestServer(): Promise<IngestServer> {
       headers: req.headers,
       body,
       bytes: bytes.length,
-      events: (body as { events?: Record<string, any>[] } | undefined)?.events ?? [],
+      events:
+        (body as { events?: Record<string, any>[] } | undefined)?.events ?? [],
       schemaErrors,
       receivedAt: Date.now(),
     }
@@ -76,50 +76,57 @@ export async function startIngestServer(): Promise<IngestServer> {
       waiter(request)
     }
 
-    const reply = replies.shift() ?? (schemaErrors.length > 0
-      ? 400
-      : 202)
-    if (reply === 'hang')
-      return
+    const reply = replies.shift() ?? (schemaErrors.length > 0 ? 400 : 202)
+    if (reply === 'hang') return
     if (reply === 'reset') {
       req.socket.destroy()
       return
     }
-    const { status, retryAfter }: { status: number, retryAfter?: number } = typeof reply === 'number'
-      ? { status: reply }
-      : reply
+    const { status, retryAfter }: { status: number; retryAfter?: number } =
+      typeof reply === 'number' ? { status: reply } : reply
     res.setHeader('Content-Type', 'application/json')
     if (retryAfter !== undefined)
       res.setHeader('Retry-After', String(retryAfter))
-    res.writeHead(status).end(JSON.stringify(status === 202
-      ? { accepted: request.events.length }
-      : {
-          error: { code: ERROR_CODES[status], message: 'the batch was not accepted', details: [] },
-        }))
+    res.writeHead(status).end(
+      JSON.stringify(
+        status === 202
+          ? { accepted: request.events.length }
+          : {
+              error: {
+                code: ERROR_CODES[status],
+                message: 'the batch was not accepted',
+                details: [],
+              },
+            },
+      ),
+    )
   })
   server.on('connection', (socket) => {
     sockets.add(socket)
     socket.on('close', () => sockets.delete(socket))
   })
 
-  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
 
   return {
     endpoint: `http://127.0.0.1:${port}`,
     received,
-    reply: (...r) => { replies.push(...r) },
+    reply: (...r) => {
+      replies.push(...r)
+    },
     next: () => {
       const seen = received[delivered]
       if (seen) {
         delivered++
         return Promise.resolve(seen)
       }
-      return new Promise(resolve => waiting.push(resolve))
+      return new Promise((resolve) => waiting.push(resolve))
     },
-    close: () => new Promise((resolve) => {
-      for (const s of sockets) s.destroy()
-      server.close(() => resolve())
-    }),
+    close: () =>
+      new Promise((resolve) => {
+        for (const s of sockets) s.destroy()
+        server.close(() => resolve())
+      }),
   }
 }

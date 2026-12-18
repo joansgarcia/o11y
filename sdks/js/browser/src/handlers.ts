@@ -7,7 +7,10 @@ export interface ErrorHandlersOptions {
   ignoreScriptErrors: boolean | undefined
 }
 
-export function installErrorHandlers({ capture, ignoreScriptErrors }: ErrorHandlersOptions): () => void {
+export function installErrorHandlers({
+  capture,
+  ignoreScriptErrors,
+}: ErrorHandlersOptions): () => void {
   function onError(event: ErrorEvent): void {
     // A script of another origin served without CORS: the browser hides everything about its error.
     const muted = event.error == null && SCRIPT_ERROR.test(event.message)

@@ -5,7 +5,9 @@ import { O11yClient } from './client.ts'
 
 export type InitOptions = BrowserClientOptions & Enabled
 
-export const o11y = /* @__PURE__ */ defineO11y((options: BrowserClientOptions) => new O11yClient(options))
+export const o11y = /* @__PURE__ */ defineO11y(
+  (options: BrowserClientOptions) => new O11yClient(options),
+)
 
 export { O11yClient } from './client.ts'
 export type { BrowserClientOptions } from './client.ts'

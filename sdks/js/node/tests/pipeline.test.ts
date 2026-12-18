@@ -17,7 +17,10 @@ afterEach(async () => {
 describe('serialization', () => {
   it('sends a cycle and a BigInt as text instead of losing the value', async () => {
     const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
-    const cart: Record<string, unknown> = { total: 9007199254740993n, items: [] }
+    const cart: Record<string, unknown> = {
+      total: 9007199254740993n,
+      items: [],
+    }
     cart.self = cart
     const shared = { sku: 'a' }
 
@@ -53,9 +56,15 @@ describe('serialization', () => {
 
 describe('sampleRate', () => {
   it('sends no Event and returns no id at 0', async () => {
-    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', sampleRate: 0 })
+    const client = new O11yClient({
+      endpoint: server.endpoint,
+      ingestKey: 'k',
+      sampleRate: 0,
+    })
 
-    const ids = Array.from({ length: 20 }, () => client.captureException(new Error('x')))
+    const ids = Array.from({ length: 20 }, () =>
+      client.captureException(new Error('x')),
+    )
     await client.flush()
 
     expect(ids).toEqual(Array.from({ length: 20 }).fill(undefined))
@@ -63,12 +72,18 @@ describe('sampleRate', () => {
   })
 
   it('sends every Event at 1', async () => {
-    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', sampleRate: 1 })
+    const client = new O11yClient({
+      endpoint: server.endpoint,
+      ingestKey: 'k',
+      sampleRate: 1,
+    })
 
     for (let i = 0; i < 20; i++) client.captureException(new Error('x'))
     await client.flush()
 
-    expect(server.received.flatMap(request => request.events)).toHaveLength(20)
+    expect(server.received.flatMap((request) => request.events)).toHaveLength(
+      20,
+    )
   })
 })
 
@@ -77,7 +92,7 @@ describe('beforeSend', () => {
     const client = new O11yClient({
       endpoint: server.endpoint,
       ingestKey: 'k',
-      beforeSend: event => ({
+      beforeSend: (event) => ({
         ...event,
         tags: { ...event.tags, team: 'checkout' },
       }),
@@ -94,7 +109,7 @@ describe('beforeSend', () => {
   })
 
   it('gets the Event already redacted and the exception as it was thrown', async () => {
-    const seen: { event?: O11yEvent, original?: unknown } = {}
+    const seen: { event?: O11yEvent; original?: unknown } = {}
     const client = new O11yClient({
       endpoint: server.endpoint,
       ingestKey: 'k',
@@ -111,7 +126,9 @@ describe('beforeSend', () => {
     })
 
     expect(seen.original).toBe(error)
-    expect(seen.event!.exceptions[0].message).toBe('login failed with Bearer [redacted]')
+    expect(seen.event!.exceptions[0].message).toBe(
+      'login failed with Bearer [redacted]',
+    )
     expect(seen.event!.extra).toEqual({ password: '[redacted]' })
   })
 
@@ -152,11 +169,11 @@ describe('beforeSend', () => {
     expect(events[0]).toMatchObject({
       event_id: id,
       tags: { region: 'eu' },
-      exceptions: [
-        { message: 'x' },
-      ],
+      exceptions: [{ message: 'x' }],
     })
-    expect(warn.mock.calls.map(call => call[0])).toContain('[o11y] beforeSend failed, the Event is sent as it was')
+    expect(warn.mock.calls.map((call) => call[0])).toContain(
+      '[o11y] beforeSend failed, the Event is sent as it was',
+    )
     warn.mockRestore()
   })
 
@@ -194,7 +211,7 @@ describe('groupKey', () => {
     const client = new O11yClient({
       endpoint: server.endpoint,
       ingestKey: 'k',
-      beforeSend: event => ({
+      beforeSend: (event) => ({
         ...event,
         group_key: ['from-hook'],
       }),
@@ -211,45 +228,42 @@ describe('groupKey', () => {
 
   it.each([
     ['is empty', []],
-    [
-      'has more than 10 entries',
-      Array.from({ length: 11 }, (_, i) => `k${i}`),
-    ],
-    [
-      'has an empty entry',
-      ['checkout', ''],
-    ],
-    [
-      'has an entry over 200 characters',
-      [
-        'k'.repeat(201),
-      ],
-    ],
-    [
-      'has an entry that is not a string',
-      ['checkout', 7],
-    ],
+    ['has more than 10 entries', Array.from({ length: 11 }, (_, i) => `k${i}`)],
+    ['has an empty entry', ['checkout', '']],
+    ['has an entry over 200 characters', ['k'.repeat(201)]],
+    ['has an entry that is not a string', ['checkout', 7]],
     ['is not an array', 'checkout'],
-  ])('sends the Event without a Custom Group Key that %s', async (_case, groupKey) => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', debug: true })
+  ])(
+    'sends the Event without a Custom Group Key that %s',
+    async (_case, groupKey) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const client = new O11yClient({
+        endpoint: server.endpoint,
+        ingestKey: 'k',
+        debug: true,
+      })
 
-    const id = client.captureException(new Error('x'), { groupKey: groupKey as never })
-    await client.flush()
-    const { events, schemaErrors } = await server.next()
+      const id = client.captureException(new Error('x'), {
+        groupKey: groupKey as never,
+      })
+      await client.flush()
+      const { events, schemaErrors } = await server.next()
 
-    expect(schemaErrors).toEqual([])
-    expect(events[0]!.event_id).toBe(id)
-    expect(events[0]).not.toHaveProperty('group_key')
-    expect(warn.mock.calls.map(call => call[0])).toContain('[o11y] groupKey is not valid, the Event is sent without it')
-    warn.mockRestore()
-  })
+      expect(schemaErrors).toEqual([])
+      expect(events[0]!.event_id).toBe(id)
+      expect(events[0]).not.toHaveProperty('group_key')
+      expect(warn.mock.calls.map((call) => call[0])).toContain(
+        '[o11y] groupKey is not valid, the Event is sent without it',
+      )
+      warn.mockRestore()
+    },
+  )
 
   it('sends the Event without an invalid Custom Group Key set in beforeSend', async () => {
     const client = new O11yClient({
       endpoint: server.endpoint,
       ingestKey: 'k',
-      beforeSend: event => ({ ...event, group_key: [] as never }),
+      beforeSend: (event) => ({ ...event, group_key: [] as never }),
     })
 
     const id = client.captureException(new Error('x'))
@@ -265,17 +279,13 @@ describe('groupKey', () => {
     const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
 
     client.captureException(new Error('x'), {
-      groupKey: [
-        '😀'.repeat(200),
-      ],
+      groupKey: ['😀'.repeat(200)],
     })
     await client.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
-    expect(events[0]!.group_key).toEqual([
-      '😀'.repeat(200),
-    ])
+    expect(events[0]!.group_key).toEqual(['😀'.repeat(200)])
   })
 })
 
@@ -304,10 +314,9 @@ describe('limits', () => {
       ingestKey: 'k',
       beforeSend: (event) => {
         event.exceptions[0].message = '😀'.repeat(9000)
-        event.tags = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [
-          `t${i}`,
-          'v'.repeat(300),
-        ]))
+        event.tags = Object.fromEntries(
+          Array.from({ length: 60 }, (_, i) => [`t${i}`, 'v'.repeat(300)]),
+        )
         event.user = {
           id: 'u'.repeat(300),
         }
@@ -321,9 +330,7 @@ describe('limits', () => {
         event.breadcrumbs = Array.from({ length: 120 }, (_, i) => ({
           timestamp: event.timestamp,
           type: 'custom',
-          message: `${i} ${'m'.repeat(i === 119
-            ? 2000
-            : 0)}`,
+          message: `${i} ${'m'.repeat(i === 119 ? 2000 : 0)}`,
         }))
         return event
       },
@@ -348,11 +355,7 @@ describe('limits', () => {
 
 describe('debug', () => {
   it.each([
-    [
-      'sampleRate',
-      { sampleRate: 0 },
-      '[o11y] Event dropped by sampleRate',
-    ],
+    ['sampleRate', { sampleRate: 0 }, '[o11y] Event dropped by sampleRate'],
     [
       'beforeSend',
       {
@@ -371,7 +374,7 @@ describe('debug', () => {
 
     client.captureException(new Error('x'))
 
-    expect(warn.mock.calls.map(call => call[0])).toContain(message)
+    expect(warn.mock.calls.map((call) => call[0])).toContain(message)
     warn.mockRestore()
   })
 })

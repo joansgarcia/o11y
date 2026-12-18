@@ -6,7 +6,9 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-const binary = process.env.O11Y_BIN ?? fileURLToPath(new URL('../../bin/o11y', import.meta.url))
+const binary =
+  process.env.O11Y_BIN ??
+  fileURLToPath(new URL('../../bin/o11y', import.meta.url))
 const address = '127.0.0.1:8098'
 
 export interface Server {
@@ -24,7 +26,7 @@ export async function startServer(): Promise<Server> {
     installationURL,
     stop: async () => {
       server.kill()
-      await new Promise(resolve => server.once('exit', resolve))
+      await new Promise((resolve) => server.once('exit', resolve))
       await rm(dir, { recursive: true, force: true })
     },
   }
@@ -36,12 +38,13 @@ function readInstallationURL(server: ChildProcess): Promise<string> {
     const read = (chunk: { toString: () => string }) => {
       log += chunk.toString()
       const found = /url="?(http[^\s"]+token=\w+)/.exec(log)
-      if (found)
-        resolve(found[1]!)
+      if (found) resolve(found[1]!)
     }
     server.stdout?.on('data', read)
     server.stderr?.on('data', read)
     server.once('error', reject)
-    server.once('exit', code => reject(new Error(`o11y serve exited with code ${code}: ${log}`)))
+    server.once('exit', (code) =>
+      reject(new Error(`o11y serve exited with code ${code}: ${log}`)),
+    )
   })
 }

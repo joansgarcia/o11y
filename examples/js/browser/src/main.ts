@@ -14,7 +14,8 @@ const failures: Failure[] = [
   {
     id: 'throw',
     label: 'Throw in a click handler',
-    description: 'An uncaught error, with the User, a tag and the automatic Breadcrumb of the click',
+    description:
+      'An uncaught error, with the User, a tag and the automatic Breadcrumb of the click',
     run: () => {
       chargeCard(0)
     },
@@ -30,7 +31,8 @@ const failures: Failure[] = [
   {
     id: 'fetch',
     label: 'Fail after a fetch',
-    description: 'A chained error (cause), with the automatic Breadcrumbs of a fetch and a console.warn',
+    description:
+      'A chained error (cause), with the automatic Breadcrumbs of a fetch and a console.warn',
     run: async () => {
       const response = await fetch('/inventory.json', {
         headers: { Accept: 'application/json' },
@@ -44,7 +46,8 @@ const failures: Failure[] = [
   {
     id: 'navigate',
     label: 'Fail after navigating',
-    description: 'An error after history.pushState, which leaves a navigation Breadcrumb',
+    description:
+      'An error after history.pushState, which leaves a navigation Breadcrumb',
     run: () => {
       history.pushState({}, '', `/orders/${Date.now()}`)
       throw new TypeError('order is not loaded')
@@ -53,25 +56,28 @@ const failures: Failure[] = [
   {
     id: 'warn',
     label: 'Report a warning',
-    description: 'A handled warning with a Custom Group Key: every provider lands in the same Issue',
+    description:
+      'A handled warning with a Custom Group Key: every provider lands in the same Issue',
     run: () => {
-      const provider = Math.random() < 0.5
-        ? 'acme'
-        : 'zeta'
-      const eventId = o11y.captureException(new Error(`payment provider ${provider} timed out`), {
-        groupKey: ['payment-timeout'],
-        level: 'warning',
-        extra: { provider },
-      })
+      const provider = Math.random() < 0.5 ? 'acme' : 'zeta'
+      const eventId = o11y.captureException(
+        new Error(`payment provider ${provider} timed out`),
+        {
+          groupKey: ['payment-timeout'],
+          level: 'warning',
+          extra: { provider },
+        },
+      )
       log(`reported a warning as Event ${eventId}`)
     },
   },
 ]
 
 if (!INGEST_KEY) {
-  log('VITE_O11Y_INGEST_KEY is not set: copy .env.example to .env, paste the Ingest Key of a Project and restart Vite.')
-}
-else {
+  log(
+    'VITE_O11Y_INGEST_KEY is not set: copy .env.example to .env, paste the Ingest Key of a Project and restart Vite.',
+  )
+} else {
   o11y.init({
     endpoint: ENDPOINT,
     ingestKey: INGEST_KEY,
@@ -93,9 +99,7 @@ function render(): void {
     button.id = failure.id
     button.textContent = failure.label
     button.addEventListener('click', () => {
-      o11y.setUser(user.value
-        ? { id: user.value }
-        : null)
+      o11y.setUser(user.value ? { id: user.value } : null)
       o11y.setTag('button', failure.id)
       log(`${failure.label}…`)
       return failure.run()
@@ -112,8 +116,7 @@ function log(message: string): void {
 }
 
 function chargeCard(amount: number): string {
-  if (amount <= 0)
-    throw new RangeError(`cannot charge ${amount}`)
+  if (amount <= 0) throw new RangeError(`cannot charge ${amount}`)
   return `charged ${amount}`
 }
 

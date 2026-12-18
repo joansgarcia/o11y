@@ -20,10 +20,15 @@ await build({
   logLevel: 'silent',
 })
 const files = await readdir(OUT_DIR)
-const chunks = await Promise.all(files.map(file => readFile(join(OUT_DIR, file))))
+const chunks = await Promise.all(
+  files.map((file) => readFile(join(OUT_DIR, file))),
+)
 await rm(OUT_DIR, { recursive: true, force: true })
 
-const bytes = chunks.reduce((total, chunk) => total + gzipSync(chunk, { level: 9 }).length, 0)
+const bytes = chunks.reduce(
+  (total, chunk) => total + gzipSync(chunk, { level: 9 }).length,
+  0,
+)
 console.log(`@geto11y/browser: ${bytes} B gzip, budget ${BUDGET_BYTES} B`)
 if (bytes > BUDGET_BYTES) {
   console.error(`over budget by ${bytes - BUDGET_BYTES} B`)

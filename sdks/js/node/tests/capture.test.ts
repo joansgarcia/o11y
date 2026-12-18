@@ -4,7 +4,8 @@ import pkg from '../package.json' with { type: 'json' }
 import { o11y, O11yClient } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
-const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+const UUID_V7 =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
 let server: IngestServer
 
@@ -52,9 +53,7 @@ describe('captureException', () => {
       tags: { region: 'eu' },
       extra: { cart: 3 },
       user: { id: 'u1' },
-      exceptions: [
-        { type: 'TypeError', message: 'x is undefined' },
-      ],
+      exceptions: [{ type: 'TypeError', message: 'x is undefined' }],
     })
   })
 
@@ -90,14 +89,19 @@ describe('captureException', () => {
   it('sends each cause of the error, outermost first', async () => {
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    o11y.captureException(new Error('outer', {
-      cause: new RangeError('inner'),
-    }))
+    o11y.captureException(
+      new Error('outer', {
+        cause: new RangeError('inner'),
+      }),
+    )
     await o11y.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
-    expect(events[0]!.exceptions.map((e: { type: string }) => e.type)).toEqual(['Error', 'RangeError'])
+    expect(events[0]!.exceptions.map((e: { type: string }) => e.type)).toEqual([
+      'Error',
+      'RangeError',
+    ])
   })
 
   it('trims what the protocol limits instead of getting the Event rejected', async () => {
@@ -133,21 +137,26 @@ describe('without a client', () => {
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
 
     const id = o11y.captureException(new Error('x'))
-    await new Promise(r => setTimeout(r, 50))
+    await new Promise((r) => setTimeout(r, 50))
 
     expect(id).toBeUndefined()
     expect(server.received).toHaveLength(0)
   })
 
   it('stays a no-op when init gets an endpoint that is not a URL', () => {
-    expect(() => o11y.init({ endpoint: 'not a url', ingestKey: 'k' })).not.toThrow()
+    expect(() =>
+      o11y.init({ endpoint: 'not a url', ingestKey: 'k' }),
+    ).not.toThrow()
     expect(o11y.captureException(new Error('x'))).toBeUndefined()
   })
 })
 
 describe('endpoint with a path prefix', () => {
   it('keeps the prefix when it posts', async () => {
-    const client = new O11yClient({ endpoint: `${server.endpoint}/o11y/`, ingestKey: 'k' })
+    const client = new O11yClient({
+      endpoint: `${server.endpoint}/o11y/`,
+      ingestKey: 'k',
+    })
 
     client.captureException(new Error('x'))
     await client.flush()
@@ -170,16 +179,23 @@ describe('transport failures', () => {
 
   it('sends the Event again when the server has not answered within timeoutMs', async () => {
     server.reply('hang')
-    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', timeoutMs: 100 })
+    const client = new O11yClient({
+      endpoint: server.endpoint,
+      ingestKey: 'k',
+      timeoutMs: 100,
+    })
 
     const id = client.captureException(new Error('x'))
     await client.flush(3000)
 
-    expect(server.received.map(r => r.events[0]!.event_id)).toEqual([id, id])
+    expect(server.received.map((r) => r.events[0]!.event_id)).toEqual([id, id])
   })
 
   it('does not crash when the server is unreachable', async () => {
-    const client = new O11yClient({ endpoint: 'http://127.0.0.1:1', ingestKey: 'k' })
+    const client = new O11yClient({
+      endpoint: 'http://127.0.0.1:1',
+      ingestKey: 'k',
+    })
 
     const id = client.captureException(new Error('x'))
 
@@ -197,7 +213,10 @@ describe('captureException handled', () => {
     const request = await server.next()
 
     expect(request.schemaErrors).toEqual([])
-    expect(request.events[0]).toMatchObject({ handled: false, mechanism: 'manual' })
+    expect(request.events[0]).toMatchObject({
+      handled: false,
+      mechanism: 'manual',
+    })
   })
 
   it('keeps handled true when the context does not set it', async () => {
@@ -207,6 +226,9 @@ describe('captureException handled', () => {
     await o11y.flush()
     const request = await server.next()
 
-    expect(request.events[0]).toMatchObject({ handled: true, mechanism: 'manual' })
+    expect(request.events[0]).toMatchObject({
+      handled: true,
+      mechanism: 'manual',
+    })
   })
 })

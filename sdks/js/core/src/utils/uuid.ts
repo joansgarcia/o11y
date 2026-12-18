@@ -9,10 +9,12 @@ export function uuidV7(): string {
     bytes[i] = time % 256
     time = Math.floor(time / 256)
   }
-  bytes[6] = (bytes[6]! & 0x0F) | VERSION_7
-  bytes[8] = (bytes[8]! & 0x3F) | VARIANT_RFC
+  bytes[6] = (bytes[6]! & 0x0f) | VERSION_7
+  bytes[8] = (bytes[8]! & 0x3f) | VARIANT_RFC
 
-  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('')
   return [
     hex.slice(0, 8),
     hex.slice(8, 12),

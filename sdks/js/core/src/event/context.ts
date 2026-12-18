@@ -32,65 +32,64 @@ export function isContextName(name: unknown): name is ContextName {
 }
 
 export function toContext(context: unknown): Context | undefined {
-  if (!isRecord(context))
-    return undefined
-  const strings = Object.entries(context).filter(([, value]) => typeof value === 'string')
+  if (!isRecord(context)) return undefined
+  const strings = Object.entries(context).filter(
+    ([, value]) => typeof value === 'string',
+  )
   return strings.length > 0
-    ? Object.fromEntries(strings) as Context
+    ? (Object.fromEntries(strings) as Context)
     : undefined
 }
 
-export function toTags(tags: Record<string, unknown>): Record<string, string> | undefined {
+export function toTags(
+  tags: Record<string, unknown>,
+): Record<string, string> | undefined {
   const result: Record<string, string> = {}
   for (const [key, value] of Object.entries(tags)) {
-    if (Object.keys(result).length >= MAX_TAGS)
-      break
-    if (typeof value !== 'string')
-      continue
+    if (Object.keys(result).length >= MAX_TAGS) break
+    if (typeof value !== 'string') continue
     result[key] = truncateCodePoints(value, MAX_TAG_VALUE)
   }
-  return Object.keys(result).length > 0
-    ? result
-    : undefined
+  return Object.keys(result).length > 0 ? result : undefined
 }
 
 export function toUser(user: unknown): User | undefined {
-  const id = isRecord(user)
-    ? user.id
-    : undefined
-  if (typeof id !== 'string' || id === '')
-    return undefined
+  const id = isRecord(user) ? user.id : undefined
+  if (typeof id !== 'string' || id === '') return undefined
   return {
     id: truncateCodePoints(id, MAX_USER_ID),
   }
 }
 
 export function toRequest(request: unknown): EventRequest | undefined {
-  if (!isRecord(request))
-    return undefined
+  if (!isRecord(request)) return undefined
   const { url, method } = request
   const result: EventRequest = {}
-  if (typeof url === 'string')
-    result.url = url
-  if (typeof method === 'string')
-    result.method = method
-  return Object.keys(result).length > 0
-    ? result
-    : undefined
+  if (typeof url === 'string') result.url = url
+  if (typeof method === 'string') result.method = method
+  return Object.keys(result).length > 0 ? result : undefined
 }
 
 export function toGroupKey(groupKey: unknown): GroupKey | undefined {
-  if (!Array.isArray(groupKey) || groupKey.length < 1 || groupKey.length > MAX_GROUP_KEY_ENTRIES)
+  if (
+    !Array.isArray(groupKey) ||
+    groupKey.length < 1 ||
+    groupKey.length > MAX_GROUP_KEY_ENTRIES
+  )
     return undefined
-  const valid = groupKey.every(entry => typeof entry === 'string'
-    && entry !== ''
-    && (entry.length <= MAX_GROUP_KEY_ENTRY || Array.from(entry).length <= MAX_GROUP_KEY_ENTRY))
-  return valid
-    ? [...groupKey] as GroupKey
-    : undefined
+  const valid = groupKey.every(
+    (entry) =>
+      typeof entry === 'string' &&
+      entry !== '' &&
+      (entry.length <= MAX_GROUP_KEY_ENTRY ||
+        Array.from(entry).length <= MAX_GROUP_KEY_ENTRY),
+  )
+  return valid ? ([...groupKey] as GroupKey) : undefined
 }
 
-export function toExtra(extra: Record<string, unknown>): Record<string, unknown> | undefined {
+export function toExtra(
+  extra: Record<string, unknown>,
+): Record<string, unknown> | undefined {
   const result: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(extra))
     Object.assign(result, toJsonRecord({ [key]: value }))

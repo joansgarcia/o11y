@@ -25,11 +25,15 @@ async function eventsByMessage(): Promise<Record<string, SentEvent>> {
   await o11y.flush()
   const request = await server.next()
   expect(request.schemaErrors).toEqual([])
-  return Object.fromEntries(request.events.map(event => [event.exceptions[0].message, event]))
+  return Object.fromEntries(
+    request.events.map((event) => [event.exceptions[0].message, event]),
+  )
 }
 
 function breadcrumbMessages(event: SentEvent): string[] {
-  return event.breadcrumbs.map((breadcrumb: { message: string }) => breadcrumb.message)
+  return event.breadcrumbs.map(
+    (breadcrumb: { message: string }) => breadcrumb.message,
+  )
 }
 
 function gate(): Gate {
@@ -45,19 +49,17 @@ describe('withScope', () => {
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     const identified = gate()
     const queried = gate()
-    const handle = (name: string): Promise<void> => o11y.withScope(async () => {
-      o11y.setUser({ id: name })
-      o11y.setTag('request', name)
-      await identified.opened
-      o11y.addBreadcrumb({ message: `${name} queried` })
-      await queried.opened
-      o11y.captureException(new Error(name))
-    })
+    const handle = (name: string): Promise<void> =>
+      o11y.withScope(async () => {
+        o11y.setUser({ id: name })
+        o11y.setTag('request', name)
+        await identified.opened
+        o11y.addBreadcrumb({ message: `${name} queried` })
+        await queried.opened
+        o11y.captureException(new Error(name))
+      })
 
-    const handled = Promise.all([
-      handle('a'),
-      handle('b'),
-    ])
+    const handled = Promise.all([handle('a'), handle('b')])
     identified.open()
     queried.open()
     await handled
@@ -67,9 +69,7 @@ describe('withScope', () => {
       expect(events[name]).toMatchObject({
         user: { id: name },
         tags: { request: name },
-        breadcrumbs: [
-          { message: `${name} queried` },
-        ],
+        breadcrumbs: [{ message: `${name} queried` }],
       })
     }
   })

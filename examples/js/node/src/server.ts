@@ -27,7 +27,8 @@ const routes: Record<string, Route> = {
     },
   },
   '/upstream': {
-    description: 'fails after an HTTP call and a console.warn, which leave automatic Breadcrumbs',
+    description:
+      'fails after an HTTP call and a console.warn, which leave automatic Breadcrumbs',
     run: async () => {
       const response = await fetch(`${ORIGIN}/inventory`)
       console.warn('inventory answered', response.status)
@@ -37,19 +38,24 @@ const routes: Record<string, Route> = {
     },
   },
   '/payment': {
-    description: 'groups every provider in one Issue with a Custom Group Key; try ?provider=acme',
+    description:
+      'groups every provider in one Issue with a Custom Group Key; try ?provider=acme',
     run: (url) => {
       const provider = url.searchParams.get('provider') ?? 'acme'
-      o11y.captureException(new Error(`payment provider ${provider} timed out`), {
-        groupKey: ['payment-timeout'],
-        level: 'warning',
-        extra: { provider },
-      })
+      o11y.captureException(
+        new Error(`payment provider ${provider} timed out`),
+        {
+          groupKey: ['payment-timeout'],
+          level: 'warning',
+          extra: { provider },
+        },
+      )
       return 'reported as a warning, and the request still succeeded'
     },
   },
   '/uncaught': {
-    description: 'throws outside any request: a fatal Event, and the process exits',
+    description:
+      'throws outside any request: a fatal Event, and the process exits',
     run: () => {
       setImmediate(() => {
         throw new Error('uncaught exception in a timer')
@@ -58,7 +64,8 @@ const routes: Record<string, Route> = {
     },
   },
   '/rejection': {
-    description: 'rejects a promise nobody awaits: a fatal Event, and the process exits',
+    description:
+      'rejects a promise nobody awaits: a fatal Event, and the process exits',
     run: () => {
       syncInventory()
       return 'the process is about to exit; start it again'
@@ -67,7 +74,9 @@ const routes: Record<string, Route> = {
 }
 
 if (!INGEST_KEY) {
-  console.error('O11Y_INGEST_KEY is not set: copy .env.example to .env and paste the Ingest Key of a Project.')
+  console.error(
+    'O11Y_INGEST_KEY is not set: copy .env.example to .env and paste the Ingest Key of a Project.',
+  )
   process.exit(1)
 }
 
@@ -82,7 +91,9 @@ o11y.init({
 const server = createServer((req, res) => o11y.withScope(() => serve(req, res)))
 
 server.listen(PORT, () => {
-  process.stdout.write(`example-node listens on ${ORIGIN} and reports to ${ENDPOINT}\n\n${index()}\n`)
+  process.stdout.write(
+    `example-node listens on ${ORIGIN} and reports to ${ENDPOINT}\n\n${index()}\n`,
+  )
 })
 
 process.on('SIGINT', shutDown)
@@ -92,9 +103,7 @@ async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', ORIGIN)
   const route = routes[url.pathname]
   if (!route) {
-    respond(res, url.pathname === '/'
-      ? 200
-      : 404, index())
+    respond(res, url.pathname === '/' ? 200 : 404, index())
     return
   }
 
@@ -102,8 +111,7 @@ async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
   o11y.setTag('route', url.pathname)
   try {
     respond(res, 200, await route.run(url))
-  }
-  catch (err) {
+  } catch (err) {
     const eventId = o11y.captureException(err)
     respond(res, 500, `reported as Event ${eventId}`)
   }
@@ -127,8 +135,7 @@ function index(): string {
 }
 
 function chargeCard(amount: number): string {
-  if (amount <= 0)
-    throw new RangeError(`cannot charge ${amount}`)
+  if (amount <= 0) throw new RangeError(`cannot charge ${amount}`)
   return `charged ${amount}`
 }
 

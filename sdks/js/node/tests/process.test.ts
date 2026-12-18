@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runScript } from './support/child-process.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
-const CAPTURE_AND_RETURN = fileURLToPath(new URL('./fixtures/capture-and-return.ts', import.meta.url))
+const CAPTURE_AND_RETURN = fileURLToPath(
+  new URL('./fixtures/capture-and-return.ts', import.meta.url),
+)
 
 let server: IngestServer
 

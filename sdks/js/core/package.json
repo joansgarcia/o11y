@@ -1,6 +1,5 @@
 {
   "name": "@geto11y/core",
-  "type": "module",
   "version": "0.4.0",
   "license": "MIT",
   "repository": {
@@ -8,6 +7,13 @@
     "url": "git+https://github.com/joansgarcia/o11y.git",
     "directory": "sdks/js/core"
   },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": {
       "import": {
@@ -20,15 +26,6 @@
       }
     }
   },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
-  "files": [
-    "dist"
-  ],
-  "engines": {
-    "node": "^24.15.0"
-  },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc -p tsconfig.json"
@@ -40,5 +37,8 @@
     "@types/node": "catalog:types",
     "tsdown": "catalog:cli",
     "typescript": "catalog:cli"
+  },
+  "engines": {
+    "node": "^24.15.0"
   }
 }

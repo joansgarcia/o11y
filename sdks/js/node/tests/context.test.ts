@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { o11y, O11yClient } from '../src/index.ts'
 import { startIngestServer } from './support/ingest-server.ts'
 
-const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'
+const JWT =
+  'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'
 
 let server: IngestServer
 
@@ -86,7 +87,9 @@ describe('global context', () => {
 
   it('keeps the tags given to captureException when the global ones already fill the limit', async () => {
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
-    o11y.setTags(Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`t${i}`, 'v'])))
+    o11y.setTags(
+      Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`t${i}`, 'v'])),
+    )
 
     o11y.captureException(new Error('x'), {
       tags: { request: 'r1' },
@@ -184,7 +187,11 @@ describe('setRequest', () => {
       },
       sent: { method: 'GET' },
     },
-    { name: 'does not keep the previous request when the new one is not valid', next: 'GET /cart', sent: undefined },
+    {
+      name: 'does not keep the previous request when the new one is not valid',
+      next: 'GET /cart',
+      sent: undefined,
+    },
     {
       name: 'does not keep the previous request when reading the new one throws',
       next: {
@@ -194,7 +201,11 @@ describe('setRequest', () => {
       },
       sent: undefined,
     },
-    { name: 'stops sending the request once it is cleared', next: null, sent: undefined },
+    {
+      name: 'stops sending the request once it is cleared',
+      next: null,
+      sent: undefined,
+    },
   ])('$name', async ({ next, sent }) => {
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
     o11y.setRequest({ method: 'POST', url: '/previous' })
@@ -238,25 +249,38 @@ describe('addBreadcrumb', () => {
         message: 'clicked pay',
       },
     ])
-    expect(Date.parse(events[0]!.breadcrumbs[0].timestamp)).toBeGreaterThanOrEqual(before)
+    expect(
+      Date.parse(events[0]!.breadcrumbs[0].timestamp),
+    ).toBeGreaterThanOrEqual(before)
   })
 
   it.each([
     { name: 'keeps the newest maxBreadcrumbs', maxBreadcrumbs: 3, kept: 3 },
-    { name: 'never keeps more than the 100 the protocol accepts', maxBreadcrumbs: 500, kept: 100 },
+    {
+      name: 'never keeps more than the 100 the protocol accepts',
+      maxBreadcrumbs: 500,
+      kept: 100,
+    },
     { name: 'keeps none when maxBreadcrumbs is 0', maxBreadcrumbs: 0, kept: 0 },
   ])('$name', async ({ maxBreadcrumbs, kept }) => {
-    const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', maxBreadcrumbs })
-    for (let i = 0; i < 120; i++)
-      client.addBreadcrumb({ message: `step ${i}` })
+    const client = new O11yClient({
+      endpoint: server.endpoint,
+      ingestKey: 'k',
+      maxBreadcrumbs,
+    })
+    for (let i = 0; i < 120; i++) client.addBreadcrumb({ message: `step ${i}` })
 
     client.captureException(new Error('x'))
     await client.flush()
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
-    const messages = (events[0]!.breadcrumbs ?? []).map((b: { message: string }) => b.message)
-    expect(messages).toEqual(Array.from({ length: kept }, (_, i) => `step ${120 - kept + i}`))
+    const messages = (events[0]!.breadcrumbs ?? []).map(
+      (b: { message: string }) => b.message,
+    )
+    expect(messages).toEqual(
+      Array.from({ length: kept }, (_, i) => `step ${120 - kept + i}`),
+    )
   })
 
   it('trims a message longer than the protocol accepts', async () => {
@@ -320,7 +344,9 @@ describe('addBreadcrumb', () => {
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
-    expect(Buffer.byteLength(JSON.stringify(events[0]))).toBeLessThanOrEqual(128 * 1024)
+    expect(Buffer.byteLength(JSON.stringify(events[0]))).toBeLessThanOrEqual(
+      128 * 1024,
+    )
     expect(events[0]!.exceptions[0].frames.length).toBeGreaterThan(0)
   })
 
@@ -335,6 +361,9 @@ describe('addBreadcrumb', () => {
     await o11y.flush()
     const { events } = await server.next()
 
-    expect(events[0]!.breadcrumbs[0].data).toEqual({ password: '[redacted]', status: 200 })
+    expect(events[0]!.breadcrumbs[0].data).toEqual({
+      password: '[redacted]',
+      status: 200,
+    })
   })
 })

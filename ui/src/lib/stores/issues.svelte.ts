@@ -10,10 +10,10 @@ const initialView = {
   search: '',
 } satisfies View
 const ranks = {
-  last_seen: issue => Date.parse(issue.last_seen),
-  first_seen: issue => Date.parse(issue.first_seen),
-  events: issue => issue.event_count,
-  users: issue => issue.user_count,
+  last_seen: (issue) => Date.parse(issue.last_seen),
+  first_seen: (issue) => Date.parse(issue.first_seen),
+  events: (issue) => issue.event_count,
+  users: (issue) => issue.user_count,
 } satisfies Record<IssueSort, (issue: IssueItem) => number>
 
 export type Tab = IssueStatus | 'all'
@@ -53,7 +53,10 @@ interface Signal {
   issue: IssueItem
 }
 
-export function createIssuesStore(fail: (err: unknown) => void, clearError: () => void): IssuesStore {
+export function createIssuesStore(
+  fail: (err: unknown) => void,
+  clearError: () => void,
+): IssuesStore {
   let view = $state.raw<View>(initialView)
   let issues = $state.raw<IssueItem[]>([])
   let counts = $state.raw<IssuePage['counts']>()
@@ -69,43 +72,45 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
 
   const compare = (a: IssueItem, b: IssueItem): number => {
     const rank = ranks[view.sort]
-    return rank(b) - rank(a) || Date.parse(b.last_seen) - Date.parse(a.last_seen)
+    return (
+      rank(b) - rank(a) || Date.parse(b.last_seen) - Date.parse(a.last_seen)
+    )
   }
 
   const apply = ({ kind, issue }: Signal): boolean => {
-    if (view.project && issue.project_id !== view.project)
-      return false
-    if (!fold(issue.title).includes(fold(view.search)))
-      return false
+    if (view.project && issue.project_id !== view.project) return false
+    if (!fold(issue.title).includes(fold(view.search))) return false
     const matches = view.tab === 'all' || issue.status === view.tab
-    const shown = issues.find(i => i.id === issue.id)
-    if (shown && isOlder(issue, shown))
-      return false
+    const shown = issues.find((i) => i.id === issue.id)
+    if (shown && isOlder(issue, shown)) return false
     const last = issues.at(-1)
-    if (!shown && index > 0)
-      return false
+    if (!shown && index > 0) return false
     if (!shown && matches && nextCursor && last && compare(issue, last) > 0)
       return kind !== 'issue.updated'
     const moved = matches !== (shown !== undefined)
     if (matches) {
       issues = put(issues, shown, issue).sort(compare)
       flashes.set(issue.id, (flashes.get(issue.id) ?? 0) + 1)
-    }
-    else if (shown) {
-      issues = issues.filter(i => i !== shown)
+    } else if (shown) {
+      issues = issues.filter((i) => i !== shown)
     }
     return moved || kind !== 'issue.updated'
   }
 
-  const fetchPage = (cursor: string | null, signal: AbortSignal): Promise<IssuePage> => {
+  const fetchPage = (
+    cursor: string | null,
+    signal: AbortSignal,
+  ): Promise<IssuePage> => {
     const query = [`status=${view.tab}`, `sort=${view.sort}`]
-    if (view.project)
-      query.push(`project=${encodeURIComponent(view.project)}`)
-    if (view.search)
-      query.push(`q=${encodeURIComponent(view.search)}`)
-    if (cursor)
-      query.push(`cursor=${encodeURIComponent(cursor)}`)
-    return request<IssuePage>('GET', `/api/issues?${query.join('&')}`, undefined, signal)
+    if (view.project) query.push(`project=${encodeURIComponent(view.project)}`)
+    if (view.search) query.push(`q=${encodeURIComponent(view.search)}`)
+    if (cursor) query.push(`cursor=${encodeURIComponent(cursor)}`)
+    return request<IssuePage>(
+      'GET',
+      `/api/issues?${query.join('&')}`,
+      undefined,
+      signal,
+    )
   }
 
   const load = async (at: Position = { cursors, index }): Promise<void> => {
@@ -117,8 +122,7 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
 
     try {
       const page = await fetchPage(at.cursors[at.index] ?? null, signal)
-      if (id !== latest)
-        return
+      if (id !== latest) return
       issues = page.issues
       cursors = at.cursors
       index = at.index
@@ -128,12 +132,9 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
       const missed = held ?? []
       held = undefined
       outdated = false
-      if (missed.map(apply).includes(true))
-        load()
-    }
-    catch (err) {
-      if (id !== latest)
-        return
+      if (missed.map(apply).includes(true)) load()
+    } catch (err) {
+      if (id !== latest) return
       held = undefined
       outdated = true
       fail(err)
@@ -165,20 +166,15 @@ export function createIssuesStore(fail: (err: unknown) => void, clearError: () =
     countFlashes: (id: string): number => flashes.get(id) ?? 0,
     load: () => load(),
     previous: (): void => {
-      if (held || index === 0)
-        return
+      if (held || index === 0) return
       load({ cursors, index: index - 1 })
     },
     next: (): void => {
-      if (held || !nextCursor)
-        return
+      if (held || !nextCursor) return
       load({
-cursors: [
-...cursors.slice(0, index + 1),
-nextCursor,
-],
-index: index + 1,
-})
+        cursors: [...cursors.slice(0, index + 1), nextCursor],
+        index: index + 1,
+      })
     },
     show: (change: Partial<View>): void => {
       view = {
@@ -192,25 +188,28 @@ index: index + 1,
       load()
     },
     receive: (kind: SignalKind, issue: IssueItem): void => {
-      if (held)
-        held.push({ kind, issue })
-      else if (outdated || apply({ kind, issue }))
-        load()
+      if (held) held.push({ kind, issue })
+      else if (outdated || apply({ kind, issue })) load()
     },
   }
 }
 
 function fold(text: string): string {
-  return Array.from(text, char => char.toLowerCase()).join('')
+  return Array.from(text, (char) => char.toLowerCase()).join('')
 }
 
-function put(issues: IssueItem[], shown: IssueItem | undefined, issue: IssueItem): IssueItem[] {
-  if (!shown)
-    return [issue, ...issues]
+function put(
+  issues: IssueItem[],
+  shown: IssueItem | undefined,
+  issue: IssueItem,
+): IssueItem[] {
+  if (!shown) return [issue, ...issues]
   return issues.with(issues.indexOf(shown), issue)
 }
 
 function isOlder(issue: IssueItem, than: IssueItem): boolean {
-  return issue.event_count < than.event_count
-    || Date.parse(issue.status_changed_at) < Date.parse(than.status_changed_at)
+  return (
+    issue.event_count < than.event_count ||
+    Date.parse(issue.status_changed_at) < Date.parse(than.status_changed_at)
+  )
 }

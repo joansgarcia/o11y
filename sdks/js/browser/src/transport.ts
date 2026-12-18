@@ -16,8 +16,13 @@ export function isSdkUrl(url: string): boolean {
   return sdkUrls.has(url)
 }
 
-export function createBrowserTransport(options: BrowserTransportOptions): Transport {
-  const url = new URL(`${options.endpoint.replace(/\/+$/, '')}${INGEST_PATH}`, location.href).href
+export function createBrowserTransport(
+  options: BrowserTransportOptions,
+): Transport {
+  const url = new URL(
+    `${options.endpoint.replace(/\/+$/, '')}${INGEST_PATH}`,
+    location.href,
+  ).href
   sdkUrls.add(url)
   // sendBeacon cannot set headers, so the Ingest Key goes in the URL.
   const beaconUrl = `${url}?ingest_key=${encodeURIComponent(options.ingestKey)}`
@@ -43,6 +48,6 @@ export function createBrowserTransport(options: BrowserTransportOptions): Transp
       }
     },
     // A string body goes out as text/plain, which needs no CORS preflight.
-    beacon: body => navigator.sendBeacon(beaconUrl, body),
+    beacon: (body) => navigator.sendBeacon(beaconUrl, body),
   }
 }

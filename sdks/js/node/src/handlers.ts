@@ -35,20 +35,26 @@ export function installFatalHandlers(target: FatalTarget): () => void {
   }
 }
 
-function onUncaughtException(error: unknown, origin: NodeJS.UncaughtExceptionOrigin): void {
-  const exits = !hasOwnListeners('uncaughtException', onUncaughtException)
-    && ![...sharedListenerTargets].some(target => target.onFatalError)
-  if (exits)
-    printLikeNode(error)
+function onUncaughtException(
+  error: unknown,
+  origin: NodeJS.UncaughtExceptionOrigin,
+): void {
+  const exits =
+    !hasOwnListeners('uncaughtException', onUncaughtException) &&
+    ![...sharedListenerTargets].some((target) => target.onFatalError)
+  if (exits) printLikeNode(error)
 
   const reported = [...sharedListenerTargets].map(async (target) => {
-    await report(target, error, origin === 'unhandledRejection'
-      ? 'unhandledrejection'
-      : 'uncaughtException')
+    await report(
+      target,
+      error,
+      origin === 'unhandledRejection'
+        ? 'unhandledrejection'
+        : 'uncaughtException',
+    )
     callOnFatalError(target, error)
   })
-  if (exits)
-    Promise.all(reported).then(() => process.exit(FATAL_EXIT_CODE))
+  if (exits) Promise.all(reported).then(() => process.exit(FATAL_EXIT_CODE))
 }
 
 // A listener of this event stops Node from applying --unhandled-rejections,
@@ -56,8 +62,7 @@ function onUncaughtException(error: unknown, origin: NodeJS.UncaughtExceptionOri
 function onUnhandledRejection(reason: unknown): void {
   const mode = rejectionsMode()
   // Node already raised it as an uncaught exception, which reported it.
-  if (mode === 'strict')
-    return
+  if (mode === 'strict') return
 
   const unhandled = !hasOwnListeners('unhandledRejection', onUnhandledRejection)
   if (unhandled && mode === 'throw') {
@@ -67,7 +72,8 @@ function onUnhandledRejection(reason: unknown): void {
     return
   }
 
-  for (const target of sharedListenerTargets) report(target, reason, 'unhandledrejection')
+  for (const target of sharedListenerTargets)
+    report(target, reason, 'unhandledrejection')
   if (unhandled && mode === 'warn-with-error-code') {
     process.emitWarning(inspect(reason), 'UnhandledPromiseRejectionWarning')
     process.exitCode = FATAL_EXIT_CODE
@@ -78,11 +84,14 @@ function onUnhandledRejection(reason: unknown): void {
 function toUncaughtError(reason: unknown): unknown {
   if (typeof reason === 'object' && reason !== null && 'stack' in reason)
     return reason
-  const shown = typeof reason === 'string'
-    ? reason
-    : inspect(reason)
-  const error = new Error(`This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch(). The promise rejected with the reason "${shown}".`)
-  return Object.assign(error, { name: 'UnhandledPromiseRejection', code: 'ERR_UNHANDLED_REJECTION' })
+  const shown = typeof reason === 'string' ? reason : inspect(reason)
+  const error = new Error(
+    `This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch(). The promise rejected with the reason "${shown}".`,
+  )
+  return Object.assign(error, {
+    name: 'UnhandledPromiseRejection',
+    code: 'ERR_UNHANDLED_REJECTION',
+  })
 }
 
 function rejectionsMode(): string {
@@ -93,17 +102,23 @@ function rejectionsMode(): string {
   let mode = DEFAULT_REJECTIONS_MODE
   args.forEach((arg, index) => {
     const flag = REJECTIONS_FLAG.exec(arg)
-    if (flag)
-      mode = flag[1] ?? args[index + 1] ?? mode
+    if (flag) mode = flag[1] ?? args[index + 1] ?? mode
   })
   return mode
 }
 
-function hasOwnListeners(event: 'uncaughtException' | 'unhandledRejection', sdkListener: unknown): boolean {
-  return emitter.listeners(event).some(listener => listener !== sdkListener)
+function hasOwnListeners(
+  event: 'uncaughtException' | 'unhandledRejection',
+  sdkListener: unknown,
+): boolean {
+  return emitter.listeners(event).some((listener) => listener !== sdkListener)
 }
 
-async function report(target: FatalTarget, error: unknown, mechanism: FatalMechanism): Promise<void> {
+async function report(
+  target: FatalTarget,
+  error: unknown,
+  mechanism: FatalMechanism,
+): Promise<void> {
   target.capture(error, mechanism)
   await target.flush()
 }
@@ -111,20 +126,18 @@ async function report(target: FatalTarget, error: unknown, mechanism: FatalMecha
 function callOnFatalError(target: FatalTarget, error: unknown): void {
   try {
     target.onFatalError?.(error)
-  }
-  catch (err) {
+  } catch (err) {
     target.debug('onFatalError failed', err)
   }
 }
 
 function printLikeNode(error: unknown): void {
   try {
-    const shown = error instanceof Error
-      ? inspect(error)
-      : `Uncaught ${inspect(error)}`
+    const shown =
+      error instanceof Error ? inspect(error) : `Uncaught ${inspect(error)}`
     process.stderr.write(`${shown}\n\nNode.js ${process.version}\n`)
-  }
-  catch (err) {
-    for (const target of sharedListenerTargets) target.debug('could not print the fatal error', err)
+  } catch (err) {
+    for (const target of sharedListenerTargets)
+      target.debug('could not print the fatal error', err)
   }
 }

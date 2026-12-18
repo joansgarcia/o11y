@@ -8,7 +8,8 @@
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <script>
       const theme = localStorage.getItem('o11y.theme')
-      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      if (theme === 'light' || theme === 'dark')
+        document.documentElement.dataset.theme = theme
     </script>
     %sveltekit.head%
   </head>

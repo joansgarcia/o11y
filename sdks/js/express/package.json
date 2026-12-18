@@ -1,6 +1,5 @@
 {
   "name": "@geto11y/express",
-  "type": "module",
   "version": "0.2.0",
   "license": "MIT",
   "repository": {
@@ -8,6 +7,13 @@
     "url": "git+https://github.com/joansgarcia/o11y.git",
     "directory": "sdks/js/express"
   },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": {
       "import": {
@@ -20,22 +26,10 @@
       }
     }
   },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
-  "files": [
-    "dist"
-  ],
-  "engines": {
-    "node": "^24.15.0"
-  },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
-  },
-  "peerDependencies": {
-    "express": "^4 || ^5"
   },
   "dependencies": {
     "@geto11y/node": "workspace:*"
@@ -50,5 +44,11 @@
     "tsdown": "catalog:cli",
     "typescript": "catalog:cli",
     "vitest": "catalog:testing"
+  },
+  "peerDependencies": {
+    "express": "^4 || ^5"
+  },
+  "engines": {
+    "node": "^24.15.0"
   }
 }

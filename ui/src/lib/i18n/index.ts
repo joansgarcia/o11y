@@ -40,9 +40,13 @@ const dictionaries: Record<Locale, Dictionary> = {
 
 export function createTranslator(readLocale: () => Locale): Translator {
   const lookup = (key: string, params: Params = {}): string | undefined =>
-    dictionaries[readLocale()][key]?.replace(/\{\{\s*(\w+)\s*\}\}/g, (placeholder, name: string) => String(params[name] ?? placeholder))
+    dictionaries[readLocale()][key]?.replace(
+      /\{\{\s*(\w+)\s*\}\}/g,
+      (placeholder, name: string) => String(params[name] ?? placeholder),
+    )
 
-  const t = (key: Key, params?: Params): string => lookup(key, params) ?? reportMissing(key)
+  const t = (key: Key, params?: Params): string =>
+    lookup(key, params) ?? reportMissing(key)
 
   return {
     t,
@@ -50,10 +54,15 @@ export function createTranslator(readLocale: () => Locale): Translator {
       const locale = readLocale()
       const form = new Intl.PluralRules(locale).select(count)
       const formatted = new Intl.NumberFormat(locale).format(count)
-      return lookup(`${key}_${form}`, { count: formatted }) ?? t(`${key}_other` as Key, { count: formatted })
+      return (
+        lookup(`${key}_${form}`, { count: formatted }) ??
+        t(`${key}_other` as Key, { count: formatted })
+      )
     },
-    errorMessage: code => lookup(`errors.${code}`) ?? t('errors.unknown', { code }),
-    fieldErrorMessage: code => lookup(`errors.field.${code}`) ?? t('errors.unknown', { code }),
+    errorMessage: (code) =>
+      lookup(`errors.${code}`) ?? t('errors.unknown', { code }),
+    fieldErrorMessage: (code) =>
+      lookup(`errors.field.${code}`) ?? t('errors.unknown', { code }),
   }
 }
 
@@ -68,26 +77,21 @@ export function saveLocale(locale: Locale): void {
 export function flatten(catalog: object, prefix = ''): Dictionary {
   const messages: Dictionary = {}
   for (const [name, value] of Object.entries(catalog)) {
-    if (typeof value === 'string')
-      messages[prefix + name] = value
-    else
-      Object.assign(messages, flatten(value as object, `${prefix}${name}.`))
+    if (typeof value === 'string') messages[prefix + name] = value
+    else Object.assign(messages, flatten(value as object, `${prefix}${name}.`))
   }
   return messages
 }
 
 function readSaved(): Locale | undefined {
   const saved = localStorage.getItem(storageKey)
-  return isLocale(saved)
-    ? saved
-    : undefined
+  return isLocale(saved) ? saved : undefined
 }
 
 function readBrowser(): Locale | undefined {
   for (const language of navigator.languages) {
     const base = language.split('-')[0]?.toLowerCase()
-    if (isLocale(base))
-      return base
+    if (isLocale(base)) return base
   }
   return undefined
 }
@@ -97,7 +101,6 @@ function isLocale(value: unknown): value is Locale {
 }
 
 function reportMissing(key: string): string {
-  if (import.meta.env.DEV)
-    console.warn(`missing translation: ${key}`)
+  if (import.meta.env.DEV) console.warn(`missing translation: ${key}`)
   return key
 }

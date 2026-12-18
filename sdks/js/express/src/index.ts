@@ -1,4 +1,10 @@
-import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from 'express'
+import type {
+  ErrorRequestHandler,
+  NextFunction,
+  Request,
+  RequestHandler,
+  Response,
+} from 'express'
 import { o11y } from '@geto11y/node'
 
 export interface ExpressApp {
@@ -13,18 +19,21 @@ export function setup(app: ExpressApp): void {
   app.use(scopeRequest)
 }
 
-export function asyncHandler(handler: (req: Request, res: Response, next: NextFunction) => unknown): RequestHandler {
+export function asyncHandler(
+  handler: (req: Request, res: Response, next: NextFunction) => unknown,
+): RequestHandler {
   return (req, res, next) => {
     try {
       Promise.resolve(handler(req, res, next)).catch(next)
-    }
-    catch (err) {
+    } catch (err) {
       next(err)
     }
   }
 }
 
-export function o11yErrorHandler(options: ErrorHandlerOptions = {}): ErrorRequestHandler {
+export function o11yErrorHandler(
+  options: ErrorHandlerOptions = {},
+): ErrorRequestHandler {
   const shouldCapture = criterionOf(options.shouldCapture)
   return (err: unknown, req: Request, _res: Response, next: NextFunction) => {
     if (shouldCapture(err)) {
@@ -41,7 +50,10 @@ export function o11yErrorHandler(options: ErrorHandlerOptions = {}): ErrorReques
 
 function scopeRequest(req: Request, _res: Response, next: NextFunction): void {
   o11y.withScope(() => {
-    o11y.setRequest({ method: req.method, url: req.originalUrl.split('?', 1)[0] ?? '' })
+    o11y.setRequest({
+      method: req.method,
+      url: req.originalUrl.split('?', 1)[0] ?? '',
+    })
     next()
   })
 }
@@ -54,20 +66,25 @@ function routeOf(req: Request): string {
 }
 
 function criterionOf(option: unknown): (err: unknown) => boolean {
-  if (option === undefined)
-    return isNotClientError
+  if (option === undefined) return isNotClientError
   if (!isShouldCapture(option))
-    throw new TypeError('shouldCapture must be a boolean or an array of status codes')
-  if (typeof option === 'boolean')
-    return () => option
+    throw new TypeError(
+      'shouldCapture must be a boolean or an array of status codes',
+    )
+  if (typeof option === 'boolean') return () => option
   return (err) => {
     const status = statusOf(err)
-    return isNotClientError(err) || (status !== undefined && option.includes(status))
+    return (
+      isNotClientError(err) || (status !== undefined && option.includes(status))
+    )
   }
 }
 
 function isShouldCapture(value: unknown): value is boolean | number[] {
-  return typeof value === 'boolean' || (Array.isArray(value) && value.every(item => typeof item === 'number'))
+  return (
+    typeof value === 'boolean' ||
+    (Array.isArray(value) && value.every((item) => typeof item === 'number'))
+  )
 }
 
 function isNotClientError(err: unknown): boolean {
@@ -76,13 +93,11 @@ function isNotClientError(err: unknown): boolean {
 }
 
 function statusOf(err: unknown): number | undefined {
-  if (typeof err !== 'object' || err === null)
-    return undefined
-  const { status, statusCode } = err as { status?: unknown, statusCode?: unknown }
-  const value = typeof status === 'number'
-    ? status
-    : statusCode
-  return typeof value === 'number'
-    ? value
-    : undefined
+  if (typeof err !== 'object' || err === null) return undefined
+  const { status, statusCode } = err as {
+    status?: unknown
+    statusCode?: unknown
+  }
+  const value = typeof status === 'number' ? status : statusCode
+  return typeof value === 'number' ? value : undefined
 }

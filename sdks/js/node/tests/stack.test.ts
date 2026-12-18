@@ -17,8 +17,16 @@ afterEach(async () => {
   await server.close()
 })
 
-async function capture(stack: string, options: Partial<NodeClientOptions> = {}, message = 'boom'): Promise<Record<string, any>> {
-  const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k', ...options })
+async function capture(
+  stack: string,
+  options: Partial<NodeClientOptions> = {},
+  message = 'boom',
+): Promise<Record<string, any>> {
+  const client = new O11yClient({
+    endpoint: server.endpoint,
+    ingestKey: 'k',
+    ...options,
+  })
   const error = new Error(message)
   error.stack = stack
 
@@ -30,7 +38,11 @@ async function capture(stack: string, options: Partial<NodeClientOptions> = {}, 
   return request.events[0]!.exceptions[0]
 }
 
-async function framesOf(stack: string, options: Partial<NodeClientOptions> = {}, message?: string): Promise<Frame[]> {
+async function framesOf(
+  stack: string,
+  options: Partial<NodeClientOptions> = {},
+  message?: string,
+): Promise<Frame[]> {
   return (await capture(stack, options, message)).frames
 }
 
@@ -79,7 +91,7 @@ describe('a V8 stack', () => {
     ])
   })
 
-  it.each<{ name: string, line: string, frame: Frame }>([
+  it.each<{ name: string; line: string; frame: Frame }>([
     {
       name: 'a constructor call loses its new',
       line: '    at new Widget (/private/tmp/rs5/scripts/sample.js:6:38)',
@@ -169,9 +181,7 @@ describe('a V8 stack', () => {
 
     const frames = await framesOf(`Error: boom\n${line}`)
 
-    expect(frames).toEqual([
-      { function: 'run', in_app: false },
-    ])
+    expect(frames).toEqual([{ function: 'run', in_app: false }])
     expect(Date.now() - started).toBeLessThan(1000)
   })
 })
@@ -209,11 +219,15 @@ describe('a SpiderMonkey stack', () => {
     ])
   })
 
-  it.each<{ name: string, line: string, frame: Frame }>([
+  it.each<{ name: string; line: string; frame: Frame }>([
     {
       name: 'an eval frame points at the line that called eval',
       line: '@https://example.com/filename.js line 3 > eval:1:1',
-      frame: { filename: 'https://example.com/filename.js', lineno: 3, in_app: true },
+      frame: {
+        filename: 'https://example.com/filename.js',
+        lineno: 3,
+        in_app: true,
+      },
     },
     {
       name: 'an async cause of several words is not part of the function',
@@ -242,7 +256,11 @@ describe('a SpiderMonkey stack', () => {
   })
 
   it('keeps the whole function name when the message is how that name starts', async () => {
-    const frames = await framesOf('loadUser@https://example.com/filename.js:10:15', {}, 'load')
+    const frames = await framesOf(
+      'loadUser@https://example.com/filename.js:10:15',
+      {},
+      'load',
+    )
 
     expect(frames[0]!.function).toBe('loadUser')
   })
@@ -301,7 +319,7 @@ describe('in_app', () => {
   it('is false for the frames of dependencies', async () => {
     const frames = await framesOf(stack)
 
-    expect(frames.map(f => f.in_app)).toEqual([
+    expect(frames.map((f) => f.in_app)).toEqual([
       true,
       false,
       false,
@@ -317,7 +335,7 @@ describe('in_app', () => {
       inAppExclude: ['/vendor/', /\/generated\//g],
     })
 
-    expect(frames.map(f => f.in_app)).toEqual([
+    expect(frames.map((f) => f.in_app)).toEqual([
       true,
       false,
       false,
@@ -330,13 +348,12 @@ describe('in_app', () => {
 })
 
 describe('a RegExp of inAppExclude', () => {
-  const stack = 'Error: boom\n    at generated (/srv/app/src/generated/client.js:1:900)'
+  const stack =
+    'Error: boom\n    at generated (/srv/app/src/generated/client.js:1:900)'
 
   it('still excludes when the host application froze it', async () => {
     const frames = await framesOf(stack, {
-      inAppExclude: [
-        Object.freeze(/\/generated\//),
-      ],
+      inAppExclude: [Object.freeze(/\/generated\//)],
     })
 
     expect(frames[0]!.in_app).toBe(false)
@@ -357,7 +374,10 @@ describe('a RegExp of inAppExclude', () => {
 describe('frames too large for one Event', () => {
   it('are left out so that the Event still fits the protocol', async () => {
     const url = `data:text/javascript;base64,${'A'.repeat(4000)}`
-    const lines = Array.from({ length: 100 }, (_, i) => `    at f${i} (${url}:1:${i + 1})`)
+    const lines = Array.from(
+      { length: 100 },
+      (_, i) => `    at f${i} (${url}:1:${i + 1})`,
+    )
     const client = new O11yClient({ endpoint: server.endpoint, ingestKey: 'k' })
     const error = new TypeError('boom')
     error.stack = ['TypeError: boom', ...lines].join('\n')
@@ -366,7 +386,9 @@ describe('frames too large for one Event', () => {
     await client.flush()
     const { events } = await server.next()
 
-    expect(Buffer.byteLength(JSON.stringify(events[0]))).toBeLessThanOrEqual(128 * 1024)
+    expect(Buffer.byteLength(JSON.stringify(events[0]))).toBeLessThanOrEqual(
+      128 * 1024,
+    )
     expect(events[0]!.exceptions).toEqual([
       { type: 'TypeError', message: 'boom' },
     ])
@@ -375,17 +397,19 @@ describe('frames too large for one Event', () => {
 
 describe('a stack deeper than the protocol allows', () => {
   it('loses its middle frames and keeps both ends', async () => {
-    const lines = Array.from({ length: 150 }, (_, i) => `    at f${i} (/srv/app/src/deep.js:${i + 1}:1)`)
+    const lines = Array.from(
+      { length: 150 },
+      (_, i) => `    at f${i} (/srv/app/src/deep.js:${i + 1}:1)`,
+    )
 
-    const frames = await framesOf(['RangeError: Maximum call stack size exceeded', ...lines].join('\n'))
+    const frames = await framesOf(
+      ['RangeError: Maximum call stack size exceeded', ...lines].join('\n'),
+    )
 
     expect(frames).toHaveLength(100)
-    expect([
-      frames[0],
-      frames[49],
-      frames[50],
-      frames[99],
-    ].map(f => f!.function)).toEqual(['f0', 'f49', 'f100', 'f149'])
+    expect(
+      [frames[0], frames[49], frames[50], frames[99]].map((f) => f!.function),
+    ).toEqual(['f0', 'f49', 'f100', 'f149'])
   })
 })
 
@@ -438,12 +462,10 @@ describe('a chain of causes', () => {
     const { events, schemaErrors } = await server.next()
 
     expect(schemaErrors).toEqual([])
-    expect(events[0]!.exceptions.map((e: { frames: Frame[] }) => e.frames[0]!.function)).toEqual([
-      'level0',
-      'level1',
-      'level2',
-      'level3',
-      'level4',
-    ])
+    expect(
+      events[0]!.exceptions.map(
+        (e: { frames: Frame[] }) => e.frames[0]!.function,
+      ),
+    ).toEqual(['level0', 'level1', 'level2', 'level3', 'level4'])
   })
 })

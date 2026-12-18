@@ -19,11 +19,9 @@ beforeEach(async () => {
       return
     }
     res.setHeader('Access-Control-Allow-Origin', '*')
-    res.writeHead(req.url?.startsWith('/missing')
-      ? 404
-      : 200).end('ok')
+    res.writeHead(req.url?.startsWith('/missing') ? 404 : 200).end('ok')
   })
-  await new Promise<void>(resolve => api.listen(0, '127.0.0.1', resolve))
+  await new Promise<void>((resolve) => api.listen(0, '127.0.0.1', resolve))
   apiUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`
 })
 
@@ -32,7 +30,7 @@ afterEach(async () => {
   vi.restoreAllMocks()
   document.body.innerHTML = ''
   api.closeAllConnections()
-  await new Promise(resolve => api.close(resolve))
+  await new Promise((resolve) => api.close(resolve))
   await server.close()
 })
 
@@ -48,7 +46,9 @@ describe('console Breadcrumbs', () => {
     console.error('payment failed:', new Error('declined'))
     const breadcrumbs = await capturedBreadcrumbs()
 
-    expect(printed).toHaveBeenCalledWith('cache miss for', 'cart', { attempt: 2 })
+    expect(printed).toHaveBeenCalledWith('cache miss for', 'cart', {
+      attempt: 2,
+    })
     expect(breadcrumbs).toEqual([
       {
         timestamp: expect.any(String),
@@ -74,7 +74,9 @@ describe('console Breadcrumbs', () => {
     console.warn('state', cycle, 10n)
     const breadcrumbs = await capturedBreadcrumbs()
 
-    expect(breadcrumbs.map(breadcrumb => breadcrumb.message)).toEqual(['state [object Object] 10'])
+    expect(breadcrumbs.map((breadcrumb) => breadcrumb.message)).toEqual([
+      'state [object Object] 10',
+    ])
   })
 
   it('leave out what the SDK itself logs with debug', async () => {
@@ -100,7 +102,10 @@ describe('http Breadcrumbs', () => {
   it('record the method, URL, status and duration of a fetch request, without its body', async () => {
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
-    const response = await fetch(`${apiUrl}/orders?page=2`, { method: 'post', body: 'card=4111' })
+    const response = await fetch(`${apiUrl}/orders?page=2`, {
+      method: 'post',
+      body: 'card=4111',
+    })
     const breadcrumbs = await capturedBreadcrumbs()
 
     expect(await response.text()).toBe('ok')
@@ -124,7 +129,7 @@ describe('http Breadcrumbs', () => {
     await fetch(new Request(`${apiUrl}/missing`, { method: 'DELETE' }))
     const breadcrumbs = await capturedBreadcrumbs()
 
-    expect(breadcrumbs.map(breadcrumb => breadcrumb.data)).toEqual([
+    expect(breadcrumbs.map((breadcrumb) => breadcrumb.data)).toEqual([
       {
         method: 'DELETE',
         url: `${apiUrl}/missing`,
@@ -141,7 +146,7 @@ describe('http Breadcrumbs', () => {
     const breadcrumbs = await capturedBreadcrumbs()
 
     expect(failure).toBeInstanceOf(TypeError)
-    expect(breadcrumbs.map(breadcrumb => breadcrumb.data)).toEqual([
+    expect(breadcrumbs.map((breadcrumb) => breadcrumb.data)).toEqual([
       {
         method: 'GET',
         url: `${apiUrl}/down`,
@@ -177,7 +182,7 @@ describe('http Breadcrumbs', () => {
     await xhr('GET', '/login?token=abc&page=2')
     const breadcrumbs = await capturedBreadcrumbs()
 
-    expect(breadcrumbs.map(breadcrumb => breadcrumb.data)).toEqual([
+    expect(breadcrumbs.map((breadcrumb) => breadcrumb.data)).toEqual([
       {
         method: 'GET',
         url: `${location.origin}/login?token=[redacted]&page=2`,
@@ -213,17 +218,26 @@ describe('navigation Breadcrumbs', () => {
       {
         timestamp: expect.any(String),
         type: 'navigation',
-        data: { from: `${location.origin}/`, to: `${location.origin}/cart?step=1` },
+        data: {
+          from: `${location.origin}/`,
+          to: `${location.origin}/cart?step=1`,
+        },
       },
       {
         timestamp: expect.any(String),
         type: 'navigation',
-        data: { from: `${location.origin}/cart?step=1`, to: `${location.origin}/cart?step=2` },
+        data: {
+          from: `${location.origin}/cart?step=1`,
+          to: `${location.origin}/cart?step=2`,
+        },
       },
       {
         timestamp: expect.any(String),
         type: 'navigation',
-        data: { from: `${location.origin}/cart?step=2`, to: `${location.origin}/` },
+        data: {
+          from: `${location.origin}/cart?step=2`,
+          to: `${location.origin}/`,
+        },
       },
     ])
   })
@@ -255,13 +269,15 @@ describe('ui Breadcrumbs', () => {
   it('record a click the application stops from bubbling', async () => {
     document.body.innerHTML = '<a id="buy">Buy</a>'
     const link = document.querySelector('a')!
-    link.addEventListener('click', event => event.stopPropagation())
+    link.addEventListener('click', (event) => event.stopPropagation())
     o11y.init({ endpoint: server.endpoint, ingestKey: 'k' })
 
     link.click()
     const breadcrumbs = await capturedBreadcrumbs()
 
-    expect(breadcrumbs.map(breadcrumb => breadcrumb.message)).toEqual(['body > a#buy'])
+    expect(breadcrumbs.map((breadcrumb) => breadcrumb.message)).toEqual([
+      'body > a#buy',
+    ])
   })
 })
 
@@ -298,7 +314,7 @@ describe('automatic Breadcrumbs', () => {
     document.body.click()
     const breadcrumbs = await capturedBreadcrumbs()
 
-    expect(breadcrumbs.map(breadcrumb => breadcrumb.type)).toEqual(left)
+    expect(breadcrumbs.map((breadcrumb) => breadcrumb.type)).toEqual(left)
   })
 
   it('stop at close, which gives the application its functions back', async () => {

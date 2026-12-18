@@ -48,7 +48,7 @@ Run the checks for the parts you changed:
 ```sh
 make lint        # gofmt and golangci-lint
 make test        # Go tests with -race
-pnpm lint        # ESLint
+pnpm lint        # oxlint
 pnpm typecheck
 pnpm test
 ```

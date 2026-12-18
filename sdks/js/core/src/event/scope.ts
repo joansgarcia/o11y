@@ -25,8 +25,7 @@ export class Scope {
   }
 
   setTags(tags: Record<string, string>): void {
-    if (isRecord(tags))
-      Object.assign(this.tags, tags)
+    if (isRecord(tags)) Object.assign(this.tags, tags)
   }
 
   setExtra(key: string, value: unknown): void {
@@ -34,23 +33,19 @@ export class Scope {
   }
 
   setContext(name: ContextName, context: Context | null): void {
-    if (!isContextName(name))
-      return
+    if (!isContextName(name)) return
     if (context === null) {
       delete this.contexts[name]
       return
     }
     const valid = toContext(context)
-    if (valid)
-      this.contexts[name] = valid
+    if (valid) this.contexts[name] = valid
   }
 
   addBreadcrumb(breadcrumb: Breadcrumb, max: number): void {
-    if (max === 0)
-      return
+    if (max === 0) return
     this.breadcrumbs.push(breadcrumb)
-    if (this.breadcrumbs.length > max)
-      this.breadcrumbs.shift()
+    if (this.breadcrumbs.length > max) this.breadcrumbs.shift()
   }
 
   clone(): Scope {

@@ -23,9 +23,7 @@ export const o11y = {
   ...base,
   withScope<T>(fn: () => T): T {
     const client = base.client()
-    return client
-      ? client.withScope(fn)
-      : fn()
+    return client ? client.withScope(fn) : fn()
   },
 }
 

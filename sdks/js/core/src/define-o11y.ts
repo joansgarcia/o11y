@@ -11,7 +11,10 @@ export interface Enabled {
 export interface O11y<Options, Client> {
   init: (options: Options & Enabled) => void
   client: () => Client | undefined
-  captureException: (error: unknown, context?: CaptureContext) => string | undefined
+  captureException: (
+    error: unknown,
+    context?: CaptureContext,
+  ) => string | undefined
   setUser: (user: User | null) => void
   setRequest: (request: RequestInput | null) => void
   setTag: (key: string, value: string) => void
@@ -23,35 +26,33 @@ export interface O11y<Options, Client> {
   close: (timeoutMs?: number) => Promise<boolean>
 }
 
-export function defineO11y<Options extends ClientOptions, Client extends BaseClient>(
-  create: (options: Options) => Client,
-): O11y<Options, Client> {
+export function defineO11y<
+  Options extends ClientOptions,
+  Client extends BaseClient,
+>(create: (options: Options) => Client): O11y<Options, Client> {
   let client: Client | undefined
 
   return {
     init: (options) => {
       try {
         client?.close()
-        client = options.enabled === false
-          ? undefined
-          : create(options)
-      }
-      catch (err) {
+        client = options.enabled === false ? undefined : create(options)
+      } catch (err) {
         client = undefined
-        if (options?.debug)
-          console.warn(`${LOG_PREFIX} init failed`, err)
+        if (options?.debug) console.warn(`${LOG_PREFIX} init failed`, err)
       }
     },
     client: () => client,
-    captureException: (error, context) => client?.captureException(error, context),
-    setUser: user => client?.setUser(user),
-    setRequest: request => client?.setRequest(request),
+    captureException: (error, context) =>
+      client?.captureException(error, context),
+    setUser: (user) => client?.setUser(user),
+    setRequest: (request) => client?.setRequest(request),
     setTag: (key, value) => client?.setTag(key, value),
-    setTags: tags => client?.setTags(tags),
+    setTags: (tags) => client?.setTags(tags),
     setExtra: (key, value) => client?.setExtra(key, value),
     setContext: (name, context) => client?.setContext(name, context),
-    addBreadcrumb: breadcrumb => client?.addBreadcrumb(breadcrumb),
-    flush: timeoutMs => client?.flush(timeoutMs) ?? Promise.resolve(true),
-    close: timeoutMs => client?.close(timeoutMs) ?? Promise.resolve(true),
+    addBreadcrumb: (breadcrumb) => client?.addBreadcrumb(breadcrumb),
+    flush: (timeoutMs) => client?.flush(timeoutMs) ?? Promise.resolve(true),
+    close: (timeoutMs) => client?.close(timeoutMs) ?? Promise.resolve(true),
   }
 }

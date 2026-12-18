@@ -38,31 +38,29 @@ type Debug = (message: string, err: unknown) => void
 type Subscriber = (message: any) => void
 type Subscription = [channel: string, subscriber: Subscriber]
 
-export function installBreadcrumbs({ add, debug, types = {} }: BreadcrumbsOptions): () => void {
+export function installBreadcrumbs({
+  add,
+  debug,
+  types = {},
+}: BreadcrumbsOptions): () => void {
   const subscriptions: Subscription[] = [
-    ...(types.console === false
-      ? []
-      : consoleSubscriptions(add)),
-    ...(types.http === false
-      ? []
-      : httpSubscriptions(add)),
-  ].map(([channel, subscriber]) => [
-    channel,
-    neverThrow(subscriber, debug),
-  ])
+    ...(types.console === false ? [] : consoleSubscriptions(add)),
+    ...(types.http === false ? [] : httpSubscriptions(add)),
+  ].map(([channel, subscriber]) => [channel, neverThrow(subscriber, debug)])
 
-  for (const [channel, subscriber] of subscriptions) subscribe(channel, subscriber)
+  for (const [channel, subscriber] of subscriptions)
+    subscribe(channel, subscriber)
   return () => {
-    for (const [channel, subscriber] of subscriptions) unsubscribe(channel, subscriber)
+    for (const [channel, subscriber] of subscriptions)
+      unsubscribe(channel, subscriber)
   }
 }
 
 function consoleSubscriptions(add: AddBreadcrumb): Subscription[] {
-  return CONSOLE_LEVELS.map(level => [
+  return CONSOLE_LEVELS.map((level) => [
     `console.${level}`,
     (args: unknown[]) => {
-      if (typeof args[0] === 'string' && args[0].startsWith(LOG_PREFIX))
-        return
+      if (typeof args[0] === 'string' && args[0].startsWith(LOG_PREFIX)) return
       add({
         type: 'console',
         message: format(...args),
@@ -78,14 +76,12 @@ function httpSubscriptions(add: AddBreadcrumb): Subscription[] {
   const startedAt = new WeakMap<object, number>()
 
   function start({ request }: Started): void {
-    if (!isSdkRequest(request))
-      startedAt.set(request, performance.now())
+    if (!isSdkRequest(request)) startedAt.set(request, performance.now())
   }
 
   function finish(request: object, call: HttpCall, status?: number): void {
     const started = startedAt.get(request)
-    if (started === undefined)
-      return
+    if (started === undefined) return
     startedAt.delete(request)
     add({
       type: 'http',
@@ -102,7 +98,8 @@ function httpSubscriptions(add: AddBreadcrumb): Subscription[] {
     ['http.client.request.start', start],
     [
       'http.client.response.finish',
-      ({ request, response }) => finish(request, toHttpCall(request), response.statusCode),
+      ({ request, response }) =>
+        finish(request, toHttpCall(request), response.statusCode),
     ],
     [
       'http.client.request.error',
@@ -111,7 +108,8 @@ function httpSubscriptions(add: AddBreadcrumb): Subscription[] {
     ['undici:request:create', start],
     [
       'undici:request:headers',
-      ({ request, response }) => finish(request, toFetchCall(request), response.statusCode),
+      ({ request, response }) =>
+        finish(request, toFetchCall(request), response.statusCode),
     ],
     [
       'undici:request:error',
@@ -122,7 +120,10 @@ function httpSubscriptions(add: AddBreadcrumb): Subscription[] {
 
 function toHttpCall(request: ClientRequest): HttpCall {
   const host = request.getHeader('host') ?? request.host
-  return { method: request.method, url: `${request.protocol}//${host}${request.path}` }
+  return {
+    method: request.method,
+    url: `${request.protocol}//${host}${request.path}`,
+  }
 }
 
 function toFetchCall(request: FetchRequest): HttpCall {
@@ -134,8 +135,7 @@ function neverThrow(subscriber: Subscriber, debug: Debug): Subscriber {
   return (message) => {
     try {
       subscriber(message)
-    }
-    catch (err) {
+    } catch (err) {
       debug('automatic Breadcrumb failed', err)
     }
   }

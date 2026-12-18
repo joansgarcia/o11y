@@ -48,10 +48,12 @@ export interface EventPayload {
   release?: string
   handled?: boolean
   mechanism?: string
-  request?: { url?: string, method?: string }
+  request?: { url?: string; method?: string }
   user?: { id: string }
-  contexts?: Partial<Record<'runtime' | 'browser' | 'os', Record<string, string>>>
-  sdk: { name: string, version: string }
+  contexts?: Partial<
+    Record<'runtime' | 'browser' | 'os', Record<string, string>>
+  >
+  sdk: { name: string; version: string }
   tags?: Record<string, string>
   extra?: Record<string, unknown>
 }
@@ -103,16 +105,27 @@ export interface FieldError {
 }
 
 export class APIError extends Error {
-  constructor(readonly status: number, readonly code: string, readonly details: FieldError[] = []) {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly details: FieldError[] = [],
+  ) {
     super(code)
   }
 }
 
 export function isRegressed(issue: IssueItem): boolean {
-  return issue.status === 'open' && issue.regressed_at === issue.status_changed_at
+  return (
+    issue.status === 'open' && issue.regressed_at === issue.status_changed_at
+  )
 }
 
-export async function request<T = undefined>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+export async function request<T = undefined>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
@@ -126,25 +139,28 @@ export async function request<T = undefined>(method: string, path: string, body?
             body: JSON.stringify(body),
           }),
     })
-  }
-  catch {
+  } catch {
     throw new APIError(0, 'network')
   }
 
   const content = await readJSON(response)
-  if (!response.ok)
-    throw toAPIError(response.status, content)
+  if (!response.ok) throw toAPIError(response.status, content)
   return content as T
 }
 
 function toAPIError(status: number, content: unknown): APIError {
   const error = (content as { error?: unknown } | undefined)?.error
-  if (typeof error === 'string')
-    return new APIError(status, error)
-  if (error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') {
-    const details = 'details' in error && Array.isArray(error.details)
-      ? error.details as FieldError[]
-      : []
+  if (typeof error === 'string') return new APIError(status, error)
+  if (
+    error &&
+    typeof error === 'object' &&
+    'code' in error &&
+    typeof error.code === 'string'
+  ) {
+    const details =
+      'details' in error && Array.isArray(error.details)
+        ? (error.details as FieldError[])
+        : []
     return new APIError(status, error.code, details)
   }
   return new APIError(status, `http_${status}`)
@@ -152,12 +168,10 @@ function toAPIError(status: number, content: unknown): APIError {
 
 async function readJSON(response: Response): Promise<unknown> {
   const text = await response.text()
-  if (!text)
-    return undefined
+  if (!text) return undefined
   try {
     return JSON.parse(text)
-  }
-  catch {
+  } catch {
     return undefined
   }
 }

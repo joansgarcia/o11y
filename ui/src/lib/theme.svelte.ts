@@ -10,15 +10,11 @@ export function theme(): Theme {
 
 export function useDetectedTheme(): void {
   const stored = localStorage.getItem(storageKey)
-  applyTheme(stored === 'light' || stored === 'dark'
-    ? stored
-    : systemTheme())
+  applyTheme(stored === 'light' || stored === 'dark' ? stored : systemTheme())
 }
 
 export function toggleTheme(): void {
-  const next = current === 'dark'
-    ? 'light'
-    : 'dark'
+  const next = current === 'dark' ? 'light' : 'dark'
   localStorage.setItem(storageKey, next)
   applyTheme(next)
 }

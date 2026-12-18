@@ -21,15 +21,14 @@ export function toMaxBreadcrumbs(option: unknown): number {
 export function toBreadcrumb(input: BreadcrumbInput): Breadcrumb {
   const breadcrumb: Breadcrumb = {
     timestamp: new Date().toISOString(),
-    type: typeof input?.type === 'string' && input.type !== ''
-      ? input.type
-      : DEFAULT_TYPE,
+    type:
+      typeof input?.type === 'string' && input.type !== ''
+        ? input.type
+        : DEFAULT_TYPE,
   }
-  if (typeof input?.message === 'string')
-    breadcrumb.message = input.message
+  if (typeof input?.message === 'string') breadcrumb.message = input.message
 
   const data = toJsonRecord(input?.data)
-  if (data)
-    breadcrumb.data = data
+  if (data) breadcrumb.data = data
   return breadcrumb
 }

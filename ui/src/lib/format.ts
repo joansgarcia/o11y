@@ -12,7 +12,13 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat(locale()).format(value)
 }
 
-export function formatDate(time: string, style: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }): string {
+export function formatDate(
+  time: string,
+  style: Intl.DateTimeFormatOptions = {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  },
+): string {
   return new Intl.DateTimeFormat(locale(), style).format(new Date(time))
 }
 

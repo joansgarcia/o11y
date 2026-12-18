@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "tabWidth": 2,
+  "useTabs": false,
+  "trailingComma": "all",
+  "semi": false,
+  "singleQuote": true,
+  "ignorePatterns": [
+    "**/dist/**",
+    "sdks/js/browser/.size/**",
+    "ui/build/**",
+    "ui/.svelte-kit/**",
+    "ui/index.html",
+    "o11y_data/**",
+    "pnpm-lock.yaml",
+    "CHANGELOG.md",
+    ".claude/**",
+    ".impeccable/**",
+    "ui/.impeccable/**",
+    "**/node_modules/**"
+  ]
+}

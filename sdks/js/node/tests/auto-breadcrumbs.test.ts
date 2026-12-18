@@ -18,18 +18,16 @@ beforeEach(async () => {
       req.socket.destroy()
       return
     }
-    res.writeHead(req.url?.startsWith('/missing')
-      ? 404
-      : 200).end('ok')
+    res.writeHead(req.url?.startsWith('/missing') ? 404 : 200).end('ok')
   })
-  await new Promise<void>(resolve => api.listen(0, '127.0.0.1', resolve))
+  await new Promise<void>((resolve) => api.listen(0, '127.0.0.1', resolve))
   apiUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`
 })
 
 afterEach(async () => {
   o11y.init({ endpoint: server.endpoint, ingestKey: 'k', enabled: false })
   api.closeAllConnections()
-  await new Promise(resolve => api.close(resolve))
+  await new Promise((resolve) => api.close(resolve))
   await server.close()
 })
 
@@ -154,7 +152,7 @@ describe('automatic Breadcrumbs', () => {
     await request(`${apiUrl}/`)
     const breadcrumbs = await capturedBreadcrumbs()
 
-    expect(breadcrumbs.map(breadcrumb => breadcrumb.type)).toEqual(left)
+    expect(breadcrumbs.map((breadcrumb) => breadcrumb.type)).toEqual(left)
   })
 
   it('leave out what the SDK itself logs with debug', async () => {

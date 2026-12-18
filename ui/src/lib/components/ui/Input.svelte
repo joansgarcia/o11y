@@ -39,7 +39,7 @@
     aria-describedby={error ? errorId : undefined}
     class={[
       trailing && 'w-full pr-control',
-      'h-control rounded-control border border-line bg-panel px-3 text-sm text-ink transition-colors aria-invalid:border-2 aria-invalid:border-error disabled:cursor-not-allowed disabled:opacity-50',
+      'h-control rounded-control border border-line bg-panel px-3 text-sm text-ink transition-colors aria-invalid:border-error/50 aria-invalid:focus-visible:outline-error/50 disabled:cursor-not-allowed disabled:opacity-50',
       className,
     ]}
     {...rest}

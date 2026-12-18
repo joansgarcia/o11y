@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { o11y } from '@geto11y/node'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { startIngestServer } from '../../node/tests/support/ingest-server.ts'
-import { o11yErrorHandler, setup } from '../src/index.ts'
+import { asyncHandler, o11yErrorHandler, setup } from '../src/index.ts'
 
 const versions: Record<string, () => Promise<() => Express>> = {
   'express 4': () => import('express-4').then(module => module.default as unknown as () => Express),
@@ -37,7 +37,7 @@ async function withServer<T>(app: Express, run: (base: string) => Promise<T>): P
   }
 }
 
-describe.each(Object.entries(versions))('%s', (_name, load) => {
+describe.each(Object.entries(versions))('%s', (name, load) => {
   it('captures what a synchronous route throws, with its request and route', async () => {
     const app = (await load())()
     setup(app)
@@ -61,6 +61,46 @@ describe.each(Object.entries(versions))('%s', (_name, load) => {
       request: { method: 'GET', url: '/orders/42' },
       tags: { route: 'GET /orders/:id' },
     })
+  })
+
+  it('captures what an async route rejects with, with its request and route', async () => {
+    const app = (await load())()
+    setup(app)
+    app.get('/orders/:id', asyncHandler(async () => {
+      await Promise.resolve()
+      throw new Error('async boom')
+    }))
+    app.use(o11yErrorHandler())
+
+    const response = await withServer(app, base => fetch(`${base}/orders/42`))
+    await o11y.flush()
+    const request = await ingest.next()
+
+    expect(response.status).toBe(500)
+    expect(request.events).toHaveLength(1)
+    expect(request.events[0]).toMatchObject({
+      exceptions: [
+        { message: 'async boom' },
+      ],
+      handled: false,
+      request: { method: 'GET', url: '/orders/42' },
+      tags: { route: 'GET /orders/:id' },
+    })
+  })
+
+  it('leaves the response of a wrapped route that resolves untouched', async () => {
+    const app = (await load())()
+    setup(app)
+    app.get('/ok', asyncHandler(async (_req, res) => {
+      await Promise.resolve()
+      res.send('ok')
+    }))
+    app.use(o11yErrorHandler())
+
+    const response = await withServer(app, base => fetch(`${base}/ok`))
+
+    expect(await response.text()).toBe('ok')
+    expect(ingest.received).toHaveLength(0)
   })
 
   it('calls next(err) and leaves the response to the next handler', async () => {
@@ -256,5 +296,47 @@ describe.each(Object.entries(versions))('%s', (_name, load) => {
     expect(() => o11yErrorHandler({
       shouldCapture: [404, '409'] as never,
     })).toThrow(TypeError)
+  })
+
+  it.runIf(name === 'express 5')('captures what an unwrapped async route rejects with', async () => {
+    const app = (await load())()
+    setup(app)
+    app.get('/orders/:id', async () => {
+      await Promise.resolve()
+      throw new Error('async boom')
+    })
+    app.use(o11yErrorHandler())
+
+    const response = await withServer(app, base => fetch(`${base}/orders/42`))
+    await o11y.flush()
+    const request = await ingest.next()
+
+    expect(response.status).toBe(500)
+    expect(request.events[0]).toMatchObject({
+      exceptions: [
+        { message: 'async boom' },
+      ],
+      handled: false,
+      request: { method: 'GET', url: '/orders/42' },
+      tags: { route: 'GET /orders/:id' },
+    })
+  })
+
+  it.runIf(name === 'express 4')('never reaches the error handler from an unwrapped async route', async () => {
+    const app = (await load())()
+    setup(app)
+    app.get('/orders/:id', () => {
+      const rejection = Promise.reject(new Error('async boom'))
+      rejection.catch(() => {})
+      return rejection
+    })
+    app.use(o11yErrorHandler())
+
+    await withServer(app, base => fetch(`${base}/orders/42`, {
+      signal: AbortSignal.timeout(300),
+    })).catch(() => {})
+    await o11y.flush()
+
+    expect(ingest.received).toHaveLength(0)
   })
 })

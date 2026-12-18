@@ -1,4 +1,9 @@
-# o11y
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/o11y-wordmark-on-dark.svg">
+    <img src="docs/brand/o11y-wordmark-on-light.svg" alt="o11y" height="42">
+  </picture>
+</h1>
 
 > **Status: under active development.** o11y is not yet ready for production or general use. The ingest protocol, commands, and data format may change without notice until the first stable release. Do not deploy it with data you cannot afford to lose.
 

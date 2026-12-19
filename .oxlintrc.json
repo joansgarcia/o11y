@@ -12,8 +12,6 @@
     "ui/index.html",
     "o11y_data/**",
     ".claude/**",
-    ".impeccable/**",
-    "ui/.impeccable/**",
     "**/node_modules/**"
   ]
 }

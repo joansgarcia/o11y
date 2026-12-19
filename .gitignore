@@ -35,4 +35,3 @@ node_modules/
 /sdks/js/*/dist/
 /sdks/js/browser/.size/
 
-.impeccable/hook.cache.json

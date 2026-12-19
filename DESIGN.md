@@ -180,8 +180,6 @@ components:
 
 # Design System: o11y
 
-<!-- impeccable:design-map -->
-
 Name: o11y
 Colors: primary: ink light-dark(oklch(0.273 0.011 271), oklch(0.949 0.003 265)); neutral: canvas light-dark(oklch(0.982 0.002 248), oklch(0.179 0.004 286)) (+17 more in the sidecar)
 Fonts: Google Sans (display, headline, title, subtitle, body, label, button); Google Sans Code (data, data-strong)
@@ -225,4 +223,3 @@ Rules:
   Map: docs/brand/o11y-wordmark.svg
   Map: docs/brand/o11y-mark.svg
   Map: ui/static/assets/favicon.svg
-  Full: .impeccable/design-full.md (read a section when you need its detail)

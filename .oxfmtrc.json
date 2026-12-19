@@ -17,8 +17,6 @@
     "pnpm-lock.yaml",
     "CHANGELOG.md",
     ".claude/**",
-    ".impeccable/**",
-    "ui/.impeccable/**",
     "**/node_modules/**"
   ]
 }

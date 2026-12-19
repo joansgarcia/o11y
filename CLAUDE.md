@@ -8,9 +8,9 @@ Issues tracked in GitHub Issues (`joansgarcia/o11y`) via `gh`. See `docs/agents/
 
 Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-### Impeccable
+### Design
 
-See `ui/` designed via the `impeccable` skill. Read `PRODUCT.md` and `DESIGN.md`.
+See `ui/`. Read `PRODUCT.md` and `DESIGN.md`.
 
 ### Coding standards
 

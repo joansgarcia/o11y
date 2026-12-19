@@ -46,9 +46,9 @@ The one exception: behaviour forced by something external you cannot change (lib
 
 ## UI tests
 
-`ui/` has two kinds of test and no unit tests. Write few tests, and favour integration.
+`web/` has two kinds of test and no unit tests. Write few tests, and favour integration.
 
-- **Integration** (`ui/tests/integrations/`, Vitest + Testing Library): render a page or component, stub `fetch`, act as the user and assert what they see or the navigation that follows.
-- **E2E** (`ui/e2e/`, Playwright): one journey per flow against the real `o11y` binary.
+- **Integration** (`web/tests/integrations/`, Vitest + Testing Library): render a page or component, stub `fetch`, act as the user and assert what they see or the navigation that follows.
+- **E2E** (`web/e2e/`, Playwright): one journey per flow against the real `o11y` binary.
 - Never test a helper, store or component in isolation; reach it through the page that uses it.
 - Query by role or label, never by class or test id.

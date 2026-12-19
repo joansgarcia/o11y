@@ -10,7 +10,7 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 ### Design
 
-See `ui/`. Read `PRODUCT.md` and `DESIGN.md`.
+See `web/`. Read `PRODUCT.md` and `DESIGN.md`.
 
 ### Coding standards
 

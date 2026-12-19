@@ -215,11 +215,11 @@ Rules:
 - Do keep red for errors, fatal levels and destructive actions.
 - (+4 more)
   Components (18): Buttons, Selects, Navigation, Data Table (signature), Marks and chips, Live Status, Alerts, Links, Button, Primary Button, Input, Field, Select, Top Navigation, Tabs with Counts, Marks, Issue Table, Alert
-  Map: ui/src/lib/assets/css/main.css
-  Map: ui/src/lib/assets/fonts/
+  Map: web/src/lib/assets/css/main.css
+  Map: web/src/lib/assets/fonts/
   Map: docs/brand/
   Map: docs/brand/README.md
-  Map: ui/src/lib/components/Logo.svelte
+  Map: web/src/lib/components/Logo.svelte
   Map: docs/brand/o11y-wordmark.svg
   Map: docs/brand/o11y-mark.svg
-  Map: ui/static/assets/favicon.svg
+  Map: web/static/assets/favicon.svg

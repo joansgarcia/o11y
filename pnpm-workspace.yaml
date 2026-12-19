@@ -3,7 +3,7 @@ trustPolicy: no-downgrade
 shellEmulator: true
 
 packages:
-  - ui
+  - web
   - sdks/js/*
   - examples/js/*
 

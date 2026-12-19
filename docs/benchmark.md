@@ -10,7 +10,7 @@ The benchmark verifies the capacity target of o11y, which keeps its data in SQLi
 - The server runs with `--ingest-rate-limit` at twice the load, so the limiter runs on every Event without refusing any.
 - The load is open-loop: Events go out at a fixed rate (500/s by default) whatever the server does, and each latency counts from the moment its request was due. A slow server cannot slow the load and hide its own latency.
 - A run passes with no failed Events, at least 95% of the target rate accepted, and p99 under the target. Otherwise the generator exits with status 1.
-- `BENCH_SERVER` wraps the server binary, such as `BENCH_SERVER="env GOMAXPROCS=2"`. `BENCH_FLAGS` passes flags to the generator (`go run ./bench -h`), such as `BENCH_FLAGS="-rate 1000 -duration 60s"`.
+- `BENCH_SERVER` wraps the server binary, such as `BENCH_SERVER="env GOMAXPROCS=2"`. `BENCH_FLAGS` passes flags to the generator (`go run ./core/bench -h`), such as `BENCH_FLAGS="-rate 1000 -duration 60s"`.
 
 The `bench` workflow (`workflow_dispatch`) runs `make bench` on a GitHub runner inside a systemd scope of 2 vCPU and 4 GB with no swap, and publishes the report in the run summary and as an artifact. The load generator shares the scope with the server, which makes the result pessimistic.
 

@@ -5,7 +5,7 @@ project_name: o11y
 
 before:
   hooks:
-    - pnpm --filter @geto11y/ui build
+    - pnpm --filter @geto11y/web build
 
 builds:
   - id: o11y
@@ -16,7 +16,8 @@ builds:
     goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
     flags: [-trimpath]
-    tags: [ui]
+    tags: [web]
+    dir: core
     ldflags:
       - -s -w -X main.version={{ .Version }}
 

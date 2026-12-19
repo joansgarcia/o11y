@@ -1,10 +1,10 @@
 .git/
 **/node_modules/
-/bin/
+/bin/o11y
 /dist/
 /o11y_data/
-/ui/build/
-/ui/.svelte-kit/
-/ui/test-results/
+/core/assets/build/
+/web/.svelte-kit/
+/web/test-results/
 /sdks/js/*/dist/
 .env

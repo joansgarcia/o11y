@@ -7,9 +7,9 @@
   "ignorePatterns": [
     "**/dist/**",
     "sdks/js/browser/.size/**",
-    "ui/build/**",
-    "ui/.svelte-kit/**",
-    "ui/index.html",
+    "core/assets/build/**",
+    "web/.svelte-kit/**",
+    "core/assets/index.html",
     "o11y_data/**",
     ".claude/**",
     "**/node_modules/**"

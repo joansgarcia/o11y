@@ -6,30 +6,30 @@ GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$
 
 TAGS ?=
 
-.PHONY: dev dev-server dev-ui build test lint bench
+.PHONY: dev dev-core dev-web build test lint bench
 
 dev:
-	$(MAKE) -j2 dev-server dev-ui
+	$(MAKE) -j2 dev-core dev-web
 
-dev-server:
-	go run . serve --log-level=debug
+dev-core:
+	cd core && go run . serve --log-level=debug
 
-dev-ui:
-	pnpm --filter @geto11y/ui dev
+dev-web:
+	pnpm --filter @geto11y/web dev
 
 build:
-	CGO_ENABLED=0 go build -tags "$(TAGS)" -trimpath -ldflags "$(LDFLAGS)" -o bin/$(BINARY) .
+	cd core && CGO_ENABLED=0 go build -tags "$(TAGS)" -trimpath -ldflags "$(LDFLAGS)" -o ../bin/$(BINARY) .
 
 test:
-	go test -race ./...
+	cd core && go test -race ./...
 
 lint:
-	test -z "$$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w on the files above"; exit 1; }
-	$(GOLANGCI_LINT) run --build-tags "$(TAGS)"
+	cd core && test -z "$$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w on the files above"; exit 1; }
+	cd core && $(GOLANGCI_LINT) run --config ../.golangci.yml --build-tags "$(TAGS)"
 
 BENCH_SERVER ?=
 BENCH_FLAGS ?=
 export BENCH_FLAGS
 
 bench: build
-	go run ./bench -server "$(strip $(BENCH_SERVER) bin/$(BINARY))" $$BENCH_FLAGS
+	cd core && go run ./bench -server "$(strip $(BENCH_SERVER) $(CURDIR)/bin/$(BINARY))" $$BENCH_FLAGS

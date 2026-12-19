@@ -5,16 +5,17 @@ on:
     branches: [main]
     paths: &paths
       - '**.go'
-      - go.mod
-      - go.sum
-      - migrations/**
-      - ui/index.html
+      - core/go.mod
+      - core/go.sum
+      - go.work
+      - core/migrations/**
+      - core/assets/index.html
       - Makefile
       - .golangci.yml
       - Dockerfile
       - .goreleaser.yaml
       - compose.yaml
-      - scripts/**
+      - bin/**
       - .github/workflows/server.yml
   pull_request:
     paths: *paths
@@ -35,11 +36,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: core/go.mod
       - run: make lint
       - run: make test
       - run: make build
-      - run: scripts/ui_test.sh placeholder
+      - run: bin/web_test.sh placeholder
 
   compose:
     runs-on: ubuntu-latest
@@ -48,5 +49,5 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
-      - run: scripts/smoke_test.sh
+          go-version-file: core/go.mod
+      - run: bin/smoke_test.sh

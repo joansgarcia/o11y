@@ -13,22 +13,21 @@ coverage.xml
 *.coverprofile
 profile.cov
 
-go.work
 go.work.sum
 
 .env
 
-/bin/
+/bin/o11y
 
 /o11y_data/
 
 node_modules/
 
-/ui/build/
+/core/assets/build/
 
-/ui/.svelte-kit/
+/web/.svelte-kit/
 
-/ui/test-results/
+/web/test-results/
 
 /dist/
 

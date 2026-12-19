@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       flags:
-        description: Flags for the load generator (go run ./bench -h)
+        description: Flags for the load generator (go run ./core/bench -h)
         required: false
         default: ''
 
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: core/go.mod
       - name: Run benchmark
         env:
           BENCH_FLAGS: ${{ inputs.flags }}

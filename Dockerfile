@@ -1,21 +1,22 @@
-FROM --platform=$BUILDPLATFORM node:24-alpine AS ui
+FROM --platform=$BUILDPLATFORM node:24-alpine AS web
 WORKDIR /src
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch
 COPY . .
-RUN pnpm install --offline --frozen-lockfile --filter @geto11y/ui \
-	&& pnpm --filter @geto11y/ui build
+RUN pnpm install --offline --frozen-lockfile --filter @geto11y/web \
+	&& pnpm --filter @geto11y/web build
 
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS source
-WORKDIR /src
-COPY go.mod go.sum ./
+ENV GOWORK=off
+WORKDIR /src/core
+COPY core/go.mod core/go.sum ./
 RUN go mod download
-COPY . .
-COPY --from=ui /src/ui/build ui/build
+COPY core ./
+COPY --from=web /src/core/assets/build assets/build
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags ui -trimpath \
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags web -trimpath \
 	-ldflags "-s -w -X main.version=$VERSION" -o /out/o11y .
 
 FROM gcr.io/distroless/static-debian12:nonroot AS base
